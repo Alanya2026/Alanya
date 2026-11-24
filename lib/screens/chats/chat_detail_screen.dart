@@ -454,6 +454,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     if (e2ee == null || widget.isGroup || _isSelfChat) return;
     if (!e2ee.inscritEnMemoire && !e2ee.estChiffreeEnMemoire(convId)) return;
     unawaited(e2ee.prechargerAppareils(convId));
+    if (e2ee.estChiffreeEnMemoire(convId)) {
+      unawaited(_chat.repository.demanderRenvoisEnAttente(convId));
+    }
   }
 
   /// Le code de sécurité est proposé dans une discussion chiffrée à deux.

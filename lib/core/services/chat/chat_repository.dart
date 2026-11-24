@@ -339,6 +339,8 @@ class ChatRepository {
       _api.onSocketEvent(SocketEvents.messageSent, _handlers.onMessageSent);
       _api.onSocketEvent(SocketEvents.messageSendFailed, _handlers.onMessageSendFailed);
       _api.onSocketEvent(SocketEvents.messageUpdated, _handlers.onMessageUpdated);
+      _api.onSocketEvent('e2ee:rescelle', _onRescelle);
+      _api.onSocketEvent('e2ee:renvoi', _onDemandeRenvoi);
       _api.onSocketEvent(SocketEvents.messageDeleted, _handlers.onMessageDeleted);
       _api.onSocketEvent(SocketEvents.messagesDeleted, _handlers.onMessagesDeleted);
       _api.onSocketEvent(SocketEvents.messagePinned, _handlers.onMessagePinned);
@@ -388,6 +390,8 @@ class ChatRepository {
     _api.removeSocketListener(SocketEvents.messageSent, _handlers.onMessageSent);
     _api.removeSocketListener(SocketEvents.messageSendFailed, _handlers.onMessageSendFailed);
     _api.removeSocketListener(SocketEvents.messageUpdated, _handlers.onMessageUpdated);
+    _api.removeSocketListener('e2ee:rescelle', _onRescelle);
+    _api.removeSocketListener('e2ee:renvoi', _onDemandeRenvoi);
     _api.removeSocketListener(SocketEvents.messageDeleted, _handlers.onMessageDeleted);
     _api.removeSocketListener(SocketEvents.messagesDeleted, _handlers.onMessagesDeleted);
     _api.removeSocketListener(SocketEvents.messagePinned, _handlers.onMessagePinned);
@@ -1324,6 +1328,12 @@ class ChatRepository {
     // Modifier un message est émettre : refusé sans abonnement, AVANT la mise à
     // jour locale — sinon l'écran montrerait un texte que le serveur a refusé.
     if (!_outgoingAllowed()) return;
+    final convChiffre = await _conversationIdForMsg(msgID);
+    final e2ee = E2eeService.maybeInstance;
+    if (convChiffre != null && e2ee != null && e2ee.estChiffreeEnMemoire(convChiffre)) {
+      await _modifierChiffre(e2ee, convChiffre, msgID, content);
+      return;
+    }
     await _dao.updateContentByServerId(msgID, content);
     // Aperçu à jour si c'était le dernier message.
     final convID = await _conversationIdForMsg(msgID);
@@ -1333,6 +1343,47 @@ class ChatRepository {
     } catch (e) {
       debugPrint('[ChatRepo] editMessage échouée: $e');
     }
+  }
+
+  /// Modification d'un message chiffré : le nouveau texte est rescellé pour
+  /// tous les appareils, jamais écrit en clair. Affiché tout de suite ; remis
+  /// comme avant si le serveur refuse.
+  Future<void> _modifierChiffre(E2eeService e2ee, int convID, int msgID, String content) async {
+    final ligne = await (_db.select(_db.localMessages)
+          ..where((m) => m.msgID.equals(msgID))
+          ..limit(1))
+        .getSingleOrNull();
+    if (ligne == null) return;
+    final avant = ligne.content;
+    await _dao.updateContentByServerId(msgID, content);
+    await _recomputeSummary(convID);
+    ResultatRescellement r;
+    try {
+      r = await e2ee.resceller(
+        conversationID: convID,
+        msgID: msgID,
+        moi: _myId,
+        texte: content,
+        reponseA: ligne.replyToID?.toString(),
+        edition: true,
+      );
+    } catch (e) {
+      r = ResultatRescellement(ok: false, code: '$e');
+    }
+    if (r.ok) {
+      await (_db.update(_db.localMessages)..where((m) => m.msgID.equals(msgID)))
+          .write(LocalMessagesCompanion(editedAt: Value(r.editedAt ?? DateTime.now())));
+      return;
+    }
+    debugPrint('[ChatRepo] modification chiffrée de $msgID refusée : ${r.code}');
+    await (_db.update(_db.localMessages)..where((m) => m.msgID.equals(msgID))).write(
+      LocalMessagesCompanion(
+        content: Value(avant),
+        isEdited: Value(ligne.isEdited),
+        editedAt: Value(ligne.editedAt),
+      ),
+    );
+    await _recomputeSummary(convID);
   }
 
   Future<int?> _conversationIdForMsg(int msgID) async {
@@ -1879,10 +1930,18 @@ class ChatRepository {
     }
 
     final connu = await _texteLocalConnu(msgID, _clientIdFromJson(json));
-    if (connu != null) {
+    // Texte connu, sauf si le serveur sert une modification plus récente
+    // que celle rangée ici (appareil hors ligne pendant la modification) :
+    // l'enveloppe servie est alors celle du nouveau texte.
+    if (connu != null &&
+        !(aUneEnveloppe && e2ee != null && await _modificationPlusRecente(msgID, json))) {
       return (json: {...json, 'content': connu}, acquitter: aUneEnveloppe);
     }
     if (e2ee == null || !aUneEnveloppe) {
+      if (connu != null) return (json: {...json, 'content': connu}, acquitter: false);
+      // Pas d'enveloppe pour cet appareil (il n'existait pas encore, ou
+      // elle a été purgée) : l'auteur peut la resceller.
+      _noterIllisible(msgID);
       return (json: {...json, 'content': e2eeLibelleAttente(resolveL10n())}, acquitter: false);
     }
 
@@ -1901,6 +1960,9 @@ class ChatRepository {
       );
     } on E2eeIndechiffrable catch (e) {
       debugPrint('[ChatRepo] message chiffré $msgID illisible : $e');
+      if (connu != null) return (json: {...json, 'content': connu}, acquitter: true);
+      // Ni lisible ni déjà lu : on demande à l'auteur de le resceller.
+      if (!e.dejaLu) _noterIllisible(msgID);
       // Déjà lu mais introuvable ici : rien de plus à attendre de cette
       // enveloppe, on la laisse partir.
       return (
@@ -1909,6 +1971,7 @@ class ChatRepository {
       );
     } catch (e) {
       debugPrint('[ChatRepo] déchiffrement $msgID impossible : $e');
+      if (connu != null) return (json: {...json, 'content': connu}, acquitter: false);
       return (json: {...json, 'content': e2eeLibelleAttente(resolveL10n())}, acquitter: false);
     }
   }
@@ -1932,6 +1995,142 @@ class ChatRepository {
 
   /// `e2ee:ack` : ces messages sont rangés lisibles ici. Seul geste qui pose
   /// `delivered_at` côté serveur ; il n'alimente que la purge des enveloppes.
+  /// Le serveur sert-il une modification plus récente que le texte rangé
+  /// ici ?
+  Future<bool> _modificationPlusRecente(int msgID, Map<String, dynamic> json) async {
+    final edite = json['isEdited'] == 1 || json['isEdited'] == true || json['isEdited'] == '1';
+    final serveur = _parseDate(json['editedAt']);
+    if (!edite || serveur == null || msgID == 0) return false;
+    final ligne = await (_db.select(_db.localMessages)
+          ..where((m) => m.msgID.equals(msgID))
+          ..limit(1))
+        .getSingleOrNull();
+    final local = ligne?.editedAt;
+    return local == null || serveur.isAfter(local);
+  }
+
+  // ── Renvoi des messages illisibles ──────────────────────────────────────
+
+  /// Déjà demandés pendant cette session : on ne redemande pas en boucle.
+  final Set<int> _renvoisDemandes = {};
+  final Set<int> _renvoisAEnvoyer = {};
+  Timer? _minuterieRenvoi;
+
+  /// Ce message chiffré ne s'ouvre pas ici : sa demande de renvoi part avec
+  /// les autres, groupées (une page d'historique illisible = une demande).
+  void _noterIllisible(int msgID) {
+    if (msgID <= 0 || !_renvoisDemandes.add(msgID)) return;
+    _renvoisAEnvoyer.add(msgID);
+    _minuterieRenvoi ??= Timer(const Duration(milliseconds: 500), () {
+      _minuterieRenvoi = null;
+      final ids = _renvoisAEnvoyer.toList();
+      _renvoisAEnvoyer.clear();
+      if (ids.isEmpty) return;
+      debugPrint('[ChatRepo] renvoi demandé pour ${ids.length} message(s) chiffré(s)');
+      for (var i = 0; i < ids.length; i += 50) {
+        E2eeService.maybeInstance?.demanderRenvoi(
+          ids.sublist(i, i + 50 > ids.length ? ids.length : i + 50),
+        );
+      }
+    });
+  }
+
+  /// À l'ouverture d'une discussion chiffrée : redemande les messages encore
+  /// « en attente » des trente derniers jours (demandes perdues, auteur hors
+  /// ligne à la première demande).
+  Future<void> demanderRenvoisEnAttente(int conversationID) async {
+    try {
+      final depuis = DateTime.now().subtract(const Duration(days: 30));
+      final lignes = await (_db.select(_db.localMessages)
+            ..where((m) =>
+                m.conversationID.equals(conversationID) &
+                m.msgID.isBiggerThanValue(0) &
+                m.content.like('$kE2eePrefixeAttente%') &
+                m.sendAt.isBiggerOrEqualValue(depuis))
+            ..limit(200))
+          .get();
+      for (final l in lignes) {
+        _noterIllisible(l.msgID);
+      }
+    } catch (e) {
+      debugPrint('[ChatRepo] renvois en attente : $e');
+    }
+  }
+
+  /// Un correspondant (ou mon autre appareil) n'a pas pu ouvrir mes
+  /// messages : si CET appareil en a le texte, il les rescelle.
+  Future<void> _onDemandeRenvoi(dynamic data) async {
+    final e2ee = E2eeService.maybeInstance;
+    if (data is! Map || e2ee == null || _myId == 0) return;
+    final appareilId = _toInt(data['appareilId']);
+    final demandes = data['demandes'];
+    if (appareilId == 0 || demandes is! List) return;
+    for (final d in demandes) {
+      if (d is! Map) continue;
+      final msgID = _toInt(d['msgID']);
+      if (msgID == 0) continue;
+      final ligne = await (_db.select(_db.localMessages)
+            ..where((m) => m.msgID.equals(msgID))
+            ..limit(1))
+          .getSingleOrNull();
+      if (ligne == null || ligne.senderID != _myId || !e2eeEstTexteReel(ligne.content)) continue;
+      try {
+        final r = await e2ee.resceller(
+          conversationID: ligne.conversationID,
+          msgID: msgID,
+          moi: _myId,
+          texte: ligne.content!,
+          reponseA: ligne.replyToID?.toString(),
+          edition: false,
+          pourAppareil: appareilId,
+        );
+        debugPrint('[ChatRepo] renvoi de $msgID pour l\'appareil $appareilId : ${r.ok ? 'fait' : r.code}');
+      } catch (e) {
+        debugPrint('[ChatRepo] renvoi de $msgID impossible : $e');
+      }
+    }
+  }
+
+  /// Un message chiffré a été rescellé par son auteur : modifié, ou renvoyé
+  /// pour un appareil qui n'avait pas pu l'ouvrir.
+  Future<void> _onRescelle(dynamic data) async {
+    final e2ee = E2eeService.maybeInstance;
+    if (data is! Map || e2ee == null) return;
+    final json = Map<String, dynamic>.from(data);
+    final msgID = _toInt(json['msgID']);
+    if (msgID == 0) return;
+    final edition = json['edition'] == true;
+    final ligne = await (_db.select(_db.localMessages)
+          ..where((m) => m.msgID.equals(msgID))
+          ..limit(1))
+        .getSingleOrNull();
+    // Pas encore rangé ici : la synchronisation le ramènera, avec la
+    // nouvelle enveloppe.
+    if (ligne == null) return;
+    // Renvoi d'un texte déjà lu ici : rien à faire.
+    if (!edition && e2eeEstTexteReel(ligne.content)) {
+      _acquitterChiffres([msgID]);
+      return;
+    }
+    try {
+      final charge = await e2ee.dechiffrer(json).timeout(const Duration(seconds: 15));
+      await (_db.update(_db.localMessages)..where((m) => m.msgID.equals(msgID))).write(
+        LocalMessagesCompanion(
+          content: Value(charge.texte),
+          isEdited: edition ? const Value(true) : const Value.absent(),
+          editedAt: edition ? Value(_parseDate(json['editedAt']) ?? DateTime.now()) : const Value.absent(),
+        ),
+      );
+      _renvoisDemandes.remove(msgID);
+      _acquitterChiffres([msgID]);
+      await _recomputeSummary(ligne.conversationID);
+    } on E2eeIndechiffrable catch (e) {
+      debugPrint('[ChatRepo] rescellement de $msgID illisible : $e');
+    } catch (e) {
+      debugPrint('[ChatRepo] rescellement de $msgID : $e');
+    }
+  }
+
   void _acquitterChiffres(List<int> msgIDs) {
     final ids = msgIDs.where((id) => id > 0).toList();
     if (ids.isEmpty || !_api.isSocketReady) return;

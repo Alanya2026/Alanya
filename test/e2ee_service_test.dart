@@ -104,6 +104,13 @@ class FauxAnnuaire implements E2eeApiPort {
   Future<Map<String, dynamic>> bundles(List<int> appareilIds) async =>
       throw UnimplementedError('voir e2ee_messages_test.dart');
 
+  @override
+  Future<Map<String, dynamic>> resceller(Map<String, dynamic> payload) async =>
+      throw UnimplementedError('voir e2ee_messages_test.dart');
+
+  @override
+  void demanderRenvoi(List<int> msgIDs) {}
+
   /// Sert un bundle, en consommant une clé à usage unique.
   PreKeyBundle servir() {
     final otpk = stock.removeAt(0);

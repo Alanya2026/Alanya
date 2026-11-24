@@ -60,6 +60,13 @@ abstract class E2eeApiPort {
   Future<void> retirer();
   Future<Map<String, dynamic>> appareils(int conversationID);
   Future<Map<String, dynamic>> bundles(List<int> appareilIds);
+
+  /// `e2ee:resceller` : remplace corps et enveloppes d'un message déjà
+  /// envoyé. Rend la réponse du serveur (`{ ok, code, editedAt, appareils… }`).
+  Future<Map<String, dynamic>> resceller(Map<String, dynamic> payload);
+
+  /// `e2ee:renvoi` : cet appareil n'a pas pu ouvrir ces messages.
+  void demanderRenvoi(List<int> msgIDs);
 }
 
 /// L'adaptateur vers le vrai client.
@@ -86,6 +93,27 @@ class E2eeApiClient implements E2eeApiPort {
   @override
   Future<Map<String, dynamic>> bundles(List<int> appareilIds) =>
       _api.fetchE2eeBundles(appareilIds);
+  @override
+  Future<Map<String, dynamic>> resceller(Map<String, dynamic> payload) async {
+    final r = await _api.sendSocketEventAvecReponse('e2ee:resceller', payload);
+    return r ?? const {'ok': false, 'code': 'RESEAU'};
+  }
+
+  @override
+  void demanderRenvoi(List<int> msgIDs) =>
+      _api.sendSocketEvent('e2ee:renvoi', {'msgIDs': msgIDs});
+}
+
+/// Issue d'un rescellement (modification ou renvoi).
+class ResultatRescellement {
+  const ResultatRescellement({required this.ok, this.code, this.editedAt});
+  final bool ok;
+
+  /// Code de refus du serveur, `RESEAU` sans réponse.
+  final String? code;
+
+  /// Date de modification posée par le serveur (modification seulement).
+  final DateTime? editedAt;
 }
 
 /// Corps et enveloppes d'un message chiffré, prêts pour `message:send`.
@@ -658,6 +686,79 @@ class E2eeService {
     );
   }
 
+  // ── Rescellement : modifier, renvoyer ──────────────────────────────────
+
+  /// Chiffre à nouveau un message déjà envoyé, pour TOUS les appareils
+  /// actuels, et le fait remplacer sur le serveur (`e2ee:resceller`).
+  ///
+  /// [edition] : le texte a changé (modification) ; sinon c'est un renvoi,
+  /// même texte, pour un appareil qui n'a pas pu ouvrir le premier envoi.
+  /// [pourAppareil] : cet appareil a demandé le renvoi — sa session est
+  /// rouverte de zéro, l'ancienne étant justement celle qui ne marche pas.
+  ///
+  /// La charge est liée au numéro du message (`m:<msgID>`), que le
+  /// destinataire vérifie : cet appareil n'a plus forcément le `clientId`
+  /// d'origine (la ligne locale est réécrite en `srv_<msgID>` à l'accusé).
+  Future<ResultatRescellement> resceller({
+    required int conversationID,
+    required int msgID,
+    required int moi,
+    required String texte,
+    String? reponseA,
+    required bool edition,
+    int? pourAppareil,
+  }) async {
+    if (pourAppareil != null) await _repartirSession(conversationID, pourAppareil);
+    for (var essai = 0; essai < 3; essai++) {
+      final envoi = await chiffrer(
+        conversationID: conversationID,
+        moi: moi,
+        charge: ChargeE2ee(
+          id: ChargeE2ee.idRescellement(msgID),
+          conv: conversationID,
+          texte: texte,
+          reponseA: reponseA,
+        ),
+      );
+      if (envoi == null) return const ResultatRescellement(ok: false, code: 'E2EE_FIL_CLAIR');
+      final r = await _api.resceller({
+        'msgID': msgID,
+        'edition': edition,
+        ...envoi.versJson(),
+      });
+      if (r['ok'] != false) {
+        return ResultatRescellement(ok: true, editedAt: _date(r['editedAt']));
+      }
+      final appareils = r['appareils'];
+      if (r['code'] == 'E2EE_APPAREILS_CHANGES' && appareils is Map) {
+        recevoirAppareils(conversationID, Map<String, dynamic>.from(appareils));
+        continue;
+      }
+      return ResultatRescellement(ok: false, code: r['code']?.toString());
+    }
+    return const ResultatRescellement(ok: false, code: 'E2EE_APPAREILS_CHANGES');
+  }
+
+  /// Oublie la session avec [appareilId] : le prochain chiffrement en ouvre
+  /// une neuve à partir de son bundle publié. La liste d'appareils est
+  /// redemandée d'abord — l'appareil a pu être réinstallé, avec une autre
+  /// identité.
+  Future<void> _repartirSession(int conversationID, int appareilId) async {
+    final reponse = await _rafraichirAppareils(conversationID);
+    for (final c in (reponse['cibles'] as List? ?? const [])) {
+      final cible = Map<String, dynamic>.from(c as Map);
+      if ((cible['appareilId'] as num?)?.toInt() != appareilId) continue;
+      final adresse = _adresse(cible);
+      await executer(() => _store.deleteSession(adresse));
+    }
+  }
+
+  /// Demande aux appareils des auteurs de resceller ces messages.
+  void demanderRenvoi(List<int> msgIDs) {
+    if (msgIDs.isEmpty) return;
+    _api.demanderRenvoi(msgIDs);
+  }
+
   // ── Déchiffrer ─────────────────────────────────────────────────────────
 
   /// Ouvre un message chiffré reçu du serveur (temps réel, historique ou
@@ -728,7 +829,12 @@ class E2eeService {
       throw const E2eeIndechiffrable('corps altéré');
     }
     try {
-      return ChargeE2ee.lire(utf8.decode(clair), clientIdAttendu: clientId, convAttendue: conv);
+      return ChargeE2ee.lire(
+        utf8.decode(clair),
+        clientIdAttendu: clientId,
+        convAttendue: conv,
+        msgIdAttendu: (message['msgID'] as num?)?.toInt() ?? int.tryParse('${message['msgID']}'),
+      );
     } on ChargeRefusee catch (e) {
       throw E2eeIndechiffrable('charge refusée : ${e.raison}');
     }

@@ -272,4 +272,138 @@ void main() {
     expect(await contenuDe(603), 'vrai texte', reason: 'un texte connu n\'est jamais remplacé');
     expect(await h.repo.reparerTextesChiffresVides({conv: depuis}), 0, reason: 'idempotent');
   });
+
+  group('Rescellement dans le fil', () {
+    Future<void> ranger(int msgID, String clientId, String texte, {int? sender}) async {
+      final envoi = (await bob.service.chiffrer(
+        conversationID: conv,
+        moi: ChatTestHarness.otherId,
+        charge: ChargeE2ee(id: clientId, conv: conv, texte: texte),
+      ))!;
+      h.api.emit('message:received', recuDeBob(envoi, msgID: msgID, clientId: clientId));
+      for (var i = 0; i < 100 && await contenuDe(msgID) != texte; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+    }
+
+    test('modification reçue : le texte est remplacé, marqué modifié', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await ranger(701, 'b701', 'avant');
+      final r = await bob.service.resceller(
+        conversationID: conv, msgID: 701, moi: ChatTestHarness.otherId,
+        texte: 'après', edition: true,
+      );
+      expect(r.ok, isTrue);
+      final p = serveur.rescellements.last;
+      final envoi = EnvoiChiffre(
+        body: Map<String, String>.from(p['body'] as Map),
+        envelopes: [for (final e in p['envelopes'] as List) Map<String, Object>.from(e as Map)],
+      );
+      h.api.emit('e2ee:rescelle', {
+        ...recuDeBob(envoi, msgID: 701, clientId: 'b701'),
+        'edition': true,
+        'isEdited': 1,
+        'editedAt': DateTime.utc(2026, 11, 24, 12).toIso8601String(),
+      });
+      for (var i = 0; i < 100 && await contenuDe(701) != 'après'; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(await contenuDe(701), 'après');
+      final ligne = (await h.messages()).firstWhere((m) => m.msgID == 701);
+      expect(ligne.isEdited, isTrue);
+    });
+
+    test('message sans enveloppe pour cet appareil : renvoi demandé', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      h.api.emit('message:received', {
+        'msgID': 702,
+        'clientId': 'b702',
+        'conversationID': conv,
+        'senderID': ChatTestHarness.otherId,
+        'enc_version': 1,
+        'content': null,
+        'type': 0,
+        'status': 1,
+        'sendAt': DateTime.now().toUtc().toIso8601String(),
+      });
+      await attendre(() => serveur.renvois.isNotEmpty, raison: 'demande de renvoi');
+      expect(serveur.renvois.single, [702]);
+      expect(estEnAttenteE2ee(await contenuDe(702)), isTrue);
+    });
+
+    test('demande de renvoi pour MON message : rescellé pour l\'appareil demandeur', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await h.repo.sendText(conversationID: conv, content: 'à renvoyer');
+      await attendre(() => h.api.eventsNamed('message:send').isNotEmpty, raison: 'émission');
+      final clientId = (h.api.eventsNamed('message:send').last.data as Map)['clientId'] as String;
+      h.api.emit('message:sent', {
+        'msgID': 703, 'clientId': clientId, 'conversationID': conv, 'senderID': ChatTestHarness.myId,
+        'content': null, 'enc_version': 1, 'type': 0, 'status': 1,
+        'sendAt': DateTime.now().toUtc().toIso8601String(),
+      });
+      for (var i = 0; i < 100 && await contenuDe(703) == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      h.api.emit('e2ee:renvoi', {
+        'appareilId': 21,
+        'demandes': [
+          {'msgID': 703, 'conversationID': conv, 'clientId': clientId},
+        ],
+      });
+      await attendre(() => serveur.rescellements.isNotEmpty, raison: 'rescellement');
+      final p = serveur.rescellements.single;
+      expect(p['msgID'], 703);
+      expect(p['edition'], isFalse);
+      final envoi = EnvoiChiffre(
+        body: Map<String, String>.from(p['body'] as Map),
+        envelopes: [for (final e in p['envelopes'] as List) Map<String, Object>.from(e as Map)],
+      );
+      final pourBob = {
+        ...serveur.livrer(envoi: envoi, emetteur: ChatTestHarness.myId, appareilEmetteur: 11, appareil: 21, clientId: clientId, conv: conv)!,
+        'msgID': 703,
+      };
+      expect((await bob.service.dechiffrer(pourBob)).texte, 'à renvoyer');
+    });
+
+    test('modifier mon message chiffré : rescellé, jamais par la route en clair', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await moi.service.noterConversationChiffree(conv, DateTime(2026, 10, 18));
+      await h.repo.sendText(conversationID: conv, content: 'faute');
+      await attendre(() => h.api.eventsNamed('message:send').isNotEmpty, raison: 'émission');
+      final clientId = (h.api.eventsNamed('message:send').last.data as Map)['clientId'] as String;
+      h.api.emit('message:sent', {
+        'msgID': 704, 'clientId': clientId, 'conversationID': conv, 'senderID': ChatTestHarness.myId,
+        'content': null, 'enc_version': 1, 'type': 0, 'status': 1,
+        'sendAt': DateTime.now().toUtc().toIso8601String(),
+      });
+      for (var i = 0; i < 100 && (await h.messages()).where((m) => m.msgID == 704).isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      await h.repo.editMessage(704, 'corrigé');
+      expect(await contenuDe(704), 'corrigé');
+      expect(h.api.httpLog.where((l) => l.startsWith('editMessage')), isEmpty);
+      final p = serveur.rescellements.single;
+      expect(p['edition'], isTrue);
+      expect(p.containsKey('content'), isFalse);
+    });
+
+    test('modification refusée : le texte d\'avant revient', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      serveur.reponseRescellement = (_) => {'ok': false, 'code': 'EDIT_WINDOW_EXPIRED'};
+      await moi.service.noterConversationChiffree(conv, DateTime(2026, 10, 18));
+      await h.repo.sendText(conversationID: conv, content: 'original');
+      await attendre(() => h.api.eventsNamed('message:send').isNotEmpty, raison: 'émission');
+      final clientId = (h.api.eventsNamed('message:send').last.data as Map)['clientId'] as String;
+      h.api.emit('message:sent', {
+        'msgID': 705, 'clientId': clientId, 'conversationID': conv, 'senderID': ChatTestHarness.myId,
+        'content': null, 'enc_version': 1, 'type': 0, 'status': 1,
+        'sendAt': DateTime.now().toUtc().toIso8601String(),
+      });
+      for (var i = 0; i < 100 && (await h.messages()).where((m) => m.msgID == 705).isEmpty; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      await h.repo.editMessage(705, 'refusé');
+      expect(await contenuDe(705), 'original');
+    });
+  });
 }

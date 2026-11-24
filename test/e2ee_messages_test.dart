@@ -228,6 +228,100 @@ void main() {
     });
   });
 
+  group('Rescellement', () {
+    Map<String, dynamic> rescelle(Map<String, dynamic> payload, {required int appareil, required String clientId}) {
+      final envoi = EnvoiChiffre(
+        body: Map<String, String>.from(payload['body'] as Map),
+        envelopes: [for (final e in payload['envelopes'] as List) Map<String, Object>.from(e as Map)],
+      );
+      return {
+        ...serveur.livrer(envoi: envoi, emetteur: 1, appareilEmetteur: 11, appareil: appareil, clientId: clientId)!,
+        'msgID': payload['msgID'],
+      };
+    }
+
+    test('modification : nouveau texte pour tous les appareils, jamais en clair', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      final e1 = (await alice1.service.chiffrer(conversationID: 7, moi: 1, charge: charge('c1', 'premier')))!;
+      await bob.service.dechiffrer(serveur.livrer(envoi: e1, emetteur: 1, appareilEmetteur: 11, appareil: 21, clientId: 'c1')!);
+
+      final r = await alice1.service.resceller(
+        conversationID: 7, msgID: 500, moi: 1, texte: 'corrigé', edition: true,
+      );
+      expect(r.ok, isTrue);
+      expect(r.editedAt, isNotNull);
+      final payload = serveur.rescellements.single;
+      expect(payload['msgID'], 500);
+      expect(payload['edition'], isTrue);
+      expect(payload.containsKey('content'), isFalse);
+      expect((payload['envelopes'] as List).map((e) => (e as Map)['appareilId']).toSet(), {12, 21});
+      expect((await bob.service.dechiffrer(rescelle(payload, appareil: 21, clientId: 'c1'))).texte, 'corrigé');
+      expect((await alice2.service.dechiffrer(rescelle(payload, appareil: 12, clientId: 'c1'))).texte, 'corrigé');
+    });
+
+    test('rescellement rattaché par le serveur à un autre message : refusé', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await alice1.service.resceller(conversationID: 7, msgID: 500, moi: 1, texte: 'à moi', edition: true);
+      final recu = rescelle(serveur.rescellements.single, appareil: 21, clientId: 'c1');
+      await expectLater(
+        bob.service.dechiffrer({...recu, 'msgID': 501}),
+        throwsA(isA<E2eeIndechiffrable>()),
+      );
+    });
+
+    test('renvoi : Bob a perdu sa session, une neuve est ouverte et il lit', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      final e1 = (await alice1.service.chiffrer(conversationID: 7, moi: 1, charge: charge('c1', 'important')))!;
+      // Bob réinstalle avant d'avoir lu : l'enveloppe d'origine est perdue pour lui.
+      bob = Telephone(serveur, 2, 21);
+      await bob.service.synchroniser(2);
+      await expectLater(
+        bob.service.dechiffrer(serveur.livrer(envoi: e1, emetteur: 1, appareilEmetteur: 11, appareil: 21, clientId: 'c1')!),
+        throwsA(isA<E2eeIndechiffrable>()),
+      );
+
+      final servis = serveur.bundlesServis;
+      final r = await alice1.service.resceller(
+        conversationID: 7, msgID: 500, moi: 1, texte: 'important', edition: false, pourAppareil: 21,
+      );
+      expect(r.ok, isTrue);
+      expect(serveur.bundlesServis, servis + 1, reason: 'session rouverte à partir du bundle');
+      final payload = serveur.rescellements.single;
+      expect(payload['edition'], isFalse);
+      expect((await bob.service.dechiffrer(rescelle(payload, appareil: 21, clientId: 'c1'))).texte, 'important');
+    });
+
+    test('refus de couverture : rechiffré pour la liste jointe, puis accepté', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await alice1.service.chiffrer(conversationID: 7, moi: 1, charge: charge('c1', 'un'));
+      final bob2 = Telephone(serveur, 2, 22);
+      await bob2.service.synchroniser(2);
+      final aJour = await serveur.port(1, 11).appareils(7);
+      var appels = 0;
+      serveur.reponseRescellement = (p) {
+        appels += 1;
+        final ids = (p['envelopes'] as List).map((e) => (e as Map)['appareilId']).toSet();
+        if (!ids.contains(22)) return {'ok': false, 'code': 'E2EE_APPAREILS_CHANGES', 'appareils': aJour};
+        return {'ok': true};
+      };
+      final r = await alice1.service.resceller(
+        conversationID: 7, msgID: 500, moi: 1, texte: 'deux', edition: true,
+      );
+      expect(r.ok, isTrue);
+      expect(appels, 2);
+    });
+
+    test('refus définitif : rendu tel quel', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      serveur.reponseRescellement = (_) => {'ok': false, 'code': 'EDIT_WINDOW_EXPIRED'};
+      final r = await alice1.service.resceller(
+        conversationID: 7, msgID: 500, moi: 1, texte: 'trop tard', edition: true,
+      );
+      expect(r.ok, isFalse);
+      expect(r.code, 'EDIT_WINDOW_EXPIRED');
+    });
+  });
+
   group('Charge', () {
     test('aller-retour, champs absents quand vides', () {
       const c = ChargeE2ee(id: 'c1', conv: 7, texte: 'salut');

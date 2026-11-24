@@ -19,6 +19,15 @@ class FauxServeur {
   /// lent, pour vérifier que l'envoi ne l'attend pas.
   Completer<void>? retenueAppareils;
 
+  /// Rescellements reçus (`e2ee:resceller`), dans l'ordre.
+  final List<Map<String, dynamic>> rescellements = [];
+
+  /// Réponse au prochain rescellement ; `{ok: true}` par défaut.
+  Map<String, dynamic> Function(Map<String, dynamic> payload)? reponseRescellement;
+
+  /// Demandes de renvoi reçues (`e2ee:renvoi`).
+  final List<List<int>> renvois = [];
+
   E2eeApiPort port(int alanyaID, int appareilId) => _Port(this, alanyaID, appareilId);
 
   /// Ce que reçoit [appareil] pour un message envoyé par ([emetteur], [appareilEmetteur]).
@@ -143,6 +152,17 @@ class _Port implements E2eeApiPort {
     }
     return {'bundles': sortie, 'sansCles': <int>[], 'refuses': <int>[]};
   }
+
+  @override
+  Future<Map<String, dynamic>> resceller(Map<String, dynamic> payload) async {
+    s.rescellements.add(payload);
+    final reponse = s.reponseRescellement;
+    if (reponse != null) return reponse(payload);
+    return {'ok': true, 'msgID': payload['msgID'], 'editedAt': DateTime.utc(2026, 11, 24, 12).toIso8601String()};
+  }
+
+  @override
+  void demanderRenvoi(List<int> msgIDs) => s.renvois.add(msgIDs);
 }
 
 class Telephone {

@@ -547,10 +547,15 @@ extension _ChatActions on _ChatDetailScreenState {
       );
 
   bool _canEditMessage(LocalMessage msg) {
-    // Fil chiffré : le serveur refuse toute modification, même d'un ancien
-    // message écrit en clair (le texte modifié y entrerait lisible). Le
-    // proposer finirait en échec silencieux.
-    if (_e2eeDepuis != null) return false;
+    // Fil chiffré : seul un texte écrit APRÈS le passage en chiffré se
+    // modifie — rescellé pour tous les appareils, jamais en clair. Un ancien
+    // message en clair, non : le texte modifié entrerait lisible dans un fil
+    // annoncé chiffré. Ni un message dont cet appareil n'a pas le texte.
+    final depuis = _e2eeDepuis;
+    if (depuis != null) {
+      if (msg.type != 0 || msg.sendAt.isBefore(depuis)) return false;
+      if (msg.msgID == 0 || !e2eeEstTexteReel(msg.content)) return false;
+    }
     final sent = msg.sendAt.toUtc();
     return DateTime.now().toUtc().difference(sent) <= _messageEditWindow;
   }

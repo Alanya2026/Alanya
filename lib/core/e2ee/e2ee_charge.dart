@@ -68,6 +68,9 @@ class ChargeE2ee {
     return '$prefixe${jsonEncode(objet)}';
   }
 
+  /// Identifiant de charge d'un rescellement : lié au numéro serveur.
+  static String idRescellement(int msgID) => 'm:$msgID';
+
   /// Lit une charge et vérifie qu'elle appartient bien à CETTE ligne.
   ///
   /// Lève [ChargeRefusee] si le préfixe, la version, `id` ou `conv` ne
@@ -76,6 +79,7 @@ class ChargeE2ee {
     String brut, {
     required String clientIdAttendu,
     required int convAttendue,
+    int? msgIdAttendu,
   }) {
     if (!brut.startsWith(prefixe)) {
       throw const ChargeRefusee('préfixe absent');
@@ -90,7 +94,12 @@ class ChargeE2ee {
     if (objet['v'] != version) throw const ChargeRefusee('version inconnue');
     final id = objet['id'];
     final conv = objet['conv'];
-    if (id is! String || id != clientIdAttendu) {
+    // `m:<msgID>` : charge d'un rescellement (modification, renvoi), écrite
+    // quand le message avait déjà son numéro serveur. L'appareil qui
+    // rescelle ne connaît plus forcément le `clientId` d'origine ; le numéro
+    // lie le texte à la ligne tout aussi strictement.
+    final parNumero = msgIdAttendu != null && msgIdAttendu > 0 && id == idRescellement(msgIdAttendu);
+    if (id is! String || (id != clientIdAttendu && !parNumero)) {
       throw const ChargeRefusee('rattachée à un autre message');
     }
     if (conv is! int || conv != convAttendue) {

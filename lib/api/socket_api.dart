@@ -503,6 +503,38 @@ extension SocketApi on TalkyApiClient {
     return ok;
   }
 
+  /// Émet un événement et rend **la réponse** de l'accusé du serveur, ou
+  /// `null` si le socket n'est pas prêt ou que rien n'arrive dans [timeout].
+  ///
+  /// Pour les échanges qui rendent un résultat (rescellement d'un message
+  /// chiffré : `{ ok, code, … }`), là où [sendSocketEventAcked] ne dit que
+  /// oui ou non.
+  Future<Map<String, dynamic>?> sendSocketEventAvecReponse(
+    String event,
+    dynamic data, {
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    if (!isSocketReady) return null;
+    final reponse = Completer<Map<String, dynamic>?>();
+    void onAck([dynamic r, dynamic _]) {
+      if (reponse.isCompleted) return;
+      reponse.complete(r is Map ? Map<String, dynamic>.from(r) : <String, dynamic>{'ok': true});
+    }
+
+    try {
+      _socket!.emitWithAck(event, data, ack: onAck);
+    } catch (e) {
+      debugPrint('[Socket] ** emit avec réponse "$event" a levé: $e');
+      return null;
+    }
+    final timer = Timer(timeout, () {
+      if (!reponse.isCompleted) reponse.complete(null);
+    });
+    final r = await reponse.future;
+    timer.cancel();
+    return r;
+  }
+
   void onSocketEvent(String event, void Function(dynamic) callback) {
     // Registre pour ré-attacher au prochain `connectSocket()` (cas logout/login
     // où `_socket` est recréé). socket.io conserve ses listeners au travers des
