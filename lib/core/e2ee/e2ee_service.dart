@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:drift/drift.dart' show Variable;
@@ -37,6 +38,9 @@ const Duration kE2eeRotationSignedPreKey = Duration(days: 30);
 /// correspondant ne reçoit pas les messages de cette minute ; le renvoi
 /// automatique de l'étape 3 rattrapera.
 const Duration kE2eeCacheAppareils = Duration(seconds: 60);
+
+/// Préfixe d'une réaction chiffrée (même valeur que `kE2eePrefixeReaction`).
+const String kPrefixeReactionChiffree = 'e2r1:';
 
 /// Après un `E2EE_INACTIF`, délai avant de redemander. Le chiffrement s'ouvre
 /// par paliers, pas à la minute : redemander à chaque ouverture de session
@@ -596,7 +600,13 @@ class E2eeService {
       for (final c in (reponse['cibles'] as List? ?? const []))
         Map<String, dynamic>.from(c as Map),
     ];
-    return executer(() => _chiffrerPour(cibles, moi, charge));
+    // Clé des réactions : tirée à l'envoi, reprise à chaque rescellement.
+    final avecCle = charge.cleReactions != null
+        ? charge
+        : charge.avecCleReactions(
+            base64Encode(await executer(() => _cleReactionsPourEnvoi(charge.id))),
+          );
+    return executer(() => _chiffrerPour(cibles, moi, avecCle));
   }
 
   /// Ouvre une session avec chaque cible qui n'en a pas, ou dont la clé
@@ -828,15 +838,127 @@ class E2eeService {
     } on SecretBoxAuthenticationError {
       throw const E2eeIndechiffrable('corps altéré');
     }
+    final msgIdLu = (message['msgID'] as num?)?.toInt() ?? int.tryParse('${message['msgID']}');
+    final ChargeE2ee charge;
     try {
-      return ChargeE2ee.lire(
+      charge = ChargeE2ee.lire(
         utf8.decode(clair),
         clientIdAttendu: clientId,
         convAttendue: conv,
-        msgIdAttendu: (message['msgID'] as num?)?.toInt() ?? int.tryParse('${message['msgID']}'),
+        msgIdAttendu: msgIdLu,
       );
     } on ChargeRefusee catch (e) {
       throw E2eeIndechiffrable('charge refusée : ${e.raison}');
+    }
+    final cr = charge.cleReactions;
+    if (cr != null && msgIdLu != null && msgIdLu > 0) {
+      try {
+        final octets = base64Decode(cr);
+        if (octets.length == 32) await _ecrireCleReactions('m:$msgIdLu', Uint8List.fromList(octets));
+      } on FormatException {
+        // Clé mal formée : les réactions à ce message resteront illisibles.
+      }
+    }
+    return charge;
+  }
+
+  // ── Réactions ──────────────────────────────────────────────────────────
+  //
+  // Une réaction est chiffrée par la clé de réactions du message, transmise
+  // dans sa charge : quiconque lit le message lit ses réactions, le serveur
+  // non. Pas d'enveloppe par appareil — une réaction n'est qu'un emoji, et
+  // la clé est déjà là où le message a été lu.
+
+  Future<Uint8List?> _lireCleReactions(String cle) async {
+    final rows = await _db.customSelect(
+      'SELECT valeur FROM e2ee_cles_reactions WHERE cle = ?',
+      variables: [Variable.withString(cle)],
+    ).get();
+    if (rows.isEmpty) return null;
+    try {
+      return await _coffre.ouvrirEnregistrement(rows.first.read<Uint8List>('valeur'), 'reactions/$cle');
+    } on CoffreIllisible {
+      return null;
+    }
+  }
+
+  Future<void> _ecrireCleReactions(String cle, Uint8List valeur) async {
+    final scelle = await _coffre.sceller(valeur, 'reactions/$cle');
+    await _db.customStatement(
+      'INSERT OR REPLACE INTO e2ee_cles_reactions (cle, valeur) VALUES (?, ?)',
+      [cle, scelle],
+    );
+  }
+
+  /// Sous le verrou. `m:<msgID>` (rescellement) : la clé existante ; sinon
+  /// une clé neuve, rangée sous `c:<clientId>` jusqu'à l'accusé d'envoi.
+  Future<Uint8List> _cleReactionsPourEnvoi(String id) async {
+    final cle = id.startsWith('m:') ? id : 'c:$id';
+    final existante = await _lireCleReactions(cle);
+    if (existante != null) return existante;
+    final neuve = _aleatoire(32);
+    await _ecrireCleReactions(cle, neuve);
+    return neuve;
+  }
+
+  /// L'accusé d'envoi donne son numéro au message : sa clé de réactions est
+  /// rangée sous `m:<msgID>`.
+  Future<void> rattacherCleReactions(String clientId, int msgID) => executer(() async {
+        final cle = await _lireCleReactions('c:$clientId');
+        if (cle == null) return;
+        await _ecrireCleReactions('m:$msgID', cle);
+        await _db.customStatement('DELETE FROM e2ee_cles_reactions WHERE cle = ?', ['c:$clientId']);
+      });
+
+  static List<int> _aadReaction(int conv, int msgID, int userID) =>
+      utf8.encode('reaction|$conv|$msgID|$userID');
+
+  /// La réaction de [userID] à [msgID], chiffrée pour le serveur ; `null` si
+  /// cet appareil n'a pas la clé de réactions de ce message (message antérieur
+  /// à cette version, ou jamais ouvert ici).
+  Future<String?> chiffrerReaction({
+    required int conversationID,
+    required int msgID,
+    required int userID,
+    required String emoji,
+  }) async {
+    final cle = await executer(() => _lireCleReactions('m:$msgID'));
+    if (cle == null) return null;
+    final aes = AesGcm.with256bits();
+    final boite = await aes.encrypt(
+      utf8.encode(emoji),
+      secretKey: SecretKey(cle),
+      nonce: _aleatoire(12),
+      aad: _aadReaction(conversationID, msgID, userID),
+    );
+    return '$kPrefixeReactionChiffree${base64Encode([...boite.nonce, ...boite.cipherText, ...boite.mac.bytes])}';
+  }
+
+  /// L'emoji d'une réaction chiffrée, ou `null` si elle ne s'ouvre pas ici.
+  Future<String?> dechiffrerReaction({
+    required int conversationID,
+    required int msgID,
+    required int userID,
+    required String valeur,
+  }) async {
+    if (!valeur.startsWith(kPrefixeReactionChiffree)) return valeur;
+    final cle = await executer(() => _lireCleReactions('m:$msgID'));
+    if (cle == null) return null;
+    try {
+      final octets = base64Decode(valeur.substring(kPrefixeReactionChiffree.length));
+      if (octets.length < 12 + 16 + 1) return null;
+      final clair = await AesGcm.with256bits().decrypt(
+        SecretBox(
+          octets.sublist(12, octets.length - 16),
+          nonce: octets.sublist(0, 12),
+          mac: Mac(octets.sublist(octets.length - 16)),
+        ),
+        secretKey: SecretKey(cle),
+        aad: _aadReaction(conversationID, msgID, userID),
+      );
+      return utf8.decode(clair);
+    } catch (_) {
+      return null;
     }
   }
 

@@ -37,3 +37,13 @@ bool e2eeEstChiffre(Map<String, dynamic> json) {
 /// (`messagePreview`, backend). Le serveur n'écrit que du français : on le
 /// remplace par le libellé localisé.
 const String kE2eeApercuServeur = '🔒 Message chiffré';
+
+/// Préfixe d'une réaction chiffrée telle que le serveur la stocke et la
+/// diffuse : `e2r1:` + base64(nonce ‖ chiffré ‖ étiquette).
+const String kE2eePrefixeReaction = 'e2r1:';
+
+/// Réaction affichée quand celle reçue ne se déchiffre pas ici.
+const String kE2eeReactionIllisible = '🔒';
+
+bool estReactionChiffree(String? emoji) =>
+    emoji != null && emoji.startsWith(kE2eePrefixeReaction);

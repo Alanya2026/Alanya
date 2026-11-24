@@ -322,6 +322,54 @@ void main() {
     });
   });
 
+  group('Réactions', () {
+    test('qui lit le message lit la réaction ; le serveur non ; ni ailleurs', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      final envoi = (await alice1.service.chiffrer(conversationID: 7, moi: 1, charge: charge('c1', 'photo de vacances')))!;
+      // L'accusé donne le numéro 900 au message.
+      await alice1.service.rattacherCleReactions('c1', 900);
+      final recu = {
+        ...serveur.livrer(envoi: envoi, emetteur: 1, appareilEmetteur: 11, appareil: 21, clientId: 'c1')!,
+        'msgID': 900,
+      };
+      expect((await bob.service.dechiffrer(recu)).cleReactions, isNotNull);
+
+      final chiffree = (await bob.service.chiffrerReaction(conversationID: 7, msgID: 900, userID: 2, emoji: '❤️'))!;
+      expect(chiffree, startsWith('e2r1:'));
+      expect(chiffree, isNot(contains('❤')));
+
+      expect(
+        await alice1.service.dechiffrerReaction(conversationID: 7, msgID: 900, userID: 2, valeur: chiffree),
+        '❤️',
+      );
+      // Rattachée à un autre auteur ou un autre message par le serveur : refusée.
+      expect(await alice1.service.dechiffrerReaction(conversationID: 7, msgID: 900, userID: 3, valeur: chiffree), isNull);
+      // Un appareil qui n'a jamais lu le message n'a pas la clé.
+      expect(await alice2.service.dechiffrerReaction(conversationID: 7, msgID: 900, userID: 2, valeur: chiffree), isNull);
+      // Réaction en clair (ancien message) : rendue telle quelle.
+      expect(await alice1.service.dechiffrerReaction(conversationID: 7, msgID: 900, userID: 2, valeur: '👍'), '👍');
+    });
+
+    test('la clé survit au rescellement : réactions lisibles après modification', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await alice1.service.chiffrer(conversationID: 7, moi: 1, charge: charge('c1', 'un'));
+      await alice1.service.rattacherCleReactions('c1', 901);
+      final avant = (await alice1.service.chiffrerReaction(conversationID: 7, msgID: 901, userID: 1, emoji: '😂'))!;
+      await alice1.service.resceller(conversationID: 7, msgID: 901, moi: 1, texte: 'deux', edition: true);
+      final p = serveur.rescellements.single;
+      final envoi = EnvoiChiffre(
+        body: Map<String, String>.from(p['body'] as Map),
+        envelopes: [for (final e in p['envelopes'] as List) Map<String, Object>.from(e as Map)],
+      );
+      // Bob ne reçoit que la version modifiée : il lit quand même la réaction.
+      await bob.service.dechiffrer({
+        ...serveur.livrer(envoi: envoi, emetteur: 1, appareilEmetteur: 11, appareil: 21, clientId: 'c1')!,
+        'msgID': 901,
+      });
+      expect(await bob.service.dechiffrerReaction(conversationID: 7, msgID: 901, userID: 1, valeur: avant), '😂');
+    });
+  });
+
   group('Charge', () {
     test('aller-retour, champs absents quand vides', () {
       const c = ChargeE2ee(id: 'c1', conv: 7, texte: 'salut');

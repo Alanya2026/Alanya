@@ -46,7 +46,7 @@ class E2eeDatabase extends GeneratedDatabase {
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -104,6 +104,11 @@ class E2eeDatabase extends GeneratedDatabase {
         ' PRIMARY KEY (nom, appareil))',
     // Conversations passées en chiffré (v2). À sens unique : on n'y efface
     // jamais une ligne sur la parole du serveur (docs/e2ee, chapitre 21).
+    // Clés des réactions (v4), par message : `m:<msgID>`, ou `c:<clientId>`
+    // le temps que l'accusé d'envoi donne le numéro. Scellées par le coffre.
+    'CREATE TABLE IF NOT EXISTS e2ee_cles_reactions ('
+        ' cle TEXT NOT NULL PRIMARY KEY,'
+        ' valeur BLOB NOT NULL)',
     'CREATE TABLE IF NOT EXISTS e2ee_conversations ('
         ' conv INTEGER NOT NULL PRIMARY KEY,'
         ' depuis INTEGER NOT NULL)',
@@ -158,6 +163,7 @@ class E2eeDatabase extends GeneratedDatabase {
   /// ouverte survit sur Linux comme sur Android jusqu'à sa fermeture.
   Future<void> toutEffacer() => transaction(() async {
         for (final table in const [
+          'e2ee_cles_reactions',
           'e2ee_conversations',
           'e2ee_alertes_cles',
           'e2ee_verifications',

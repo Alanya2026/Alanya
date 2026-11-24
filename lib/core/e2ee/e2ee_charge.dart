@@ -37,6 +37,7 @@ class ChargeE2ee {
     this.texte,
     this.genre,
     this.reponseA,
+    this.cleReactions,
   });
 
   static const String prefixe = '\u0000A2';
@@ -60,11 +61,26 @@ class ChargeE2ee {
   /// chaque appareil l'a déjà dans son cache (chapitre 28).
   final String? reponseA;
 
+  /// Clé des réactions à ce message (32 octets, base64), tirée au hasard par
+  /// l'auteur à l'envoi et reprise telle quelle à chaque rescellement. Qui
+  /// lit le message lit ses réactions ; le serveur, non.
+  final String? cleReactions;
+
+  ChargeE2ee avecCleReactions(String cle) => ChargeE2ee(
+        id: id,
+        conv: conv,
+        texte: texte,
+        genre: genre,
+        reponseA: reponseA,
+        cleReactions: cle,
+      );
+
   String encoder() {
     final objet = <String, Object>{'v': version, 'id': id, 'conv': conv};
     if (texte != null && texte!.isNotEmpty) objet['texte'] = texte!;
     if (genre != null) objet['genre'] = genre!;
     if (reponseA != null && reponseA!.isNotEmpty) objet['reponseA'] = reponseA!;
+    if (cleReactions != null && cleReactions!.isNotEmpty) objet['cr'] = cleReactions!;
     return '$prefixe${jsonEncode(objet)}';
   }
 
@@ -108,12 +124,14 @@ class ChargeE2ee {
     final texte = objet['texte'];
     final genre = objet['genre'];
     final reponseA = objet['reponseA'];
+    final cr = objet['cr'];
     return ChargeE2ee(
       id: id,
       conv: conv,
       texte: texte is String ? texte : null,
       genre: genre is int ? genre : null,
       reponseA: reponseA is String ? reponseA : null,
+      cleReactions: cr is String && cr.isNotEmpty ? cr : null,
     );
   }
 }

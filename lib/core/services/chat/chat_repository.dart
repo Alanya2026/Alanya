@@ -2277,6 +2277,16 @@ class ChatRepository {
     });
     // Rangé : l'accusé peut partir (jamais avant — chapitre 11).
     if (prepare.acquitter) _acquitterChiffres([msgID]);
+    // Mon message chiffré a son numéro : sa clé de réactions s'y rattache.
+    final clientIdOrigine = _clientIdFromJson(json);
+    if (e2eeEstChiffre(json) &&
+        _toInt(json['senderID']) == _myId &&
+        clientIdOrigine != null &&
+        !clientIdOrigine.startsWith('srv_')) {
+      unawaited(E2eeService.maybeInstance
+          ?.rattacherCleReactions(clientIdOrigine, msgID)
+          .catchError((Object e) => debugPrint('[ChatRepo] clé de réactions de $msgID : $e')));
+    }
 
     // Traduction sur l'appareil, hors transaction et sans attente : la bulle
     // s'affiche d'abord en version originale, la traduction la remplace quand
@@ -2473,27 +2483,30 @@ class ChatRepository {
   Future<void> syncReactions(int conversationID) async {
     try {
       final raw = await _api.getReactions(conversationID);
-      final companions = raw
-          .whereType<Map>()
-          .map((r) => Map<String, dynamic>.from(r))
-          .map((json) {
+      final companions = <LocalMessageReactionsCompanion>[];
+      for (final r in raw.whereType<Map>()) {
+        final json = Map<String, dynamic>.from(r);
         final msgID = _toInt(json['msgID']);
         final userID = _toInt(json['userID']);
-        final emoji = json['emoji']?.toString() ?? '';
-        return LocalMessageReactionsCompanion.insert(
+        final brut = json['emoji']?.toString() ?? '';
+        final emoji = brut.isEmpty
+            ? brut
+            : await SocketMessageHandlers.lireReaction(conversationID, msgID, userID, brut);
+        companions.add(LocalMessageReactionsCompanion.insert(
           msgID: msgID,
           userID: userID,
           conversationID: conversationID,
           emoji: emoji,
           reactedAt: Value(_parseDate(json['reactedAt']) ?? DateTime.now()),
-        );
-      })
+        ));
+      }
+      final retenues = companions
           .where((c) =>
               c.msgID.value != 0 && c.userID.value != 0 && c.emoji.value.isNotEmpty)
           .toList();
       await _dao.mergeReactionsFromServer(
         conversationID,
-        companions,
+        retenues,
         preserveKeys: _handlers.pendingReactionKeys,
       );
     } catch (e) {

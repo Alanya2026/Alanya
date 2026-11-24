@@ -22,6 +22,7 @@ import '../billing/entitlements.dart';
 import 'message_sound_service.dart';
 import 'message_path_tracer.dart';
 import 'receipt_service.dart';
+import '../../e2ee/e2ee_affichage.dart';
 import '../../e2ee/e2ee_service.dart';
 
 typedef UpsertServerMsgFn = Future<bool> Function(
@@ -506,7 +507,21 @@ class SocketMessageHandlers {
     final pendingKey = _reactionKey(msgID, myId);
     _pendingReactionKeys.add(pendingKey);
     try {
-      await _api.setReaction(msgID, emoji);
+      // Fil chiffré : l'emoji part chiffré par la clé de réactions du
+      // message. Message trop ancien pour en avoir une : en clair, comme
+      // avant.
+      var envoye = emoji;
+      final e2ee = E2eeService.maybeInstance;
+      if (e2ee != null && e2ee.estChiffreeEnMemoire(convID)) {
+        envoye = await e2ee.chiffrerReaction(
+              conversationID: convID,
+              msgID: msgID,
+              userID: myId,
+              emoji: emoji,
+            ) ??
+            emoji;
+      }
+      await _api.setReaction(msgID, envoye);
     } catch (e) {
       if (previous != null) {
         await _dao.upsertReaction(
@@ -573,13 +588,29 @@ class SocketMessageHandlers {
       convID = await _conversationIdForMsg(msgID) ?? 0;
       if (convID == 0) return;
     }
+    final lisible = await lireReaction(convID, msgID, userID, emoji);
     await _dao.upsertReaction(
       msgID: msgID,
       userID: userID,
       conversationID: convID,
-      emoji: emoji,
+      emoji: lisible,
       reactedAt: _parseDate(json['reactedAt']),
     );
+  }
+
+  /// L'emoji à ranger : déchiffré si la réaction l'est, `🔒` si elle ne
+  /// s'ouvre pas sur cet appareil.
+  static Future<String> lireReaction(int convID, int msgID, int userID, String emoji) async {
+    if (!estReactionChiffree(emoji)) return emoji;
+    final e2ee = E2eeService.maybeInstance;
+    if (e2ee == null) return kE2eeReactionIllisible;
+    return await e2ee.dechiffrerReaction(
+          conversationID: convID,
+          msgID: msgID,
+          userID: userID,
+          valeur: emoji,
+        ) ??
+        kE2eeReactionIllisible;
   }
 
   /// Signale au serveur qu'un média à vue unique a été consulté, puis marque
