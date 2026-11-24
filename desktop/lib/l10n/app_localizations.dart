@@ -263,7 +263,7 @@ abstract class AppLocalizations {
   /// No description provided for @folderEmptyHint.
   ///
   /// In fr, this message translates to:
-  /// **'Ajoutez des fichiers depuis votre téléphone.'**
+  /// **'Ajoutez des fichiers avec « Ajouter », ou déposez-les ici.'**
   String get folderEmptyHint;
 
   /// No description provided for @dateToday.
@@ -665,7 +665,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsKeptFilesSize.
   ///
   /// In fr, this message translates to:
-  /// **'{size} · se retéléchargent au besoin'**
+  /// **'{size} · 1 Go au plus, les plus anciens s\'effacent · se retéléchargent au besoin'**
   String settingsKeptFilesSize(String size);
 
   /// No description provided for @add.
@@ -919,6 +919,672 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Changer'**
   String get change;
+
+  /// No description provided for @newFolder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau dossier'**
+  String get newFolder;
+
+  /// No description provided for @newAlbum.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvel album'**
+  String get newAlbum;
+
+  /// No description provided for @folderNameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du dossier'**
+  String get folderNameLabel;
+
+  /// No description provided for @albumNameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom de l\'album'**
+  String get albumNameLabel;
+
+  /// No description provided for @fileNameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du fichier'**
+  String get fileNameLabel;
+
+  /// No description provided for @create.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer'**
+  String get create;
+
+  /// No description provided for @rename.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renommer'**
+  String get rename;
+
+  /// No description provided for @move.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déplacer…'**
+  String get move;
+
+  /// No description provided for @moveTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déplacer vers'**
+  String get moveTitle;
+
+  /// No description provided for @moveHere.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déplacer ici'**
+  String get moveHere;
+
+  /// No description provided for @addToAlbum.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter à un album…'**
+  String get addToAlbum;
+
+  /// No description provided for @addToAlbumTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter à un album'**
+  String get addToAlbumTitle;
+
+  /// No description provided for @addHere.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter ici'**
+  String get addHere;
+
+  /// No description provided for @addedToAlbum.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 fichier ajouté à l\'album, sans copie} other{{n} fichiers ajoutés à l\'album, sans copie}}'**
+  String addedToAlbum(int n);
+
+  /// No description provided for @moved.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 élément déplacé} other{{n} éléments déplacés}}'**
+  String moved(int n);
+
+  /// No description provided for @toTrash.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettre à la corbeille'**
+  String get toTrash;
+
+  /// No description provided for @movedToTrash.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 élément mis à la corbeille} other{{n} éléments mis à la corbeille}}'**
+  String movedToTrash(int n);
+
+  /// No description provided for @deleteWhich.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{Ce fichier est aussi ailleurs dans le coffre} other{Certains de ces fichiers sont aussi ailleurs dans le coffre}}'**
+  String deleteWhich(int n);
+
+  /// No description provided for @deleteHereOnly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer de « {place} » seulement'**
+  String deleteHereOnly(String place);
+
+  /// No description provided for @deleteHereOnlyHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il reste dans « {other} ». Aucun espace libéré.'**
+  String deleteHereOnlyHint(String other);
+
+  /// No description provided for @deleteEverywhere.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer partout'**
+  String get deleteEverywhere;
+
+  /// No description provided for @deleteEverywhereHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il va à la corbeille ; l\'espace est libéré quand elle est vidée.'**
+  String get deleteEverywhereHint;
+
+  /// No description provided for @selectedCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 élément sélectionné} other{{n} éléments sélectionnés}}'**
+  String selectedCount(int n);
+
+  /// No description provided for @selectAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout sélectionner'**
+  String get selectAll;
+
+  /// No description provided for @clearSelection.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désélectionner'**
+  String get clearSelection;
+
+  /// No description provided for @folderKeysHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Double-clic pour ouvrir · Ctrl ou Maj + clic pour sélectionner · Suppr : corbeille · F2 : renommer · clic droit : menu'**
+  String get folderKeysHint;
+
+  /// No description provided for @errorNameTaken.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce nom est déjà pris dans ce dossier.'**
+  String get errorNameTaken;
+
+  /// No description provided for @errorWrongFamily.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce dossier n\'accepte pas ce type de fichier.'**
+  String get errorWrongFamily;
+
+  /// No description provided for @errorInvalidMove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un dossier ne se range pas dans lui-même.'**
+  String get errorInvalidMove;
+
+  /// No description provided for @errorTooDeep.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop de niveaux de dossiers.'**
+  String get errorTooDeep;
+
+  /// No description provided for @errorFolderLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop de dossiers dans le coffre.'**
+  String get errorFolderLimit;
+
+  /// No description provided for @errorInvalidName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce nom n\'est pas valide.'**
+  String get errorInvalidName;
+
+  /// No description provided for @errorRootLocked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les dossiers principaux ne se renomment, ne se déplacent ni ne se suppriment.'**
+  String get errorRootLocked;
+
+  /// No description provided for @errorNotFound.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cet élément n\'existe plus.'**
+  String get errorNotFound;
+
+  /// No description provided for @navTrash.
+  ///
+  /// In fr, this message translates to:
+  /// **'Corbeille'**
+  String get navTrash;
+
+  /// No description provided for @trashEmptyState.
+  ///
+  /// In fr, this message translates to:
+  /// **'La corbeille est vide'**
+  String get trashEmptyState;
+
+  /// No description provided for @trashHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les éléments restent {days} jours dans la corbeille, puis sont supprimés définitivement. Ils comptent dans votre espace jusque-là.'**
+  String trashHint(int days);
+
+  /// No description provided for @emptyTrash.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vider la corbeille'**
+  String get emptyTrash;
+
+  /// No description provided for @emptyTrashConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout le contenu de la corbeille sera supprimé définitivement. Impossible de revenir en arrière.'**
+  String get emptyTrashConfirm;
+
+  /// No description provided for @restore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restaurer'**
+  String get restore;
+
+  /// No description provided for @restored.
+  ///
+  /// In fr, this message translates to:
+  /// **'Restauré'**
+  String get restored;
+
+  /// No description provided for @deleteForever.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer définitivement'**
+  String get deleteForever;
+
+  /// No description provided for @deleteForeverConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » sera supprimé définitivement.'**
+  String deleteForeverConfirm(String name);
+
+  /// No description provided for @trashPurgeIn.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =0{Supprimé définitivement aujourd\'hui} =1{Supprimé définitivement demain} other{Supprimé définitivement dans {n} jours}}'**
+  String trashPurgeIn(int n);
+
+  /// No description provided for @trashFrom.
+  ///
+  /// In fr, this message translates to:
+  /// **'Depuis {place}'**
+  String trashFrom(String place);
+
+  /// No description provided for @freeUp.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libérer de l\'espace'**
+  String get freeUp;
+
+  /// No description provided for @freeUpIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les plus gros fichiers du coffre. Ceux que vous choisissez partent de partout, albums compris, pour que leur place soit vraiment libérée.'**
+  String get freeUpIntro;
+
+  /// No description provided for @freeUpHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les fichiers mis à la corbeille comptent encore dans votre espace jusqu\'à ce que la corbeille soit vidée.'**
+  String get freeUpHint;
+
+  /// No description provided for @freeUpSelected.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 fichier} other{{n} fichiers}} · {size}'**
+  String freeUpSelected(int n, String size);
+
+  /// No description provided for @freeUpTrash.
+  ///
+  /// In fr, this message translates to:
+  /// **'La corbeille occupe {size}'**
+  String freeUpTrash(String size);
+
+  /// No description provided for @freeUpNothing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun fichier dans le coffre'**
+  String get freeUpNothing;
+
+  /// No description provided for @navPcBackup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde du PC'**
+  String get navPcBackup;
+
+  /// No description provided for @pcBackupIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque dossier choisi est recréé dans Albums avec ses sous-dossiers, et ses fichiers apparaissent aussi dans Photos, Vidéos, Audios ou Documents, sans place en plus. Un fichier supprimé du PC reste dans le coffre ; un fichier supprimé du coffre ne revient pas.'**
+  String get pcBackupIntro;
+
+  /// No description provided for @pcBackupSwitch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarder ces dossiers automatiquement'**
+  String get pcBackupSwitch;
+
+  /// No description provided for @pcBackupOpenOnly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tant que l\'application tourne, fenêtre ouverte ou icône près de l\'horloge : un passage au démarrage, après chaque changement dans les dossiers, et toutes les 15 minutes. En Original.'**
+  String get pcBackupOpenOnly;
+
+  /// No description provided for @pcBackupFolders.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dossiers sauvegardés'**
+  String get pcBackupFolders;
+
+  /// No description provided for @pcBackupAddFolder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter un dossier…'**
+  String get pcBackupAddFolder;
+
+  /// No description provided for @pcBackupNoFolder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun dossier choisi. Ajoutez par exemple Images ou Documents.'**
+  String get pcBackupNoFolder;
+
+  /// No description provided for @pcBackupRemoveFolder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne plus sauvegarder ce dossier'**
+  String get pcBackupRemoveFolder;
+
+  /// No description provided for @pcBackupRemoveConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » ne sera plus sauvegardé. Ce qui est déjà dans le coffre y reste.'**
+  String pcBackupRemoveConfirm(String name);
+
+  /// No description provided for @pcBackupFolderMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dossier introuvable sur ce PC'**
+  String get pcBackupFolderMissing;
+
+  /// No description provided for @pcBackupAlreadyAdded.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce dossier est déjà sauvegardé.'**
+  String get pcBackupAlreadyAdded;
+
+  /// No description provided for @pcBackupNoType.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez au moins un type de fichier.'**
+  String get pcBackupNoType;
+
+  /// No description provided for @pcBackupRunNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarder maintenant'**
+  String get pcBackupRunNow;
+
+  /// No description provided for @pcBackupListing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture des dossiers…'**
+  String get pcBackupListing;
+
+  /// No description provided for @pcBackupChecking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comparaison avec le coffre… {done} / {total}'**
+  String pcBackupChecking(int done, int total);
+
+  /// No description provided for @pcBackupRemaining.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =0{À jour} =1{1 fichier à envoyer} other{{n} fichiers à envoyer}}'**
+  String pcBackupRemaining(int n);
+
+  /// No description provided for @pcBackupLast.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dernier passage : {time}'**
+  String pcBackupLast(String time);
+
+  /// No description provided for @pcBackupNever.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore de passage'**
+  String get pcBackupNever;
+
+  /// No description provided for @pcBackupOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde arrêtée'**
+  String get pcBackupOff;
+
+  /// No description provided for @pcBackupQueued.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =0{rien de nouveau} =1{1 fichier envoyé} other{{n} fichiers envoyés}}'**
+  String pcBackupQueued(int n);
+
+  /// No description provided for @pcBackupAlready.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 déjà dans le coffre} other{{n} déjà dans le coffre}}'**
+  String pcBackupAlready(int n);
+
+  /// No description provided for @pcBackupSkipped.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 supprimé du coffre, pas renvoyé} other{{n} supprimés du coffre, pas renvoyés}}'**
+  String pcBackupSkipped(int n);
+
+  /// No description provided for @pcBackupNoRoom.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 fichier attend de la place dans le coffre} other{{n} fichiers attendent de la place dans le coffre}}'**
+  String pcBackupNoRoom(int n);
+
+  /// No description provided for @pcBackupUnreadable.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 fichier illisible} other{{n} fichiers illisibles}}'**
+  String pcBackupUnreadable(int n);
+
+  /// No description provided for @pcBackupFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le dernier passage n\'a pas abouti. {reason}'**
+  String pcBackupFailed(String reason);
+
+  /// No description provided for @pcBackupEstimateTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarder « {name} »'**
+  String pcBackupEstimateTitle(String name);
+
+  /// No description provided for @pcBackupTypes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui part :'**
+  String get pcBackupTypes;
+
+  /// No description provided for @pcBackupEstimate.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =0{Aucun fichier de ces types pour l\'instant.} =1{1 fichier · {size}} other{{n} fichiers · {size}}}'**
+  String pcBackupEstimate(int n, String size);
+
+  /// No description provided for @pcBackupEstimateHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est déjà dans le coffre (sauvegardé depuis le téléphone, par exemple) ne repartira pas : l\'envoi réel peut être plus léger. Les plus récents partent d\'abord ; si la place manque, les plus anciens attendent.'**
+  String get pcBackupEstimateHint;
+
+  /// No description provided for @pcBackupStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarder'**
+  String get pcBackupStart;
+
+  /// No description provided for @pcBackupHome.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde du PC'**
+  String get pcBackupHome;
+
+  /// No description provided for @updateAvailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'La version {version} d\'Alanya Coffre-fort est disponible.'**
+  String updateAvailable(String version);
+
+  /// No description provided for @updateDownload.
+  ///
+  /// In fr, this message translates to:
+  /// **'Télécharger'**
+  String get updateDownload;
+
+  /// No description provided for @updateLater.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get updateLater;
+
+  /// No description provided for @filterWithNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avec commentaire'**
+  String get filterWithNote;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout'**
+  String get filterAll;
+
+  /// No description provided for @folderCamera.
+  ///
+  /// In fr, this message translates to:
+  /// **'Appareil photo'**
+  String get folderCamera;
+
+  /// No description provided for @folderScreenshots.
+  ///
+  /// In fr, this message translates to:
+  /// **'Captures d\'écran'**
+  String get folderScreenshots;
+
+  /// No description provided for @folderDownloads.
+  ///
+  /// In fr, this message translates to:
+  /// **'Images téléchargées'**
+  String get folderDownloads;
+
+  /// No description provided for @pcRemoveTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer de l\'ordinateur après la sauvegarde'**
+  String get pcRemoveTitle;
+
+  /// No description provided for @pcRemoveHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les photos et vidéos gardées en Original dans le coffre vont dans la corbeille de l\'ordinateur, d\'où vous pouvez les récupérer tant qu\'elle n\'est pas vidée. Les documents et les audios restent sur l\'ordinateur.'**
+  String get pcRemoveHint;
+
+  /// No description provided for @pcRemoveWhen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand les retirer'**
+  String get pcRemoveWhen;
+
+  /// No description provided for @pcRemoveAfter.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{Après 1 jour} other{Après {n} jours}}'**
+  String pcRemoveAfter(int n);
+
+  /// No description provided for @pcRemoveNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout de suite'**
+  String get pcRemoveNow;
+
+  /// No description provided for @pcRemoveConfirmTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer de l\'ordinateur ?'**
+  String get pcRemoveConfirmTitle;
+
+  /// No description provided for @pcRemoveConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une fois arrivées dans le coffre en Original, et vérifiées auprès du serveur juste avant, les photos et vidéos des dossiers sauvegardés iront dans la corbeille de l\'ordinateur. Vous pourrez les récupérer depuis la corbeille tant que vous ne la videz pas, et toujours depuis le coffre.'**
+  String get pcRemoveConfirm;
+
+  /// No description provided for @pcRemoveConfirmAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activer'**
+  String get pcRemoveConfirmAction;
+
+  /// No description provided for @pcRemoved.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 photo ou vidéo mise à la corbeille de l\'ordinateur} other{{n} photos et vidéos mises à la corbeille de l\'ordinateur}} · {size} libérés'**
+  String pcRemoved(int n, String size);
+
+  /// No description provided for @pcBackupRename.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renommer'**
+  String get pcBackupRename;
+
+  /// No description provided for @pcBackupNameLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom dans le coffre'**
+  String get pcBackupNameLabel;
+
+  /// No description provided for @pcBackupRenameHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le dossier garde ce nom dans le coffre (son album dans Albums, et le dossier d\'origine dans Photos et Vidéos). Le dossier de l\'ordinateur ne change pas, et la sauvegarde continue.'**
+  String get pcBackupRenameHint;
+
+  /// No description provided for @pcBackupTooLarge.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 fichier dépasse {max}, la limite d\'un fichier du coffre : il reste sur l\'ordinateur} other{{n} fichiers dépassent {max}, la limite d\'un fichier du coffre : ils restent sur l\'ordinateur}}'**
+  String pcBackupTooLarge(int n, String max);
+
+  /// No description provided for @trayOpen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir Alanya Coffre-fort'**
+  String get trayOpen;
+
+  /// No description provided for @trayBackupNow.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarder maintenant'**
+  String get trayBackupNow;
+
+  /// No description provided for @trayQuit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quitter'**
+  String get trayQuit;
+
+  /// No description provided for @settingsKeepRunning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer près de l\'horloge quand la fenêtre est fermée'**
+  String get settingsKeepRunning;
+
+  /// No description provided for @settingsKeepRunningHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'La sauvegarde du PC et les envois continuent. Pour quitter vraiment : icône Alanya près de l\'horloge › Quitter.'**
+  String get settingsKeepRunningHint;
+
+  /// No description provided for @settingsAutostart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lancer au démarrage de l\'ordinateur'**
+  String get settingsAutostart;
+
+  /// No description provided for @settingsAutostartHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Alanya Coffre-fort s\'ouvre caché près de l\'horloge à l\'ouverture de votre session : la sauvegarde du PC tourne sans y penser.'**
+  String get settingsAutostartHint;
+
+  /// No description provided for @settingsTrayUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'icône près de l\'horloge n\'est pas disponible sur ce système : fermer la fenêtre quitte l\'application.'**
+  String get settingsTrayUnavailable;
 }
 
 class _AppLocalizationsDelegate

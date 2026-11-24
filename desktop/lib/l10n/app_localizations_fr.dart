@@ -115,7 +115,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get folderEmpty => 'Vide';
 
   @override
-  String get folderEmptyHint => 'Ajoutez des fichiers depuis votre téléphone.';
+  String get folderEmptyHint =>
+      'Ajoutez des fichiers avec « Ajouter », ou déposez-les ici.';
 
   @override
   String get dateToday => 'Aujourd\'hui';
@@ -350,7 +351,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String settingsKeptFilesSize(String size) {
-    return '$size · se retéléchargent au besoin';
+    return '$size · 1 Go au plus, les plus anciens s\'effacent · se retéléchargent au besoin';
   }
 
   @override
@@ -577,4 +578,521 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get change => 'Changer';
+
+  @override
+  String get newFolder => 'Nouveau dossier';
+
+  @override
+  String get newAlbum => 'Nouvel album';
+
+  @override
+  String get folderNameLabel => 'Nom du dossier';
+
+  @override
+  String get albumNameLabel => 'Nom de l\'album';
+
+  @override
+  String get fileNameLabel => 'Nom du fichier';
+
+  @override
+  String get create => 'Créer';
+
+  @override
+  String get rename => 'Renommer';
+
+  @override
+  String get move => 'Déplacer…';
+
+  @override
+  String get moveTitle => 'Déplacer vers';
+
+  @override
+  String get moveHere => 'Déplacer ici';
+
+  @override
+  String get addToAlbum => 'Ajouter à un album…';
+
+  @override
+  String get addToAlbumTitle => 'Ajouter à un album';
+
+  @override
+  String get addHere => 'Ajouter ici';
+
+  @override
+  String addedToAlbum(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n fichiers ajoutés à l\'album, sans copie',
+      one: '1 fichier ajouté à l\'album, sans copie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String moved(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n éléments déplacés',
+      one: '1 élément déplacé',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get toTrash => 'Mettre à la corbeille';
+
+  @override
+  String movedToTrash(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n éléments mis à la corbeille',
+      one: '1 élément mis à la corbeille',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteWhich(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Certains de ces fichiers sont aussi ailleurs dans le coffre',
+      one: 'Ce fichier est aussi ailleurs dans le coffre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteHereOnly(String place) {
+    return 'Retirer de « $place » seulement';
+  }
+
+  @override
+  String deleteHereOnlyHint(String other) {
+    return 'Il reste dans « $other ». Aucun espace libéré.';
+  }
+
+  @override
+  String get deleteEverywhere => 'Supprimer partout';
+
+  @override
+  String get deleteEverywhereHint =>
+      'Il va à la corbeille ; l\'espace est libéré quand elle est vidée.';
+
+  @override
+  String selectedCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n éléments sélectionnés',
+      one: '1 élément sélectionné',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get selectAll => 'Tout sélectionner';
+
+  @override
+  String get clearSelection => 'Désélectionner';
+
+  @override
+  String get folderKeysHint =>
+      'Double-clic pour ouvrir · Ctrl ou Maj + clic pour sélectionner · Suppr : corbeille · F2 : renommer · clic droit : menu';
+
+  @override
+  String get errorNameTaken => 'Ce nom est déjà pris dans ce dossier.';
+
+  @override
+  String get errorWrongFamily =>
+      'Ce dossier n\'accepte pas ce type de fichier.';
+
+  @override
+  String get errorInvalidMove => 'Un dossier ne se range pas dans lui-même.';
+
+  @override
+  String get errorTooDeep => 'Trop de niveaux de dossiers.';
+
+  @override
+  String get errorFolderLimit => 'Trop de dossiers dans le coffre.';
+
+  @override
+  String get errorInvalidName => 'Ce nom n\'est pas valide.';
+
+  @override
+  String get errorRootLocked =>
+      'Les dossiers principaux ne se renomment, ne se déplacent ni ne se suppriment.';
+
+  @override
+  String get errorNotFound => 'Cet élément n\'existe plus.';
+
+  @override
+  String get navTrash => 'Corbeille';
+
+  @override
+  String get trashEmptyState => 'La corbeille est vide';
+
+  @override
+  String trashHint(int days) {
+    return 'Les éléments restent $days jours dans la corbeille, puis sont supprimés définitivement. Ils comptent dans votre espace jusque-là.';
+  }
+
+  @override
+  String get emptyTrash => 'Vider la corbeille';
+
+  @override
+  String get emptyTrashConfirm =>
+      'Tout le contenu de la corbeille sera supprimé définitivement. Impossible de revenir en arrière.';
+
+  @override
+  String get restore => 'Restaurer';
+
+  @override
+  String get restored => 'Restauré';
+
+  @override
+  String get deleteForever => 'Supprimer définitivement';
+
+  @override
+  String deleteForeverConfirm(String name) {
+    return '« $name » sera supprimé définitivement.';
+  }
+
+  @override
+  String trashPurgeIn(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Supprimé définitivement dans $n jours',
+      one: 'Supprimé définitivement demain',
+      zero: 'Supprimé définitivement aujourd\'hui',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trashFrom(String place) {
+    return 'Depuis $place';
+  }
+
+  @override
+  String get freeUp => 'Libérer de l\'espace';
+
+  @override
+  String get freeUpIntro =>
+      'Les plus gros fichiers du coffre. Ceux que vous choisissez partent de partout, albums compris, pour que leur place soit vraiment libérée.';
+
+  @override
+  String get freeUpHint =>
+      'Les fichiers mis à la corbeille comptent encore dans votre espace jusqu\'à ce que la corbeille soit vidée.';
+
+  @override
+  String freeUpSelected(int n, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n fichiers',
+      one: '1 fichier',
+    );
+    return '$_temp0 · $size';
+  }
+
+  @override
+  String freeUpTrash(String size) {
+    return 'La corbeille occupe $size';
+  }
+
+  @override
+  String get freeUpNothing => 'Aucun fichier dans le coffre';
+
+  @override
+  String get navPcBackup => 'Sauvegarde du PC';
+
+  @override
+  String get pcBackupIntro =>
+      'Chaque dossier choisi est recréé dans Albums avec ses sous-dossiers, et ses fichiers apparaissent aussi dans Photos, Vidéos, Audios ou Documents, sans place en plus. Un fichier supprimé du PC reste dans le coffre ; un fichier supprimé du coffre ne revient pas.';
+
+  @override
+  String get pcBackupSwitch => 'Sauvegarder ces dossiers automatiquement';
+
+  @override
+  String get pcBackupOpenOnly =>
+      'Tant que l\'application tourne, fenêtre ouverte ou icône près de l\'horloge : un passage au démarrage, après chaque changement dans les dossiers, et toutes les 15 minutes. En Original.';
+
+  @override
+  String get pcBackupFolders => 'Dossiers sauvegardés';
+
+  @override
+  String get pcBackupAddFolder => 'Ajouter un dossier…';
+
+  @override
+  String get pcBackupNoFolder =>
+      'Aucun dossier choisi. Ajoutez par exemple Images ou Documents.';
+
+  @override
+  String get pcBackupRemoveFolder => 'Ne plus sauvegarder ce dossier';
+
+  @override
+  String pcBackupRemoveConfirm(String name) {
+    return '« $name » ne sera plus sauvegardé. Ce qui est déjà dans le coffre y reste.';
+  }
+
+  @override
+  String get pcBackupFolderMissing => 'Dossier introuvable sur ce PC';
+
+  @override
+  String get pcBackupAlreadyAdded => 'Ce dossier est déjà sauvegardé.';
+
+  @override
+  String get pcBackupNoType => 'Choisissez au moins un type de fichier.';
+
+  @override
+  String get pcBackupRunNow => 'Sauvegarder maintenant';
+
+  @override
+  String get pcBackupListing => 'Lecture des dossiers…';
+
+  @override
+  String pcBackupChecking(int done, int total) {
+    return 'Comparaison avec le coffre… $done / $total';
+  }
+
+  @override
+  String pcBackupRemaining(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n fichiers à envoyer',
+      one: '1 fichier à envoyer',
+      zero: 'À jour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcBackupLast(String time) {
+    return 'Dernier passage : $time';
+  }
+
+  @override
+  String get pcBackupNever => 'Pas encore de passage';
+
+  @override
+  String get pcBackupOff => 'Sauvegarde arrêtée';
+
+  @override
+  String pcBackupQueued(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n fichiers envoyés',
+      one: '1 fichier envoyé',
+      zero: 'rien de nouveau',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcBackupAlready(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n déjà dans le coffre',
+      one: '1 déjà dans le coffre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcBackupSkipped(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n supprimés du coffre, pas renvoyés',
+      one: '1 supprimé du coffre, pas renvoyé',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcBackupNoRoom(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n fichiers attendent de la place dans le coffre',
+      one: '1 fichier attend de la place dans le coffre',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcBackupUnreadable(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n fichiers illisibles',
+      one: '1 fichier illisible',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcBackupFailed(String reason) {
+    return 'Le dernier passage n\'a pas abouti. $reason';
+  }
+
+  @override
+  String pcBackupEstimateTitle(String name) {
+    return 'Sauvegarder « $name »';
+  }
+
+  @override
+  String get pcBackupTypes => 'Ce qui part :';
+
+  @override
+  String pcBackupEstimate(int n, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n fichiers · $size',
+      one: '1 fichier · $size',
+      zero: 'Aucun fichier de ces types pour l\'instant.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pcBackupEstimateHint =>
+      'Ce qui est déjà dans le coffre (sauvegardé depuis le téléphone, par exemple) ne repartira pas : l\'envoi réel peut être plus léger. Les plus récents partent d\'abord ; si la place manque, les plus anciens attendent.';
+
+  @override
+  String get pcBackupStart => 'Sauvegarder';
+
+  @override
+  String get pcBackupHome => 'Sauvegarde du PC';
+
+  @override
+  String updateAvailable(String version) {
+    return 'La version $version d\'Alanya Coffre-fort est disponible.';
+  }
+
+  @override
+  String get updateDownload => 'Télécharger';
+
+  @override
+  String get updateLater => 'Plus tard';
+
+  @override
+  String get filterWithNote => 'Avec commentaire';
+
+  @override
+  String get filterAll => 'Tout';
+
+  @override
+  String get folderCamera => 'Appareil photo';
+
+  @override
+  String get folderScreenshots => 'Captures d\'écran';
+
+  @override
+  String get folderDownloads => 'Images téléchargées';
+
+  @override
+  String get pcRemoveTitle => 'Retirer de l\'ordinateur après la sauvegarde';
+
+  @override
+  String get pcRemoveHint =>
+      'Les photos et vidéos gardées en Original dans le coffre vont dans la corbeille de l\'ordinateur, d\'où vous pouvez les récupérer tant qu\'elle n\'est pas vidée. Les documents et les audios restent sur l\'ordinateur.';
+
+  @override
+  String get pcRemoveWhen => 'Quand les retirer';
+
+  @override
+  String pcRemoveAfter(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Après $n jours',
+      one: 'Après 1 jour',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pcRemoveNow => 'Tout de suite';
+
+  @override
+  String get pcRemoveConfirmTitle => 'Retirer de l\'ordinateur ?';
+
+  @override
+  String get pcRemoveConfirm =>
+      'Une fois arrivées dans le coffre en Original, et vérifiées auprès du serveur juste avant, les photos et vidéos des dossiers sauvegardés iront dans la corbeille de l\'ordinateur. Vous pourrez les récupérer depuis la corbeille tant que vous ne la videz pas, et toujours depuis le coffre.';
+
+  @override
+  String get pcRemoveConfirmAction => 'Activer';
+
+  @override
+  String pcRemoved(int n, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n photos et vidéos mises à la corbeille de l\'ordinateur',
+      one: '1 photo ou vidéo mise à la corbeille de l\'ordinateur',
+    );
+    return '$_temp0 · $size libérés';
+  }
+
+  @override
+  String get pcBackupRename => 'Renommer';
+
+  @override
+  String get pcBackupNameLabel => 'Nom dans le coffre';
+
+  @override
+  String get pcBackupRenameHint =>
+      'Le dossier garde ce nom dans le coffre (son album dans Albums, et le dossier d\'origine dans Photos et Vidéos). Le dossier de l\'ordinateur ne change pas, et la sauvegarde continue.';
+
+  @override
+  String pcBackupTooLarge(int n, String max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n fichiers dépassent $max, la limite d\'un fichier du coffre : ils restent sur l\'ordinateur',
+      one:
+          '1 fichier dépasse $max, la limite d\'un fichier du coffre : il reste sur l\'ordinateur',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trayOpen => 'Ouvrir Alanya Coffre-fort';
+
+  @override
+  String get trayBackupNow => 'Sauvegarder maintenant';
+
+  @override
+  String get trayQuit => 'Quitter';
+
+  @override
+  String get settingsKeepRunning =>
+      'Continuer près de l\'horloge quand la fenêtre est fermée';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'La sauvegarde du PC et les envois continuent. Pour quitter vraiment : icône Alanya près de l\'horloge › Quitter.';
+
+  @override
+  String get settingsAutostart => 'Lancer au démarrage de l\'ordinateur';
+
+  @override
+  String get settingsAutostartHint =>
+      'Alanya Coffre-fort s\'ouvre caché près de l\'horloge à l\'ouverture de votre session : la sauvegarde du PC tourne sans y penser.';
+
+  @override
+  String get settingsTrayUnavailable =>
+      'L\'icône près de l\'horloge n\'est pas disponible sur ce système : fermer la fenêtre quitte l\'application.';
 }

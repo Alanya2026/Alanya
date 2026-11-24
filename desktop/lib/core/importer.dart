@@ -300,7 +300,7 @@ class Importer extends ChangeNotifier {
     _etape(ImportProgress(ImportStep.preparing, total: tous.length));
     var faits = 0;
     try {
-      final dossiers = _Dossiers(api, plan.target.id, limits.folderNameMax);
+      final dossiers = FolderResolver(api, plan.target.id, limits.folderNameMax);
 
       // Ajouts sans copie, par dossier d'arrivée.
       final parDossier = <int, List<int>>{};
@@ -321,14 +321,19 @@ class Importer extends ChangeNotifier {
         }
       }
 
-      final travail = await workDir();
-      await travail.create(recursive: true);
-      final maxApercu = limits.maxPreviewBytes - kSafeboxTagBytes;
       for (var i = 0; i < plan.send.length; i += 1) {
         final c = plan.send[i];
         try {
           final dossier = c.folderId ?? await dossiers.resolve(c.folderPath);
-          await _confier(c, dossier, travail, maxApercu, limits.fileNameMax);
+          await enqueueFile(
+            path: c.path,
+            name: c.name,
+            family: c.family,
+            folderId: dossier,
+            limits: limits,
+            source: c.source,
+            fp: c.fp,
+          );
           faits += 1;
         } catch (e) {
           debugPrint('[Coffre] préparation de ${c.name} impossible : $e');
@@ -341,16 +346,32 @@ class Importer extends ChangeNotifier {
     }
   }
 
-  Future<void> _confier(ImportCandidate c, int dossier, Directory travail, int maxApercu, int nomMax) async {
-    final st = await File(c.path).stat();
+  /// Confie un fichier du PC au gestionnaire d'envois, en Original : aperçu
+  /// chiffré d'une photo, dimensions, dossier d'origine ([source]), empreinte
+  /// ([fp]). [backupKey] : il vient de la sauvegarde du PC. Rend
+  /// l'identifiant de l'envoi.
+  Future<String> enqueueFile({
+    required String path,
+    required String name,
+    required SafeboxFamily family,
+    required int folderId,
+    required SafeboxLimits limits,
+    String? source,
+    String? fp,
+    String? backupKey,
+  }) async {
+    final travail = await workDir();
+    await travail.create(recursive: true);
+    final maxApercu = limits.maxPreviewBytes - kSafeboxTagBytes;
+    final st = await File(path).stat();
     final cle = safeboxNewFileKey();
     String? cheminApercu;
     var tailleApercu = 0;
     int? largeur;
     int? hauteur;
-    if (c.family == SafeboxFamily.photos) {
+    if (family == SafeboxFamily.photos) {
       try {
-        final a = await photoPreview(c.path);
+        final a = await photoPreview(path);
         largeur = a.width;
         hauteur = a.height;
         final jpeg = a.jpeg;
@@ -362,16 +383,17 @@ class Importer extends ChangeNotifier {
         }
       } catch (e) {
         // Format que l'ordinateur ne lit pas (HEIC sous Linux…) : sans aperçu.
-        debugPrint('[Coffre] aperçu de ${c.name} impossible : $e');
+        debugPrint('[Coffre] aperçu de $name impossible : $e');
       }
     }
+    final id = '${DateTime.now().microsecondsSinceEpoch}_${path.hashCode}';
     await enqueue(
       SafeboxUploadJob(
-        id: '${DateTime.now().microsecondsSinceEpoch}_${c.path.hashCode}',
-        folderId: dossier,
-        name: shortenFileName(c.name, nomMax),
+        id: id,
+        folderId: folderId,
+        name: shortenFileName(name, limits.fileNameMax),
         mime: null,
-        sourcePath: c.path,
+        sourcePath: path,
         sourceSize: st.size,
         sourceModifiedMs: st.modified.millisecondsSinceEpoch,
         // Jamais le fichier de l'inscrit : il reste sur son PC.
@@ -384,12 +406,14 @@ class Importer extends ChangeNotifier {
         previewSize: tailleApercu,
         meta: {
           if (largeur != null && hauteur != null) ...{'width': largeur, 'height': hauteur},
-          'source': ?c.source,
+          'source': ?source,
         },
-        sourceFp: c.fp,
+        sourceFp: fp,
+        backupKey: backupKey,
       ),
       cle,
     );
+    return id;
   }
 
   static Future<List<String?>> _empreintesIsolat(List<String> chemins) => Isolate.run(() => [
@@ -427,10 +451,11 @@ String shortenFileName(String name, int max) {
   return '${name.substring(0, max - ext.length).trimRight()}$ext';
 }
 
-/// Les sous-dossiers recréés sous la cible : un dossier du même nom est
-/// réutilisé ; trop profond, le fichier reste dans le dernier dossier créé.
-class _Dossiers {
-  _Dossiers(this.api, this.racine, this.nomMax);
+/// Une arborescence de dossiers recréée sous [racine] (ajout manuel dans
+/// Albums ou Partager, sauvegarde du PC dans Albums) : un dossier du même nom
+/// est réutilisé ; trop profond, le fichier reste dans le dernier dossier créé.
+class FolderResolver {
+  FolderResolver(this.api, this.racine, this.nomMax);
 
   final SafeboxCalls api;
   final int racine;
@@ -438,6 +463,7 @@ class _Dossiers {
   final Map<String, int> _connus = {};
   final Map<int, Map<String, int>> _enfants = {};
 
+  /// Le dossier au bout de [chemin], créé au besoin.
   Future<int> resolve(List<String> chemin) async {
     var ici = racine;
     for (var i = 0; i < chemin.length; i += 1) {
@@ -455,13 +481,19 @@ class _Dossiers {
     return ici;
   }
 
+  /// Le dossier [nom] directement sous [racine], sans le créer ; null s'il
+  /// n'existe pas.
+  Future<int?> find(String nom) async => (await _lire(racine))[_court(nom).toLowerCase()];
+
   Future<Map<String, int>> _lire(int parent) async {
     final p = await api.fetchSafeboxFolder(parent);
     return _enfants[parent] = {for (final f in p.folders) (f.name ?? '').toLowerCase(): f.id};
   }
 
+  String _court(String nom) => nom.length > nomMax && nomMax > 0 ? nom.substring(0, nomMax).trimRight() : nom;
+
   Future<int?> _enfant(int parent, String nomBrut) async {
-    final nom = nomBrut.length > nomMax && nomMax > 0 ? nomBrut.substring(0, nomMax).trimRight() : nomBrut;
+    final nom = _court(nomBrut);
     final enfants = _enfants[parent] ?? await _lire(parent);
     final existant = enfants[nom.toLowerCase()];
     if (existant != null) return existant;

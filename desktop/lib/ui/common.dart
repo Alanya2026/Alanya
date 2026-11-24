@@ -4,6 +4,8 @@ import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../core/app_version.dart';
+import '../core/desktop_integration.dart';
 import '../core/session.dart';
 import '../core/settings.dart';
 import '../core/vault.dart';
@@ -50,10 +52,24 @@ ThemeData buildTheme() {
 
 /// Les services de l'application, pour tous les écrans.
 class AppScope extends InheritedWidget {
-  const AppScope({super.key, required this.session, required this.locale, required this.vault, required super.child});
+  const AppScope({
+    super.key,
+    required this.session,
+    required this.locale,
+    required this.vault,
+    this.updates,
+    this.desktop,
+    required super.child,
+  });
 
   final Session session;
   final LocaleSetting locale;
+
+  /// L'avis « nouvelle version » (nul dans les tests).
+  final UpdateChecker? updates;
+
+  /// L'icône près de l'horloge et le démarrage automatique (nul dans les tests).
+  final DesktopIntegration? desktop;
 
   /// Nul hors connexion.
   final Vault? vault;
@@ -61,7 +77,7 @@ class AppScope extends InheritedWidget {
   static AppScope of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<AppScope>()!;
 
   @override
-  bool updateShouldNotify(AppScope old) => old.vault != vault || old.session != session || old.locale != locale;
+  bool updateShouldNotify(AppScope old) => old.vault != vault || old.session != session || old.locale != locale || old.updates != updates || old.desktop != desktop;
 }
 
 extension Contexte on BuildContext {
@@ -119,7 +135,29 @@ String folderName(BuildContext context, SafeboxFolder f) => f.name ?? rootName(c
 /// Texte d'une erreur pour l'écran : jamais la prose du serveur.
 String errorText(BuildContext context, Object? e) {
   final l = context.l;
-  if (e is SafeboxHttpException && e.statusCode == 0) return l.errorNetwork;
+  if (e is SafeboxHttpException) {
+    if (e.statusCode == 0) return l.errorNetwork;
+    switch (e.code) {
+      case 'SAFEBOX_NAME_TAKEN':
+        return l.errorNameTaken;
+      case 'SAFEBOX_WRONG_FAMILY':
+        return l.errorWrongFamily;
+      case 'SAFEBOX_INVALID_MOVE':
+        return l.errorInvalidMove;
+      case 'SAFEBOX_TOO_DEEP':
+        return l.errorTooDeep;
+      case 'SAFEBOX_FOLDER_LIMIT':
+        return l.errorFolderLimit;
+      case 'SAFEBOX_INVALID_NAME':
+        return l.errorInvalidName;
+      case 'SAFEBOX_ROOT_LOCKED':
+        return l.errorRootLocked;
+      case 'SAFEBOX_NOT_FOUND':
+        return l.errorNotFound;
+      case 'SAFEBOX_QUOTA_EXCEEDED':
+        return l.uploadErrorQuota;
+    }
+  }
   return l.errorGeneric;
 }
 

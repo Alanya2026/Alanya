@@ -25,9 +25,10 @@ val keystoreProperties = Properties().apply {
 }
 val hasSharedKey = keystorePropertiesFile.exists()
 
-// La CI de publication (android-release.yml) signe avec son propre keystore,
-// celui des APK déjà installées, qu'elle désigne par ALANYA_DEBUG_KEYSTORE.
-// Deux clés coexistent en attendant que l'équipe en choisisse une (28/10/2026).
+// La CI de publication (android-release.yml) signe elle aussi avec la clé
+// commune depuis le 19/11/2026, et y ajoute la rotation depuis l'ancienne clé
+// (android/signing/alanya-rotation.lineage). ALANYA_DEBUG_KEYSTORE n'est plus
+// fournie ; la variable reste lue pour un build ponctuel avec l'ancienne clé.
 val ciKeystore = System.getenv("ALANYA_DEBUG_KEYSTORE")
 
 // Une release sans aucune des deux clés serait signée par une clé que Google
@@ -53,10 +54,6 @@ android {
         // Requis par flutter_local_notifications pour les APIs Java 8+ sur
         // d'anciennes versions Android.
         isCoreLibraryDesugaringEnabled = true
-    }
-
-    kotlinOptions {
-        jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
     defaultConfig {
@@ -171,4 +168,13 @@ dependencies {
     implementation("androidx.annotation:annotation-experimental:1.4.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
+}
+
+// Cible Java 17 du code Kotlin. compilerOptions et non kotlinOptions dans
+// android { } : les Flutter récents (Kotlin Gradle Plugin 2.2+) refusent
+// l'ancienne écriture (13/11/2026).
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
 }

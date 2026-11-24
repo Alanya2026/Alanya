@@ -86,7 +86,7 @@
   "homeFolders": "Vos dossiers",
   "homeRecentAlbums": "Albums récents",
   "folderEmpty": "Vide",
-  "folderEmptyHint": "Ajoutez des fichiers depuis votre téléphone.",
+  "folderEmptyHint": "Ajoutez des fichiers avec « Ajouter », ou déposez-les ici.",
   "dateToday": "Aujourd'hui",
   "dateYesterday": "Hier",
   "dateUnknown": "Date inconnue",
@@ -225,7 +225,7 @@
   "settingsFiles": "Fichiers sur cet ordinateur",
   "settingsDownloadFolder": "Dossier des téléchargements",
   "settingsKeptFiles": "Fichiers gardés pour la visionneuse",
-  "settingsKeptFilesSize": "{size} · se retéléchargent au besoin",
+  "settingsKeptFilesSize": "{size} · 1 Go au plus, les plus anciens s'effacent · se retéléchargent au besoin",
   "@settingsKeptFilesSize": {
     "placeholders": {
       "size": {
@@ -415,5 +415,334 @@
   "uploadErrorChanged": "Le fichier a changé sur l'ordinateur pendant l'envoi",
   "uploadErrorMissing": "Le fichier n'est plus sur l'ordinateur",
   "uploadErrorGeneric": "L'envoi n'a pas abouti",
-  "change": "Changer"
+  "change": "Changer",
+  "newFolder": "Nouveau dossier",
+  "newAlbum": "Nouvel album",
+  "folderNameLabel": "Nom du dossier",
+  "albumNameLabel": "Nom de l'album",
+  "fileNameLabel": "Nom du fichier",
+  "create": "Créer",
+  "rename": "Renommer",
+  "move": "Déplacer…",
+  "moveTitle": "Déplacer vers",
+  "moveHere": "Déplacer ici",
+  "addToAlbum": "Ajouter à un album…",
+  "addToAlbumTitle": "Ajouter à un album",
+  "addHere": "Ajouter ici",
+  "addedToAlbum": "{n, plural, =1{1 fichier ajouté à l'album, sans copie} other{{n} fichiers ajoutés à l'album, sans copie}}",
+  "@addedToAlbum": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "moved": "{n, plural, =1{1 élément déplacé} other{{n} éléments déplacés}}",
+  "@moved": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "toTrash": "Mettre à la corbeille",
+  "movedToTrash": "{n, plural, =1{1 élément mis à la corbeille} other{{n} éléments mis à la corbeille}}",
+  "@movedToTrash": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteWhich": "{n, plural, =1{Ce fichier est aussi ailleurs dans le coffre} other{Certains de ces fichiers sont aussi ailleurs dans le coffre}}",
+  "@deleteWhich": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteHereOnly": "Retirer de « {place} » seulement",
+  "@deleteHereOnly": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteHereOnlyHint": "Il reste dans « {other} ». Aucun espace libéré.",
+  "@deleteHereOnlyHint": {
+    "placeholders": {
+      "other": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEverywhere": "Supprimer partout",
+  "deleteEverywhereHint": "Il va à la corbeille ; l'espace est libéré quand elle est vidée.",
+  "selectedCount": "{n, plural, =1{1 élément sélectionné} other{{n} éléments sélectionnés}}",
+  "@selectedCount": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "selectAll": "Tout sélectionner",
+  "clearSelection": "Désélectionner",
+  "folderKeysHint": "Double-clic pour ouvrir · Ctrl ou Maj + clic pour sélectionner · Suppr : corbeille · F2 : renommer · clic droit : menu",
+  "errorNameTaken": "Ce nom est déjà pris dans ce dossier.",
+  "errorWrongFamily": "Ce dossier n'accepte pas ce type de fichier.",
+  "errorInvalidMove": "Un dossier ne se range pas dans lui-même.",
+  "errorTooDeep": "Trop de niveaux de dossiers.",
+  "errorFolderLimit": "Trop de dossiers dans le coffre.",
+  "errorInvalidName": "Ce nom n'est pas valide.",
+  "errorRootLocked": "Les dossiers principaux ne se renomment, ne se déplacent ni ne se suppriment.",
+  "errorNotFound": "Cet élément n'existe plus.",
+  "navTrash": "Corbeille",
+  "trashEmptyState": "La corbeille est vide",
+  "trashHint": "Les éléments restent {days} jours dans la corbeille, puis sont supprimés définitivement. Ils comptent dans votre espace jusque-là.",
+  "@trashHint": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "emptyTrash": "Vider la corbeille",
+  "emptyTrashConfirm": "Tout le contenu de la corbeille sera supprimé définitivement. Impossible de revenir en arrière.",
+  "restore": "Restaurer",
+  "restored": "Restauré",
+  "deleteForever": "Supprimer définitivement",
+  "deleteForeverConfirm": "« {name} » sera supprimé définitivement.",
+  "@deleteForeverConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "trashPurgeIn": "{n, plural, =0{Supprimé définitivement aujourd'hui} =1{Supprimé définitivement demain} other{Supprimé définitivement dans {n} jours}}",
+  "@trashPurgeIn": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "trashFrom": "Depuis {place}",
+  "@trashFrom": {
+    "placeholders": {
+      "place": {
+        "type": "String"
+      }
+    }
+  },
+  "freeUp": "Libérer de l'espace",
+  "freeUpIntro": "Les plus gros fichiers du coffre. Ceux que vous choisissez partent de partout, albums compris, pour que leur place soit vraiment libérée.",
+  "freeUpHint": "Les fichiers mis à la corbeille comptent encore dans votre espace jusqu'à ce que la corbeille soit vidée.",
+  "freeUpSelected": "{n, plural, =1{1 fichier} other{{n} fichiers}} · {size}",
+  "@freeUpSelected": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "freeUpTrash": "La corbeille occupe {size}",
+  "@freeUpTrash": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "freeUpNothing": "Aucun fichier dans le coffre",
+  "navPcBackup": "Sauvegarde du PC",
+  "pcBackupIntro": "Chaque dossier choisi est recréé dans Albums avec ses sous-dossiers, et ses fichiers apparaissent aussi dans Photos, Vidéos, Audios ou Documents, sans place en plus. Un fichier supprimé du PC reste dans le coffre ; un fichier supprimé du coffre ne revient pas.",
+  "pcBackupSwitch": "Sauvegarder ces dossiers automatiquement",
+  "pcBackupOpenOnly": "Tant que l'application tourne, fenêtre ouverte ou icône près de l'horloge : un passage au démarrage, après chaque changement dans les dossiers, et toutes les 15 minutes. En Original.",
+  "pcBackupFolders": "Dossiers sauvegardés",
+  "pcBackupAddFolder": "Ajouter un dossier…",
+  "pcBackupNoFolder": "Aucun dossier choisi. Ajoutez par exemple Images ou Documents.",
+  "pcBackupRemoveFolder": "Ne plus sauvegarder ce dossier",
+  "pcBackupRemoveConfirm": "« {name} » ne sera plus sauvegardé. Ce qui est déjà dans le coffre y reste.",
+  "@pcBackupRemoveConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pcBackupFolderMissing": "Dossier introuvable sur ce PC",
+  "pcBackupAlreadyAdded": "Ce dossier est déjà sauvegardé.",
+  "pcBackupNoType": "Choisissez au moins un type de fichier.",
+  "pcBackupRunNow": "Sauvegarder maintenant",
+  "pcBackupListing": "Lecture des dossiers…",
+  "pcBackupChecking": "Comparaison avec le coffre… {done} / {total}",
+  "@pcBackupChecking": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pcBackupRemaining": "{n, plural, =0{À jour} =1{1 fichier à envoyer} other{{n} fichiers à envoyer}}",
+  "@pcBackupRemaining": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pcBackupLast": "Dernier passage : {time}",
+  "@pcBackupLast": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "pcBackupNever": "Pas encore de passage",
+  "pcBackupOff": "Sauvegarde arrêtée",
+  "pcBackupQueued": "{n, plural, =0{rien de nouveau} =1{1 fichier envoyé} other{{n} fichiers envoyés}}",
+  "@pcBackupQueued": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pcBackupAlready": "{n, plural, =1{1 déjà dans le coffre} other{{n} déjà dans le coffre}}",
+  "@pcBackupAlready": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pcBackupSkipped": "{n, plural, =1{1 supprimé du coffre, pas renvoyé} other{{n} supprimés du coffre, pas renvoyés}}",
+  "@pcBackupSkipped": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pcBackupNoRoom": "{n, plural, =1{1 fichier attend de la place dans le coffre} other{{n} fichiers attendent de la place dans le coffre}}",
+  "@pcBackupNoRoom": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pcBackupUnreadable": "{n, plural, =1{1 fichier illisible} other{{n} fichiers illisibles}}",
+  "@pcBackupUnreadable": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pcBackupFailed": "Le dernier passage n'a pas abouti. {reason}",
+  "@pcBackupFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "pcBackupEstimateTitle": "Sauvegarder « {name} »",
+  "@pcBackupEstimateTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "pcBackupTypes": "Ce qui part :",
+  "pcBackupEstimate": "{n, plural, =0{Aucun fichier de ces types pour l'instant.} =1{1 fichier · {size}} other{{n} fichiers · {size}}}",
+  "@pcBackupEstimate": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "pcBackupEstimateHint": "Ce qui est déjà dans le coffre (sauvegardé depuis le téléphone, par exemple) ne repartira pas : l'envoi réel peut être plus léger. Les plus récents partent d'abord ; si la place manque, les plus anciens attendent.",
+  "pcBackupStart": "Sauvegarder",
+  "pcBackupHome": "Sauvegarde du PC",
+  "updateAvailable": "La version {version} d'Alanya Coffre-fort est disponible.",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "updateDownload": "Télécharger",
+  "updateLater": "Plus tard",
+  "filterWithNote": "Avec commentaire",
+  "filterAll": "Tout",
+  "folderCamera": "Appareil photo",
+  "folderScreenshots": "Captures d'écran",
+  "folderDownloads": "Images téléchargées",
+  "pcRemoveTitle": "Retirer de l'ordinateur après la sauvegarde",
+  "pcRemoveHint": "Les photos et vidéos gardées en Original dans le coffre vont dans la corbeille de l'ordinateur, d'où vous pouvez les récupérer tant qu'elle n'est pas vidée. Les documents et les audios restent sur l'ordinateur.",
+  "pcRemoveWhen": "Quand les retirer",
+  "pcRemoveAfter": "{n, plural, =1{Après 1 jour} other{Après {n} jours}}",
+  "@pcRemoveAfter": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pcRemoveNow": "Tout de suite",
+  "pcRemoveConfirmTitle": "Retirer de l'ordinateur ?",
+  "pcRemoveConfirm": "Une fois arrivées dans le coffre en Original, et vérifiées auprès du serveur juste avant, les photos et vidéos des dossiers sauvegardés iront dans la corbeille de l'ordinateur. Vous pourrez les récupérer depuis la corbeille tant que vous ne la videz pas, et toujours depuis le coffre.",
+  "pcRemoveConfirmAction": "Activer",
+  "pcRemoved": "{n, plural, =1{1 photo ou vidéo mise à la corbeille de l'ordinateur} other{{n} photos et vidéos mises à la corbeille de l'ordinateur}} · {size} libérés",
+  "@pcRemoved": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "pcBackupRename": "Renommer",
+  "pcBackupNameLabel": "Nom dans le coffre",
+  "pcBackupRenameHint": "Le dossier garde ce nom dans le coffre (son album dans Albums, et le dossier d'origine dans Photos et Vidéos). Le dossier de l'ordinateur ne change pas, et la sauvegarde continue.",
+  "pcBackupTooLarge": "{n, plural, =1{1 fichier dépasse {max}, la limite d'un fichier du coffre : il reste sur l'ordinateur} other{{n} fichiers dépassent {max}, la limite d'un fichier du coffre : ils restent sur l'ordinateur}}",
+  "@pcBackupTooLarge": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "max": {
+        "type": "String"
+      }
+    }
+  },
+  "trayOpen": "Ouvrir Alanya Coffre-fort",
+  "trayBackupNow": "Sauvegarder maintenant",
+  "trayQuit": "Quitter",
+  "settingsKeepRunning": "Continuer près de l'horloge quand la fenêtre est fermée",
+  "settingsKeepRunningHint": "La sauvegarde du PC et les envois continuent. Pour quitter vraiment : icône Alanya près de l'horloge › Quitter.",
+  "settingsAutostart": "Lancer au démarrage de l'ordinateur",
+  "settingsAutostartHint": "Alanya Coffre-fort s'ouvre caché près de l'horloge à l'ouverture de votre session : la sauvegarde du PC tourne sans y penser.",
+  "settingsTrayUnavailable": "L'icône près de l'horloge n'est pas disponible sur ce système : fermer la fenêtre quitte l'application."
 }

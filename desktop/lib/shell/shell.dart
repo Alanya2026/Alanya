@@ -3,10 +3,15 @@
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
 
+import '../backup/pc_backup_view.dart';
 import '../browse/folder_view.dart';
+import '../browse/free_up_view.dart';
 import '../browse/home_view.dart';
+import '../browse/trash_view.dart';
+import '../core/app_version.dart';
 import '../settings/settings_view.dart';
 import '../ui/common.dart';
+import '../ui/system.dart';
 import 'export_bar.dart';
 import 'transfer_bar.dart';
 
@@ -28,6 +33,18 @@ class FolderDestination extends Destination {
 
 class SettingsDestination extends Destination {
   const SettingsDestination();
+}
+
+class TrashDestination extends Destination {
+  const TrashDestination();
+}
+
+class FreeUpDestination extends Destination {
+  const FreeUpDestination();
+}
+
+class PcBackupDestination extends Destination {
+  const PcBackupDestination();
 }
 
 class Shell extends StatefulWidget {
@@ -60,6 +77,12 @@ class _ShellState extends State<Shell> {
     _aller(FolderDestination(r, id), garderRetour: false);
   }
 
+  /// Une entrée de la barre latérale : l'historique repart de zéro.
+  void _principal(Destination d) {
+    _precedents.clear();
+    _aller(d, garderRetour: false);
+  }
+
   void _retour() {
     if (_precedents.isEmpty) return;
     setState(() => _ici = _precedents.removeLast());
@@ -79,19 +102,22 @@ class _ShellState extends State<Shell> {
               _aller(const HomeDestination(), garderRetour: false);
             },
             onRoot: _racine,
-            onSettings: () {
-              _precedents.clear();
-              _aller(const SettingsDestination(), garderRetour: false);
-            },
+            onSettings: () => _principal(const SettingsDestination()),
+            onTrash: () => _principal(const TrashDestination()),
+            onFreeUp: () => _principal(const FreeUpDestination()),
+            onPcBackup: () => _principal(const PcBackupDestination()),
           ),
         ),
         Expanded(
           child: Column(children: [
+            const _NouvelleVersion(),
             Expanded(
               child: switch (_ici) {
             HomeDestination() => HomeView(
                 onOpenRoot: _racine,
                 onOpenFolder: (root, id) => _aller(FolderDestination(root, id)),
+                onFreeUp: () => _aller(const FreeUpDestination()),
+                onPcBackup: () => _principal(const PcBackupDestination()),
               ),
             FolderDestination(:final root, :final folderId) => FolderView(
                 key: ValueKey(folderId),
@@ -101,6 +127,9 @@ class _ShellState extends State<Shell> {
                 onBack: _precedents.isEmpty ? null : _retour,
               ),
             SettingsDestination() => const SettingsView(),
+            TrashDestination() => const TrashView(),
+            PcBackupDestination() => const PcBackupView(),
+            FreeUpDestination() => FreeUpView(onOpenTrash: () => _aller(const TrashDestination())),
               },
             ),
             const TransferBar(),
@@ -113,12 +142,23 @@ class _ShellState extends State<Shell> {
 }
 
 class _Barre extends StatelessWidget {
-  const _Barre({required this.ici, required this.onHome, required this.onRoot, required this.onSettings});
+  const _Barre({
+    required this.ici,
+    required this.onHome,
+    required this.onRoot,
+    required this.onSettings,
+    required this.onTrash,
+    required this.onFreeUp,
+    required this.onPcBackup,
+  });
 
   final Destination ici;
   final VoidCallback onHome;
   final void Function(SafeboxRoot) onRoot;
   final VoidCallback onSettings;
+  final VoidCallback onTrash;
+  final VoidCallback onFreeUp;
+  final VoidCallback onPcBackup;
 
   @override
   Widget build(BuildContext context) {
@@ -157,6 +197,13 @@ class _Barre extends StatelessWidget {
                 active: ici is FolderDestination && ici.root == r,
                 onTap: vault.rootId(r) == null ? null : () => onRoot(r),
               ),
+            _Entree(icon: Icons.delete_outline, label: l.navTrash, active: ici is TrashDestination, onTap: onTrash),
+            _Entree(
+              icon: Icons.backup_outlined,
+              label: l.navPcBackup,
+              active: ici is PcBackupDestination,
+              onTap: onPcBackup,
+            ),
             const Padding(padding: EdgeInsets.symmetric(vertical: 10, horizontal: 8), child: Divider(height: 1)),
             _Entree(
               icon: Icons.settings_outlined,
@@ -183,6 +230,12 @@ class _Barre extends StatelessWidget {
                   backgroundColor: Palette.border,
                   color: quota.ratio > 0.9 ? Palette.danger : Palette.brand,
                 ),
+              ),
+              const SizedBox(height: 4),
+              TextButton(
+                style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+                onPressed: onFreeUp,
+                child: Text(l.freeUp, style: TextStyle(fontWeight: ici is FreeUpDestination ? FontWeight.w700 : null)),
               ),
             ]),
           ),
@@ -227,4 +280,35 @@ class _Entree extends StatelessWidget {
           ),
         ),
       );
+}
+
+/// « Nouvelle version disponible » : lien vers la page de téléchargement.
+class _NouvelleVersion extends StatelessWidget {
+  const _NouvelleVersion();
+
+  @override
+  Widget build(BuildContext context) {
+    final u = AppScope.of(context).updates;
+    if (u == null) return const SizedBox.shrink();
+    return ListenableBuilder(
+      listenable: u,
+      builder: (context, _) {
+        final v = u.available;
+        if (v == null) return const SizedBox.shrink();
+        final l = context.l;
+        return Container(
+          color: Palette.brandContainer,
+          padding: const EdgeInsets.fromLTRB(24, 8, 16, 8),
+          child: Row(children: [
+            const Icon(Icons.system_update_alt, color: Palette.brandDark),
+            const SizedBox(width: 12),
+            Expanded(child: Text(l.updateAvailable(v), style: const TextStyle(color: Palette.brandDark, fontWeight: FontWeight.w500))),
+            TextButton(onPressed: u.dismiss, child: Text(l.updateLater)),
+            const SizedBox(width: 4),
+            FilledButton(onPressed: () => openUrl(kDownloadPageUrl), child: Text(l.updateDownload)),
+          ]),
+        );
+      },
+    );
+  }
 }

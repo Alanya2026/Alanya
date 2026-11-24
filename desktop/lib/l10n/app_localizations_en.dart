@@ -114,7 +114,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get folderEmpty => 'Empty';
 
   @override
-  String get folderEmptyHint => 'Add files from your phone.';
+  String get folderEmptyHint => 'Add files with “Add”, or drop them here.';
 
   @override
   String get dateToday => 'Today';
@@ -342,7 +342,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsKeptFilesSize(String size) {
-    return '$size · downloaded again when needed';
+    return '$size · 1 GB at most, the oldest are removed · downloaded again when needed';
   }
 
   @override
@@ -571,4 +571,521 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get change => 'Change';
+
+  @override
+  String get newFolder => 'New folder';
+
+  @override
+  String get newAlbum => 'New album';
+
+  @override
+  String get folderNameLabel => 'Folder name';
+
+  @override
+  String get albumNameLabel => 'Album name';
+
+  @override
+  String get fileNameLabel => 'File name';
+
+  @override
+  String get create => 'Create';
+
+  @override
+  String get rename => 'Rename';
+
+  @override
+  String get move => 'Move…';
+
+  @override
+  String get moveTitle => 'Move to';
+
+  @override
+  String get moveHere => 'Move here';
+
+  @override
+  String get addToAlbum => 'Add to an album…';
+
+  @override
+  String get addToAlbumTitle => 'Add to an album';
+
+  @override
+  String get addHere => 'Add here';
+
+  @override
+  String addedToAlbum(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n files added to the album, without a copy',
+      one: '1 file added to the album, without a copy',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String moved(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n items moved',
+      one: '1 item moved',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get toTrash => 'Move to trash';
+
+  @override
+  String movedToTrash(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n items moved to the trash',
+      one: '1 item moved to the trash',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteWhich(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Some of these files are also somewhere else in your SafeBox',
+      one: 'This file is also somewhere else in your SafeBox',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String deleteHereOnly(String place) {
+    return 'Remove from “$place” only';
+  }
+
+  @override
+  String deleteHereOnlyHint(String other) {
+    return 'It stays in “$other”. No space is freed.';
+  }
+
+  @override
+  String get deleteEverywhere => 'Delete everywhere';
+
+  @override
+  String get deleteEverywhereHint =>
+      'It goes to the trash; the space is freed when the trash is emptied.';
+
+  @override
+  String selectedCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n items selected',
+      one: '1 item selected',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get selectAll => 'Select all';
+
+  @override
+  String get clearSelection => 'Clear selection';
+
+  @override
+  String get folderKeysHint =>
+      'Double-click to open · Ctrl or Shift + click to select · Delete: trash · F2: rename · right-click: menu';
+
+  @override
+  String get errorNameTaken => 'This name is already used in this folder.';
+
+  @override
+  String get errorWrongFamily =>
+      'This folder doesn\'t accept this type of file.';
+
+  @override
+  String get errorInvalidMove => 'A folder can\'t go inside itself.';
+
+  @override
+  String get errorTooDeep => 'Too many folder levels.';
+
+  @override
+  String get errorFolderLimit => 'Too many folders in your SafeBox.';
+
+  @override
+  String get errorInvalidName => 'This name isn\'t valid.';
+
+  @override
+  String get errorRootLocked =>
+      'Main folders can\'t be renamed, moved or deleted.';
+
+  @override
+  String get errorNotFound => 'This item no longer exists.';
+
+  @override
+  String get navTrash => 'Trash';
+
+  @override
+  String get trashEmptyState => 'The trash is empty';
+
+  @override
+  String trashHint(int days) {
+    return 'Items stay in the trash for $days days, then are deleted for good. They count towards your space until then.';
+  }
+
+  @override
+  String get emptyTrash => 'Empty the trash';
+
+  @override
+  String get emptyTrashConfirm =>
+      'Everything in the trash will be deleted for good. This can\'t be undone.';
+
+  @override
+  String get restore => 'Restore';
+
+  @override
+  String get restored => 'Restored';
+
+  @override
+  String get deleteForever => 'Delete for good';
+
+  @override
+  String deleteForeverConfirm(String name) {
+    return '“$name” will be deleted for good.';
+  }
+
+  @override
+  String trashPurgeIn(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Deleted for good in $n days',
+      one: 'Deleted for good tomorrow',
+      zero: 'Deleted for good today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String trashFrom(String place) {
+    return 'From $place';
+  }
+
+  @override
+  String get freeUp => 'Free up space';
+
+  @override
+  String get freeUpIntro =>
+      'The largest files in your SafeBox. The ones you choose are removed everywhere, albums included, so their space is really freed.';
+
+  @override
+  String get freeUpHint =>
+      'Files in the trash still count towards your space until the trash is emptied.';
+
+  @override
+  String freeUpSelected(int n, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n files',
+      one: '1 file',
+    );
+    return '$_temp0 · $size';
+  }
+
+  @override
+  String freeUpTrash(String size) {
+    return 'The trash takes up $size';
+  }
+
+  @override
+  String get freeUpNothing => 'No files in your SafeBox';
+
+  @override
+  String get navPcBackup => 'PC backup';
+
+  @override
+  String get pcBackupIntro =>
+      'Each chosen folder is recreated in Albums with its subfolders, and its files also show up in Photos, Videos, Audio or Documents, using no extra space. A file deleted from the PC stays in your SafeBox; a file deleted from your SafeBox doesn\'t come back.';
+
+  @override
+  String get pcBackupSwitch => 'Back up these folders automatically';
+
+  @override
+  String get pcBackupOpenOnly =>
+      'While the app is running, window open or icon near the clock: a pass at startup, after each change in the folders, and every 15 minutes. In Original quality.';
+
+  @override
+  String get pcBackupFolders => 'Backed-up folders';
+
+  @override
+  String get pcBackupAddFolder => 'Add a folder…';
+
+  @override
+  String get pcBackupNoFolder =>
+      'No folder chosen yet. Add Pictures or Documents, for example.';
+
+  @override
+  String get pcBackupRemoveFolder => 'Stop backing up this folder';
+
+  @override
+  String pcBackupRemoveConfirm(String name) {
+    return '“$name” will no longer be backed up. What\'s already in your SafeBox stays there.';
+  }
+
+  @override
+  String get pcBackupFolderMissing => 'Folder not found on this PC';
+
+  @override
+  String get pcBackupAlreadyAdded => 'This folder is already backed up.';
+
+  @override
+  String get pcBackupNoType => 'Choose at least one type of file.';
+
+  @override
+  String get pcBackupRunNow => 'Back up now';
+
+  @override
+  String get pcBackupListing => 'Reading the folders…';
+
+  @override
+  String pcBackupChecking(int done, int total) {
+    return 'Comparing with your SafeBox… $done / $total';
+  }
+
+  @override
+  String pcBackupRemaining(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n files to upload',
+      one: '1 file to upload',
+      zero: 'Up to date',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcBackupLast(String time) {
+    return 'Last pass: $time';
+  }
+
+  @override
+  String get pcBackupNever => 'No pass yet';
+
+  @override
+  String get pcBackupOff => 'Backup is off';
+
+  @override
+  String pcBackupQueued(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n files uploaded',
+      one: '1 file uploaded',
+      zero: 'nothing new',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcBackupAlready(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n already in your SafeBox',
+      one: '1 already in your SafeBox',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcBackupSkipped(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n deleted from your SafeBox, not uploaded again',
+      one: '1 deleted from your SafeBox, not uploaded again',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcBackupNoRoom(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n files are waiting for space in your SafeBox',
+      one: '1 file is waiting for space in your SafeBox',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcBackupUnreadable(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n unreadable files',
+      one: '1 unreadable file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcBackupFailed(String reason) {
+    return 'The last pass didn\'t finish. $reason';
+  }
+
+  @override
+  String pcBackupEstimateTitle(String name) {
+    return 'Back up “$name”';
+  }
+
+  @override
+  String get pcBackupTypes => 'What\'s backed up:';
+
+  @override
+  String pcBackupEstimate(int n, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n files · $size',
+      one: '1 file · $size',
+      zero: 'No files of these types yet.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pcBackupEstimateHint =>
+      'What\'s already in your SafeBox (backed up from your phone, for example) won\'t be uploaded again, so the real upload may be smaller. The newest files go first; if space runs out, the oldest wait.';
+
+  @override
+  String get pcBackupStart => 'Back up';
+
+  @override
+  String get pcBackupHome => 'PC backup';
+
+  @override
+  String updateAvailable(String version) {
+    return 'Version $version of Alanya SafeBox is available.';
+  }
+
+  @override
+  String get updateDownload => 'Download';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String get filterWithNote => 'With a comment';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get folderCamera => 'Camera';
+
+  @override
+  String get folderScreenshots => 'Screenshots';
+
+  @override
+  String get folderDownloads => 'Downloaded images';
+
+  @override
+  String get pcRemoveTitle => 'Remove from the computer after backup';
+
+  @override
+  String get pcRemoveHint =>
+      'Photos and videos kept in Original quality in your SafeBox go to the computer\'s trash, where you can get them back until it\'s emptied. Documents and audio files stay on the computer.';
+
+  @override
+  String get pcRemoveWhen => 'When to remove them';
+
+  @override
+  String pcRemoveAfter(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'After $n days',
+      one: 'After 1 day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pcRemoveNow => 'Right away';
+
+  @override
+  String get pcRemoveConfirmTitle => 'Remove from the computer?';
+
+  @override
+  String get pcRemoveConfirm =>
+      'Once they\'re in your SafeBox in Original quality, and checked with the server just before, photos and videos from the backed-up folders go to the computer\'s trash. You can get them back from the trash until you empty it, and always from your SafeBox.';
+
+  @override
+  String get pcRemoveConfirmAction => 'Turn on';
+
+  @override
+  String pcRemoved(int n, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n photos and videos moved to the computer\'s trash',
+      one: '1 photo or video moved to the computer\'s trash',
+    );
+    return '$_temp0 · $size freed';
+  }
+
+  @override
+  String get pcBackupRename => 'Rename';
+
+  @override
+  String get pcBackupNameLabel => 'Name in your SafeBox';
+
+  @override
+  String get pcBackupRenameHint =>
+      'The folder takes this name in your SafeBox (its album in Albums, and the source folder in Photos and Videos). The folder on the computer doesn\'t change, and the backup carries on.';
+
+  @override
+  String pcBackupTooLarge(int n, String max) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n files are over $max, the SafeBox limit for one file: they stay on the computer',
+      one:
+          '1 file is over $max, the SafeBox limit for one file: it stays on the computer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get trayOpen => 'Open Alanya SafeBox';
+
+  @override
+  String get trayBackupNow => 'Back up now';
+
+  @override
+  String get trayQuit => 'Quit';
+
+  @override
+  String get settingsKeepRunning =>
+      'Keep running near the clock when the window is closed';
+
+  @override
+  String get settingsKeepRunningHint =>
+      'The PC backup and uploads carry on. To really quit: Alanya icon near the clock › Quit.';
+
+  @override
+  String get settingsAutostart => 'Start when the computer starts';
+
+  @override
+  String get settingsAutostartHint =>
+      'Alanya SafeBox opens hidden near the clock when you sign in to the computer, so the PC backup runs without you thinking about it.';
+
+  @override
+  String get settingsTrayUnavailable =>
+      'The icon near the clock isn\'t available on this system: closing the window quits the app.';
 }
