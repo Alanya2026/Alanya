@@ -1490,7 +1490,10 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
       // session ne dépend pas d'elles — et sans échec possible : une panne
       // laisse la messagerie en clair, comme avant.
       final e2ee = E2eeService.maybeInstance;
-      if (e2ee != null) unawaited(e2ee.synchroniser(myId));
+      if (e2ee != null) {
+        unawaited(e2ee.synchroniser(myId));
+        chatProvider.repository.suivreConversationsChiffrees(e2ee);
+      }
       if (mounted) {
         final cache = Provider.of<LocalCacheRepository>(context, listen: false);
         cache.syncPreferredContacts();

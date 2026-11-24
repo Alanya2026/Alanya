@@ -1264,6 +1264,57 @@ class ChatRepository {
   /// Gère AUSSI les uploads de fichier qui n'ont pas pu aboutir : si un
   /// message porte `pendingUploadPath` sans `mediaUrl`, on relance l'upload
   /// avant l'émission du message:send.
+  /// Écouteur posé par [suivreConversationsChiffrees], retiré au suivant.
+  VoidCallback? _ecouteChiffrees;
+
+  /// Répare, et continue de réparer, les messages chiffrés rangés ici SANS
+  /// texte.
+  ///
+  /// Une version de l'application sans chiffrement (ancienne, ou build
+  /// installé par-dessus) range un message chiffré tel que le serveur le
+  /// sert : contenu nul. Il s'affichait en bulle vide. Ces lignes reçoivent
+  /// le libellé « en attente », comme un message que cet appareil n'a pas pu
+  /// ouvrir : la bulle, l'aperçu et la recherche disent la même chose.
+  void suivreConversationsChiffrees(E2eeService e2ee) {
+    final avant = _ecouteChiffrees;
+    if (avant != null) e2ee.conversationsChiffrees.removeListener(avant);
+    void ecoute() => unawaited(reparerTextesChiffresVides(e2ee.conversationsChiffrees.value));
+    _ecouteChiffrees = ecoute;
+    e2ee.conversationsChiffrees.addListener(ecoute);
+    ecoute();
+  }
+
+  /// Pose le libellé « en attente » sur les messages texte sans contenu
+  /// écrits depuis le passage en chiffré de chaque conversation. Rend le
+  /// nombre de lignes réparées.
+  @visibleForTesting
+  Future<int> reparerTextesChiffresVides(Map<int, DateTime> chiffrees) async {
+    var total = 0;
+    try {
+      final libelle = e2eeLibelleAttente(resolveL10n());
+      for (final MapEntry(key: conv, value: depuis) in chiffrees.entries) {
+        final n = await (_db.update(_db.localMessages)
+              ..where((m) =>
+                  m.conversationID.equals(conv) &
+                  m.type.equals(0) &
+                  m.msgID.isBiggerThanValue(0) &
+                  (m.content.isNull() | m.content.equals('')) &
+                  (m.mediaUrl.isNull() | m.mediaUrl.equals('')) &
+                  m.isDeleted.equals(false) &
+                  m.sendAt.isBiggerOrEqualValue(depuis)))
+            .write(LocalMessagesCompanion(content: Value(libelle)));
+        if (n > 0) {
+          total += n;
+          debugPrint('[ChatRepo] $n message(s) chiffré(s) sans texte dans $conv : « en attente »');
+          unawaited(_debouncedRecompute.schedule(conv));
+        }
+      }
+    } catch (e) {
+      debugPrint('[ChatRepo] réparation des messages chiffrés sans texte : $e');
+    }
+    return total;
+  }
+
   Future<void> flushOutbox() => _outbox.flushOutbox();
 
   /// True s'il reste des messages en outbox (horloge).

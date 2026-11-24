@@ -245,4 +245,31 @@ void main() {
     expect(ligne.syncPending, isFalse, reason: 'la liste ne converge pas : échec visible');
     expect(h.api.eventsNamed('message:send').length, 4, reason: 'trois relances, pas une de plus');
   });
+
+  test('messages chiffrés rangés sans texte par une version sans chiffrement : « en attente »', () async {
+    final depuis = DateTime.utc(2026, 11, 14, 15, 24);
+    Map<String, dynamic> ligne(int msgID, DateTime quand, {String? content, int type = 0}) => {
+          'msgID': msgID,
+          'clientId': 'x$msgID',
+          'conversationID': conv,
+          'senderID': ChatTestHarness.otherId,
+          'content': content,
+          'type': type,
+          'status': 1,
+          'sendAt': quand.toIso8601String(),
+        };
+    // Ce qu'un build sans chiffrement a rangé : contenu nul, sans enc_version.
+    h.api.emit('message:received', ligne(601, depuis.subtract(const Duration(minutes: 5)), content: 'avant'));
+    h.api.emit('message:received', ligne(602, depuis.add(const Duration(minutes: 1))));
+    h.api.emit('message:received', ligne(603, depuis.add(const Duration(minutes: 2)), content: 'vrai texte'));
+    for (var i = 0; i < 100 && (await h.messages()).where((m) => m.msgID >= 601).length < 3; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+
+    expect(await h.repo.reparerTextesChiffresVides({conv: depuis}), 1);
+    expect(estEnAttenteE2ee(await contenuDe(602)), isTrue, reason: 'plus de bulle vide');
+    expect(await contenuDe(601), 'avant');
+    expect(await contenuDe(603), 'vrai texte', reason: 'un texte connu n\'est jamais remplacé');
+    expect(await h.repo.reparerTextesChiffresVides({conv: depuis}), 0, reason: 'idempotent');
+  });
 }
