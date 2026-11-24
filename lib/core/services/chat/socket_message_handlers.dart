@@ -74,7 +74,9 @@ class SocketMessageHandlers {
     required void Function() scheduleListCatchUp,
     MessageAckWatchdog? ackWatchdog,
     Future<void> Function(String packCode)? onStickerPackUnavailable,
+    void Function(LocalMessage ligne)? reemettre,
   })  : _api = api,
+        _reemettre = reemettre,
         _dao = dao,
         _db = db,
         _myId = myId,
@@ -90,6 +92,15 @@ class SocketMessageHandlers {
 
   final ChatApi _api;
   final ChatDao _dao;
+
+  /// Réémet une ligne restée en file, sans attendre le veilleur d'accusé.
+  final void Function(LocalMessage ligne)? _reemettre;
+
+  /// Refus de couverture déjà essuyés, par message : au-delà de
+  /// [_kRelancesCouvertureMax], la liste ne converge pas (un appareil dont le
+  /// bundle est refusé, par exemple) et le message passe en échec.
+  final Map<String, int> _relancesCouverture = {};
+  static const int _kRelancesCouvertureMax = 3;
 
   /// Réactions en attente de confirmation HTTP (`msgID:userID`).
   final Set<String> _pendingReactionKeys = {};
@@ -299,6 +310,7 @@ class SocketMessageHandlers {
     if (clientId != null) {
       MessagePathTracer.ackReceived(clientId);
       _ackWatchdog?.cancel(clientId);
+      _relancesCouverture.remove(clientId);
     }
     // Son d'envoi : joué quand le SERVEUR confirme l'envoi (une seule fois par
     // message), pas au tap. `Set.add` renvoie false si déjà présent.
@@ -345,6 +357,29 @@ class SocketMessageHandlers {
     // ligne reste en file — le veilleur la relancera, chiffrée cette fois.
     // Un appareil destinataire a disparu entre la liste et l'envoi : on
     // redemandera la liste, et la ligne reste en file pour repartir.
+    // La liste d'appareils de ce téléphone a vieilli (appareil ajouté ou
+    // révoqué depuis). Le refus porte la liste à jour : on la retient, et le
+    // message repart tout de suite, chiffré pour les bons appareils.
+    if (code == 'E2EE_APPAREILS_CHANGES') {
+      final ligne = await (_db.select(_db.localMessages)
+            ..where((m) => m.clientId.equals(clientId)))
+          .getSingleOrNull();
+      final e2ee = E2eeService.maybeInstance;
+      final appareils = json['appareils'];
+      final relances = (_relancesCouverture[clientId] ?? 0) + 1;
+      if (ligne != null && e2ee != null && appareils is Map) {
+        e2ee.recevoirAppareils(
+          ligne.conversationID,
+          Map<String, dynamic>.from(appareils),
+        );
+        if (relances <= _kRelancesCouvertureMax && _reemettre != null) {
+          _relancesCouverture[clientId] = relances;
+          _reemettre(ligne);
+          return;
+        }
+      }
+      _relancesCouverture.remove(clientId);
+    }
     if (code == 'E2EE_ENVELOPPE_APPAREIL_INCONNU') {
       final ligne = await (_db.select(_db.localMessages)
             ..where((m) => m.clientId.equals(clientId)))

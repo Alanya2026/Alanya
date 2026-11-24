@@ -180,4 +180,69 @@ void main() {
     expect(ligne.syncPending, isTrue, reason: 'pas « échoué » : il repartira chiffré');
     expect(await moi.service.estChiffree(conv), isTrue);
   });
+
+  test('refus E2EE_APPAREILS_CHANGES : rechiffré pour la liste jointe, réémis aussitôt', () async {
+    serveur.e2eeSince = DateTime(2026, 10, 18);
+    await h.repo.sendText(conversationID: conv, content: 'pour tous');
+    await attendre(() => h.api.eventsNamed('message:send').isNotEmpty, raison: 'émission');
+    final premier = h.api.eventsNamed('message:send').last.data as Map;
+    expect((premier['envelopes'] as List).map((e) => (e as Map)['appareilId']), [21]);
+
+    // Bob a ajouté un téléphone depuis la liste d'ici : le serveur refuse et
+    // joint la liste à jour.
+    final bob2 = Telephone(serveur, ChatTestHarness.otherId, 22);
+    await bob2.service.synchroniser(ChatTestHarness.otherId);
+    final aJour = await serveur.port(ChatTestHarness.myId, 11).appareils(conv);
+    final appels = serveur.appelsAppareils;
+    h.api.emit('message:send_failed', {
+      'clientId': premier['clientId'],
+      'code': 'E2EE_APPAREILS_CHANGES',
+      'conversationID': conv,
+      'manquants': [22],
+      'enTrop': <int>[],
+      'appareils': aJour,
+    });
+
+    await attendre(() => h.api.eventsNamed('message:send').length >= 2, raison: 'réémission');
+    final second = h.api.eventsNamed('message:send').last.data as Map;
+    expect(second['clientId'], premier['clientId'], reason: 'le même message, pas un doublon');
+    expect(second.containsKey('content'), isFalse, reason: 'jamais en clair');
+    expect(
+      (second['envelopes'] as List).map((e) => (e as Map)['appareilId']).toSet(),
+      {21, 22},
+    );
+    expect(serveur.appelsAppareils, appels, reason: 'la liste jointe suffit');
+
+    final envoi = EnvoiChiffre(
+      body: Map<String, String>.from(second['body'] as Map),
+      envelopes: [for (final e in second['envelopes'] as List) Map<String, Object>.from(e as Map)],
+    );
+    final pourBob2 = serveur.livrer(
+      envoi: envoi, emetteur: ChatTestHarness.myId, appareilEmetteur: 11, appareil: 22,
+      clientId: second['clientId'] as String, conv: conv,
+    )!;
+    expect((await bob2.service.dechiffrer(pourBob2)).texte, 'pour tous');
+  });
+
+  test('refus E2EE_APPAREILS_CHANGES répétés : le message finit en échec', () async {
+    serveur.e2eeSince = DateTime(2026, 10, 18);
+    await h.repo.sendText(conversationID: conv, content: 'boucle');
+    await attendre(() => h.api.eventsNamed('message:send').isNotEmpty, raison: 'émission');
+    final clientId = (h.api.eventsNamed('message:send').last.data as Map)['clientId'];
+    final aJour = await serveur.port(ChatTestHarness.myId, 11).appareils(conv);
+    for (var i = 1; i <= 4; i++) {
+      h.api.emit('message:send_failed', {
+        'clientId': clientId,
+        'code': 'E2EE_APPAREILS_CHANGES',
+        'appareils': aJour,
+      });
+      if (i <= 3) {
+        await attendre(() => h.api.eventsNamed('message:send').length >= i + 1, raison: 'relance $i');
+      }
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final ligne = (await h.messages()).firstWhere((m) => m.clientId == clientId);
+    expect(ligne.syncPending, isFalse, reason: 'la liste ne converge pas : échec visible');
+    expect(h.api.eventsNamed('message:send').length, 4, reason: 'trois relances, pas une de plus');
+  });
 }

@@ -367,6 +367,45 @@ class E2eeService {
   /// la redemande. À appeler quand le serveur signale un appareil disparu.
   void oublierAppareils(int conversationID) => _appareilsEnCache.remove(conversationID);
 
+  /// Demandes de liste en cours, une par conversation : deux écritures
+  /// rapprochées ne la demandent pas deux fois.
+  final Map<int, Future<Map<String, dynamic>>> _appareilsEnVol = {};
+
+  Future<Map<String, dynamic>> _rafraichirAppareils(int conversationID) {
+    final enVol = _appareilsEnVol[conversationID];
+    if (enVol != null) return enVol;
+    final demande = _api.appareils(conversationID).then((reponse) {
+      _appareilsEnCache[conversationID] = (le: _horloge(), reponse: reponse);
+      return reponse;
+    });
+    _appareilsEnVol[conversationID] = demande;
+    demande.then<void>(
+      (_) => _appareilsEnVol.remove(conversationID),
+      onError: (Object _) => _appareilsEnVol.remove(conversationID),
+    );
+    return demande;
+  }
+
+  /// Prépare la liste d'appareils dès l'ouverture d'une discussion, pour que
+  /// le premier message n'attende pas le réseau. Sans effet si la liste en
+  /// mémoire est récente ; jamais d'erreur.
+  Future<void> prechargerAppareils(int conversationID) async {
+    final enCache = _appareilsEnCache[conversationID];
+    if (enCache != null && _horloge().difference(enCache.le) < kE2eeCacheAppareils) return;
+    try {
+      await _rafraichirAppareils(conversationID);
+    } catch (e) {
+      debugPrint('[E2EE] préchargement des appareils de $conversationID impossible : $e');
+    }
+  }
+
+  /// Liste à jour jointe par le serveur à un refus de couverture
+  /// (`E2EE_APPAREILS_CHANGES`) : elle remplace celle en mémoire, et le
+  /// message repart chiffré pour les bons appareils sans autre aller-retour.
+  void recevoirAppareils(int conversationID, Map<String, dynamic> reponse) {
+    _appareilsEnCache[conversationID] = (le: _horloge(), reponse: reponse);
+  }
+
   /// La conversation est-elle chiffrée, d'après ce que CET appareil a vu ?
   Future<bool> estChiffree(int conversationID) async {
     final rows = await _db.customSelect(
@@ -494,13 +533,30 @@ class E2eeService {
     required int moi,
     required ChargeE2ee charge,
   }) async {
+    // La liste en mémoire sert, quel que soit son âge : la redemander avant
+    // chaque message coûtait un aller-retour sur le chemin critique (2 à 3 s
+    // mesurées entre le Cameroun et le serveur). Si elle a vieilli, le
+    // serveur refuse l'envoi avec la liste à jour (`E2EE_APPAREILS_CHANGES`)
+    // et le message repart aussitôt. Une liste ancienne est quand même
+    // rafraîchie, en arrière-plan.
+    //
+    // Exception : une liste prise avant le passage en chiffré ne dit pas pour
+    // qui chiffrer — on attend alors la nouvelle.
     final enCache = _appareilsEnCache[conversationID];
     final Map<String, dynamic> reponse;
-    if (enCache != null && _horloge().difference(enCache.le) < kE2eeCacheAppareils) {
+    final perimeeAvantChiffrement = enCache != null &&
+        enCache.reponse['e2eeSince'] == null &&
+        await estChiffree(conversationID);
+    if (enCache != null && !perimeeAvantChiffrement) {
       reponse = enCache.reponse;
+      if (_horloge().difference(enCache.le) >= kE2eeCacheAppareils) {
+        unawaited(_rafraichirAppareils(conversationID).then<void>(
+          (_) {},
+          onError: (Object e) => debugPrint('[E2EE] rafraîchissement des appareils : $e'),
+        ));
+      }
     } else {
-      reponse = await _api.appareils(conversationID);
-      _appareilsEnCache[conversationID] = (le: _horloge(), reponse: reponse);
+      reponse = await _rafraichirAppareils(conversationID);
     }
     final depuis = _date(reponse['e2eeSince']);
     if (depuis == null && !await estChiffree(conversationID)) return null;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show driftRuntimeOptions;
@@ -168,6 +169,63 @@ void main() {
     expect(serveur.bundlesServis, servisAvant + 1, reason: 'identité changée : nouvelle session');
     final recu = serveur.livrer(envoi: envoi, emetteur: 1, appareilEmetteur: 11, appareil: 21, clientId: 'c2')!;
     expect((await bob.service.dechiffrer(recu)).texte, 'après');
+  });
+
+  group('Liste d\'appareils hors du chemin critique', () {
+    test('liste vieillie : l\'envoi part avec elle, sans attendre le réseau', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      var maintenant = DateTime(2026, 11, 24, 10);
+      final alice = Telephone(serveur, 1, 13, horloge: () => maintenant);
+      await alice.service.synchroniser(1);
+      await alice.service.chiffrer(conversationID: 7, moi: 1, charge: charge('c1', 'un'));
+      expect(serveur.appelsAppareils, 1);
+
+      // Deux minutes plus tard, réseau lent : `/devices` ne répond plus.
+      maintenant = maintenant.add(const Duration(minutes: 2));
+      serveur.retenueAppareils = Completer<void>();
+      final envoi = await alice.service
+          .chiffrer(conversationID: 7, moi: 1, charge: charge('c2', 'deux'))
+          .timeout(const Duration(seconds: 5));
+      expect(envoi, isNotNull, reason: 'chiffré avec la liste en mémoire');
+      expect(serveur.appelsAppareils, 2, reason: 'rafraîchie en arrière-plan');
+      serveur.retenueAppareils!.complete();
+    });
+
+    test('préchargée à l\'ouverture : le premier message ne la demande pas', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await alice1.service.prechargerAppareils(7);
+      expect(serveur.appelsAppareils, 1);
+      await alice1.service.prechargerAppareils(7);
+      expect(serveur.appelsAppareils, 1, reason: 'liste récente : rien à redemander');
+      await alice1.service.chiffrer(conversationID: 7, moi: 1, charge: charge('c1', 'un'));
+      expect(serveur.appelsAppareils, 1);
+    });
+
+    test('refus de couverture : la liste jointe fait repartir le message pour le nouvel appareil', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await alice1.service.chiffrer(conversationID: 7, moi: 1, charge: charge('c1', 'un'));
+
+      // Bob ajoute un téléphone ; la liste d'Alice ne le connaît pas encore.
+      final bob2 = Telephone(serveur, 2, 22);
+      await bob2.service.synchroniser(2);
+      final avant = (await alice1.service.chiffrer(conversationID: 7, moi: 1, charge: charge('c2', 'deux')))!;
+      expect(avant.envelopes.map((e) => e['appareilId']).toSet(), {12, 21});
+
+      // Le serveur refuse (E2EE_APPAREILS_CHANGES) et joint la liste à jour.
+      final aJour = await serveur.port(1, 11).appareils(7);
+      alice1.service.recevoirAppareils(7, aJour);
+      final appels = serveur.appelsAppareils;
+      final apres = (await alice1.service.chiffrer(conversationID: 7, moi: 1, charge: charge('c2', 'deux')))!;
+      expect(apres.envelopes.map((e) => e['appareilId']).toSet(), {12, 21, 22});
+      expect(serveur.appelsAppareils, appels, reason: 'aucun aller-retour de plus');
+
+      final recu = serveur.livrer(envoi: apres, emetteur: 1, appareilEmetteur: 11, appareil: 22, clientId: 'c2')!;
+      expect((await bob2.service.dechiffrer(recu)).texte, 'deux');
+      // Bob sur son premier téléphone lit aussi le second essai : la clé du
+      // premier, jamais livré, est simplement sautée par le cliquet.
+      final recuBob = serveur.livrer(envoi: apres, emetteur: 1, appareilEmetteur: 11, appareil: 21, clientId: 'c2')!;
+      expect((await bob.service.dechiffrer(recuBob)).texte, 'deux');
+    });
   });
 
   group('Charge', () {

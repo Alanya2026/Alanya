@@ -443,6 +443,17 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     if (mounted) setState(() {});
   }
 
+  /// Prépare la liste d'appareils du correspondant dès l'ouverture : le
+  /// premier message n'attend plus le réseau pour savoir pour qui chiffrer.
+  /// Rien pour un groupe, ni pour un compte que le chiffrement n'a pas
+  /// inscrit (aucun appel réseau pour lui).
+  void _prechargerAppareilsE2ee(int convId) {
+    final e2ee = E2eeService.maybeInstance;
+    if (e2ee == null || widget.isGroup || _isSelfChat) return;
+    if (!e2ee.inscritEnMemoire && !e2ee.estChiffreeEnMemoire(convId)) return;
+    unawaited(e2ee.prechargerAppareils(convId));
+  }
+
   /// Le code de sécurité est proposé dans une discussion chiffrée à deux.
   bool get _codeSecuriteDisponible =>
       _e2eeDepuis != null &&
@@ -619,6 +630,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     if (convId == null) return;
     if (visible) {
       _chat.repository.setActiveConversation(convId);
+      _prechargerAppareilsE2ee(convId);
       // L'instantané DOIT précéder markAsRead, qui passe tout en status=3 et
       // efface définitivement l'information « non lu ».
       //
@@ -743,6 +755,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     // auquel cas le premier appel avait un convId nul.
     _watchGroupState();
     unawaited(_restoreDraft(convId));
+    _prechargerAppareilsE2ee(convId);
 
     if (widget.openSearch && !_openSearchHandled && mounted) {
       _openSearchHandled = true;

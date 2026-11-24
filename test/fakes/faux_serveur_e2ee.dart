@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:drift/native.dart';
 import 'package:talky_flutter/core/e2ee/e2ee_coffre.dart';
 import 'package:talky_flutter/core/e2ee/e2ee_database.dart';
@@ -12,6 +14,10 @@ class FauxServeur {
   DateTime? e2eeSince;
   int bundlesServis = 0;
   int appelsAppareils = 0;
+
+  /// Tant qu'elle n'est pas complétée, `/devices` ne répond pas : un réseau
+  /// lent, pour vérifier que l'envoi ne l'attend pas.
+  Completer<void>? retenueAppareils;
 
   E2eeApiPort port(int alanyaID, int appareilId) => _Port(this, alanyaID, appareilId);
 
@@ -100,6 +106,8 @@ class _Port implements E2eeApiPort {
   @override
   Future<Map<String, dynamic>> appareils(int conversationID) async {
     s.appelsAppareils += 1;
+    final retenue = s.retenueAppareils;
+    if (retenue != null) await retenue.future;
     return {
         'conversationID': conversationID,
         'cibles': [
@@ -138,11 +146,12 @@ class _Port implements E2eeApiPort {
 }
 
 class Telephone {
-  Telephone(FauxServeur serveur, this.alanyaID, this.appareilId)
+  Telephone(FauxServeur serveur, this.alanyaID, this.appareilId, {DateTime Function()? horloge})
       : service = E2eeService(
           db: E2eeDatabase(NativeDatabase.memory()),
           cleDuCoffre: CleDuCoffreMemoire(),
           api: serveur.port(alanyaID, appareilId),
+          horloge: horloge,
         );
   final int alanyaID;
   final int appareilId;

@@ -251,6 +251,7 @@ class ChatRepository {
       mediaCache: _mediaCache,
       scheduleListCatchUp: scheduleListCatchUp,
       ackWatchdog: _ackWatchdog,
+      reemettre: (ligne) => _sender.emitPendingMessage(ligne),
     );
   }
 
