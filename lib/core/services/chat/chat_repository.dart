@@ -527,7 +527,46 @@ class ChatRepository {
   Future<void> _runSyncConversations() async {
     await _sync.syncConversations();
     await catchUpDeletions();
+    await rattraperEnveloppesEnAttente();
     _lastSyncCompletedAt = DateTime.now();
+  }
+
+  // ── Messages chiffrés manqués hors ligne ────────────────────────────
+
+  /// Rattrape les messages chiffrés dont l'enveloppe de cet appareil n'est
+  /// pas remise : surtout les modifications et les renvois faits pendant
+  /// une absence, que la synchronisation par curseur ne ramène jamais (le
+  /// message est déjà connu ici). Chaque ligne passe par le chemin normal :
+  /// déchiffrée si besoin, texte modifié remplacé, puis acquittée.
+  Future<void> rattraperEnveloppesEnAttente() async {
+    final e2ee = E2eeService.maybeInstance;
+    if (e2ee == null || _myId == 0) return;
+    try {
+      var apres = 0;
+      final convs = <int>{};
+      for (var page = 0; page < 10; page++) {
+        final res = await e2ee.enveloppesEnAttente(apres: apres);
+        final messages = res['messages'];
+        if (messages is! List || messages.isEmpty) break;
+        for (final m in messages.whereType<Map>()) {
+          final json = Map<String, dynamic>.from(m);
+          await _upsertServerMsg(json);
+          final c = _toInt(json['conversationID']);
+          if (c != 0) convs.add(c);
+        }
+        final curseur = _toInt(res['cursor']);
+        if (res['hasMore'] != true || curseur <= apres) break;
+        apres = curseur;
+      }
+      for (final c in convs) {
+        await _recomputeSummary(c);
+      }
+      if (convs.isNotEmpty) {
+        debugPrint('[ChatRepo] enveloppes en attente rattrapées dans ${convs.length} conversation(s)');
+      }
+    } catch (e) {
+      debugPrint('[ChatRepo] rattrapage des enveloppes en attente : $e');
+    }
   }
 
   // ── Suppressions pour tous manquées hors ligne ──────────────────────

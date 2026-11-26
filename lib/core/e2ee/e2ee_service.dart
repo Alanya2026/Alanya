@@ -71,6 +71,9 @@ abstract class E2eeApiPort {
 
   /// `e2ee:renvoi` : cet appareil n'a pas pu ouvrir ces messages.
   void demanderRenvoi(List<int> msgIDs);
+
+  /// `GET /e2ee/en-attente` : `{ messages, hasMore, cursor }`.
+  Future<Map<String, dynamic>> enAttente({int apres = 0});
 }
 
 /// L'adaptateur vers le vrai client.
@@ -106,6 +109,9 @@ class E2eeApiClient implements E2eeApiPort {
   @override
   void demanderRenvoi(List<int> msgIDs) =>
       _api.sendSocketEvent('e2ee:renvoi', {'msgIDs': msgIDs});
+
+  @override
+  Future<Map<String, dynamic>> enAttente({int apres = 0}) => _api.fetchE2eeEnAttente(apres: apres);
 }
 
 /// Issue d'un rescellement (modification ou renvoi).
@@ -772,6 +778,13 @@ class E2eeService {
       if ((cible['appareilId'] as num?)?.toInt() != appareilId) continue;
       _sessionsARenouveler.add(_cleSession(_adresse(cible)));
     }
+  }
+
+  /// Une page des messages chiffrés dont l'enveloppe de cet appareil n'est
+  /// pas remise. Rien pour un appareil que le chiffrement n'a pas inscrit.
+  Future<Map<String, dynamic>> enveloppesEnAttente({int apres = 0}) async {
+    if (!_inscritEnMemoire) return const {'messages': [], 'hasMore': false};
+    return _api.enAttente(apres: apres);
   }
 
   /// Demande aux appareils des auteurs de resceller ces messages.

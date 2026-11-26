@@ -22,6 +22,7 @@ class DebouncedRecompute {
   /// Planifie un recompute (annule le timer précédent pour cette conv).
   Future<void> schedule(int conversationID) {
     if (conversationID == 0) return Future<void>.value();
+    _libere = false;
     _timers[conversationID]?.cancel();
     final completer =
         _pending.putIfAbsent(conversationID, Completer<void>.new);
@@ -41,11 +42,20 @@ class DebouncedRecompute {
     await _run(conversationID, c);
   }
 
+  /// Posé par [dispose] : un recalcul déjà lancé peut encore finir sur une
+  /// base fermée (déconnexion). Son erreur n'a alors plus personne à qui
+  /// parler — la remonter ne ferait qu'une exception non attrapée.
+  bool _libere = false;
+
   Future<void> _run(int conversationID, Completer<void>? c) async {
     try {
       await _recompute(conversationID);
       if (c != null && !c.isCompleted) c.complete();
     } catch (e, st) {
+      if (_libere) {
+        if (c != null && !c.isCompleted) c.complete();
+        return;
+      }
       if (c != null && !c.isCompleted) c.completeError(e, st);
       rethrow;
     }
@@ -53,6 +63,7 @@ class DebouncedRecompute {
 
   /// Annule tous les timers (unbind / dispose).
   void dispose() {
+    _libere = true;
     for (final t in _timers.values) {
       t.cancel();
     }

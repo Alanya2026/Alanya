@@ -70,6 +70,18 @@ extension E2eeApi on TalkyApiClient {
     return Map<String, dynamic>.from(data as Map);
   }
 
+  /// Messages chiffrés dont l'enveloppe de cet appareil n'est pas remise :
+  /// modifications et renvois manqués hors ligne (`GET /e2ee/en-attente`).
+  Future<Map<String, dynamic>> fetchE2eeEnAttente({int apres = 0}) async {
+    final data = await _handleRequest(
+      () => _client.get(
+        Uri.parse('${TalkyApiClient.baseUrl}/e2ee/en-attente?apres=$apres'),
+        headers: _headers,
+      ),
+    );
+    return Map<String, dynamic>.from(data as Map);
+  }
+
   /// Paquets des appareils demandés — chacun CONSOMME une clé à usage unique.
   /// À ne demander que pour les appareils sans session, ou dont l'identité a
   /// changé (docs/e2ee, chapitre 13).

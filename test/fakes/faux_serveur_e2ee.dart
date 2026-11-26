@@ -25,6 +25,9 @@ class FauxServeur {
   /// Réponse au prochain rescellement ; `{ok: true}` par défaut.
   Map<String, dynamic> Function(Map<String, dynamic> payload)? reponseRescellement;
 
+  /// Ce que sert `/e2ee/en-attente` ; vide par défaut.
+  Map<String, dynamic> Function(int apres) enAttente = (_) => const {'messages': [], 'hasMore': false};
+
   /// Demandes de renvoi reçues (`e2ee:renvoi`).
   final List<List<int>> renvois = [];
 
@@ -163,6 +166,10 @@ class _Port implements E2eeApiPort {
 
   @override
   void demanderRenvoi(List<int> msgIDs) => s.renvois.add(msgIDs);
+
+  @override
+  Future<Map<String, dynamic>> enAttente({int apres = 0}) async =>
+      s.enAttente(apres);
 }
 
 class Telephone {

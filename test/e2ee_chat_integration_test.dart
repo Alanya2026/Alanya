@@ -406,4 +406,53 @@ void main() {
       expect(await contenuDe(705), 'original');
     });
   });
+
+  test('modification manquée hors ligne : rattrapée par les enveloppes en attente', () async {
+    serveur.e2eeSince = DateTime(2026, 10, 18);
+    final envoi = (await bob.service.chiffrer(
+      conversationID: conv,
+      moi: ChatTestHarness.otherId,
+      charge: const ChargeE2ee(id: 'b801', conv: conv, texte: 'avant'),
+    ))!;
+    h.api.emit('message:received', recuDeBob(envoi, msgID: 801, clientId: 'b801'));
+    for (var i = 0; i < 100 && await contenuDe(801) != 'avant'; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+
+    // Bob modifie pendant que ce téléphone est hors ligne : l'événement
+    // e2ee:rescelle n'arrive jamais. Seule reste l'enveloppe non remise.
+    await bob.service.resceller(
+      conversationID: conv, msgID: 801, moi: ChatTestHarness.otherId, texte: 'après', edition: true,
+    );
+    final p = serveur.rescellements.last;
+    final rescelle = EnvoiChiffre(
+      body: Map<String, String>.from(p['body'] as Map),
+      envelopes: [for (final e in p['envelopes'] as List) Map<String, Object>.from(e as Map)],
+    );
+    serveur.enAttente = (apres) => apres > 0
+        ? const {'messages': [], 'hasMore': false}
+        : {
+            'messages': [
+              {
+                ...recuDeBob(rescelle, msgID: 801, clientId: 'b801'),
+                'isEdited': 1,
+                'editedAt': DateTime.utc(2026, 11, 26, 12).toIso8601String(),
+              },
+            ],
+            'hasMore': false,
+            'cursor': 801,
+          };
+
+    await h.repo.rattraperEnveloppesEnAttente();
+    expect(await contenuDe(801), 'après');
+    expect(
+      h.api.eventsNamed('e2ee:ack').any((e) => ((e.data as Map)['msgIDs'] as List).contains(801)),
+      isTrue,
+      reason: 'rangé, donc acquitté : le serveur ne le resservira plus',
+    );
+
+    // Resservi par erreur (accusé perdu) : le texte connu reste, rien ne casse.
+    await h.repo.rattraperEnveloppesEnAttente();
+    expect(await contenuDe(801), 'après');
+  });
 }

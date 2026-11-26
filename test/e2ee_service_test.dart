@@ -111,6 +111,10 @@ class FauxAnnuaire implements E2eeApiPort {
   @override
   void demanderRenvoi(List<int> msgIDs) {}
 
+  @override
+  Future<Map<String, dynamic>> enAttente({int apres = 0}) async =>
+      const {'messages': [], 'hasMore': false};
+
   /// Sert un bundle, en consommant une clé à usage unique.
   PreKeyBundle servir() {
     final otpk = stock.removeAt(0);
