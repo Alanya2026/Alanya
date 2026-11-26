@@ -624,7 +624,8 @@ class E2eeService {
         final changee = connue != null &&
             annoncee != null &&
             base64Encode(connue.serialize()) != annoncee;
-        if (!await _store.containsSession(adresse) || changee) {
+        final renouveler = _sessionsARenouveler.remove(_cleSession(adresse));
+        if (renouveler || !await _store.containsSession(adresse) || changee) {
           aOuvrir.add((c['appareilId'] as num).toInt());
         }
       }
@@ -749,17 +750,27 @@ class E2eeService {
     return const ResultatRescellement(ok: false, code: 'E2EE_APPAREILS_CHANGES');
   }
 
-  /// Oublie la session avec [appareilId] : le prochain chiffrement en ouvre
-  /// une neuve à partir de son bundle publié. La liste d'appareils est
-  /// redemandée d'abord — l'appareil a pu être réinstallé, avec une autre
-  /// identité.
+  /// Sessions à rouvrir au prochain chiffrement, même si elles existent
+  /// (`nom.appareil`).
+  final Set<String> _sessionsARenouveler = {};
+
+  static String _cleSession(SignalProtocolAddress a) => '${a.getName()}.${a.getDeviceId()}';
+
+  /// Fait rouvrir la session avec [appareilId] au prochain chiffrement, à
+  /// partir de son bundle publié. La liste d'appareils est redemandée
+  /// d'abord — l'appareil a pu être réinstallé, avec une autre identité.
+  ///
+  /// La session n'est PAS supprimée : libsignal archive l'état courant en
+  /// traitant le nouveau bundle, et le garde pour déchiffrer. Les messages
+  /// que l'appareil nous a déjà envoyés avec l'ancienne session restent ainsi
+  /// lisibles (constaté sur téléphones le 26/11 : la suppression rendait
+  /// illisible le message en route au même moment).
   Future<void> _repartirSession(int conversationID, int appareilId) async {
     final reponse = await _rafraichirAppareils(conversationID);
     for (final c in (reponse['cibles'] as List? ?? const [])) {
       final cible = Map<String, dynamic>.from(c as Map);
       if ((cible['appareilId'] as num?)?.toInt() != appareilId) continue;
-      final adresse = _adresse(cible);
-      await executer(() => _store.deleteSession(adresse));
+      _sessionsARenouveler.add(_cleSession(_adresse(cible)));
     }
   }
 

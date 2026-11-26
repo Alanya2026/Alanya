@@ -291,6 +291,27 @@ void main() {
       expect((await bob.service.dechiffrer(rescelle(payload, appareil: 21, clientId: 'c1'))).texte, 'important');
     });
 
+    test('renvoi : le message que Bob envoyait au même moment reste lisible', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      // Session établie dans les deux sens.
+      final e1 = (await alice1.service.chiffrer(conversationID: 7, moi: 1, charge: charge('c1', 'un')))!;
+      await bob.service.dechiffrer(serveur.livrer(envoi: e1, emetteur: 1, appareilEmetteur: 11, appareil: 21, clientId: 'c1')!);
+      final b1 = (await bob.service.chiffrer(conversationID: 7, moi: 2, charge: charge('b1', 'salut')))!;
+      await alice1.service.dechiffrer(serveur.livrer(envoi: b1, emetteur: 2, appareilEmetteur: 21, appareil: 11, clientId: 'b1')!);
+
+      // Bob écrit ; son message est encore en route quand Alice rescelle pour lui.
+      final enRoute = (await bob.service.chiffrer(conversationID: 7, moi: 2, charge: charge('b2', 'en route')))!;
+      final r = await alice1.service.resceller(
+        conversationID: 7, msgID: 500, moi: 1, texte: 'un', edition: false, pourAppareil: 21,
+      );
+      expect(r.ok, isTrue);
+      expect(
+        (await alice1.service.dechiffrer(serveur.livrer(envoi: enRoute, emetteur: 2, appareilEmetteur: 21, appareil: 11, clientId: 'b2')!)).texte,
+        'en route',
+        reason: 'l\'ancienne session est archivée, pas supprimée',
+      );
+    });
+
     test('refus de couverture : rechiffré pour la liste jointe, puis accepté', () async {
       serveur.e2eeSince = DateTime(2026, 10, 18);
       await alice1.service.chiffrer(conversationID: 7, moi: 1, charge: charge('c1', 'un'));

@@ -2065,6 +2065,9 @@ class ChatRepository {
     final appareilId = _toInt(data['appareilId']);
     final demandes = data['demandes'];
     if (appareilId == 0 || demandes is! List) return;
+    // Une seule session neuve pour toute la demande : la rouvrir à chaque
+    // message consommerait une clé à usage unique par message.
+    var sessionRenouvelee = false;
     for (final d in demandes) {
       if (d is! Map) continue;
       final msgID = _toInt(d['msgID']);
@@ -2082,8 +2085,9 @@ class ChatRepository {
           texte: ligne.content!,
           reponseA: ligne.replyToID?.toString(),
           edition: false,
-          pourAppareil: appareilId,
+          pourAppareil: sessionRenouvelee ? null : appareilId,
         );
+        if (r.ok) sessionRenouvelee = true;
         debugPrint('[ChatRepo] renvoi de $msgID pour l\'appareil $appareilId : ${r.ok ? 'fait' : r.code}');
       } catch (e) {
         debugPrint('[ChatRepo] renvoi de $msgID impossible : $e');
