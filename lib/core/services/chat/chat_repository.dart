@@ -526,8 +526,9 @@ class ChatRepository {
 
   Future<void> _runSyncConversations() async {
     await _sync.syncConversations();
-    await catchUpDeletions();
-    await rattraperEnveloppesEnAttente();
+    // En parallèle : un serveur lent sur les suppressions retardait d'une
+    // minute les modifications chiffrées manquées hors ligne.
+    await Future.wait([catchUpDeletions(), rattraperEnveloppesEnAttente()]);
     _lastSyncCompletedAt = DateTime.now();
   }
 
@@ -1395,6 +1396,7 @@ class ChatRepository {
     if (ligne == null) return;
     final avant = ligne.content;
     await _dao.updateContentByServerId(msgID, content);
+    await _rafraichirCitations(msgID, content);
     await _recomputeSummary(convID);
     ResultatRescellement r;
     try {
@@ -1422,7 +1424,18 @@ class ChatRepository {
         editedAt: Value(ligne.editedAt),
       ),
     );
+    await _rafraichirCitations(msgID, avant);
     await _recomputeSummary(convID);
+  }
+
+  /// Les réponses à [msgID] citent son texte actuel : après une modification
+  /// (ou un renvoi qui rend le message lisible), leur citation est mise à
+  /// jour. Pour un message chiffré, la citation n'est qu'une copie locale —
+  /// le serveur ne peut pas la rafraîchir.
+  Future<void> _rafraichirCitations(int msgID, String? texte) async {
+    if (msgID == 0 || !e2eeEstTexteReel(texte)) return;
+    await (_db.update(_db.localMessages)..where((m) => m.replyToID.equals(msgID)))
+        .write(LocalMessagesCompanion(replyToContent: Value(sanitizeQuotedContent(texte!))));
   }
 
   Future<int?> _conversationIdForMsg(int msgID) async {
@@ -2166,6 +2179,7 @@ class ChatRepository {
       );
       _renvoisDemandes.remove(msgID);
       _acquitterChiffres([msgID]);
+      await _rafraichirCitations(msgID, charge.texte);
       await _recomputeSummary(ligne.conversationID);
     } on E2eeIndechiffrable catch (e) {
       debugPrint('[ChatRepo] rescellement de $msgID illisible : $e');
@@ -2267,8 +2281,12 @@ class ChatRepository {
       int? carriedMediaPageCount;
       String? carriedMentions;
       String? carriedTexte;
+      String? carriedCitation;
+      int? carriedReponseA;
       for (final m in candidates) {
         if (e2eeEstTexteReel(m.content)) carriedTexte ??= m.content;
+        if (m.replyToContent?.trim().isNotEmpty == true) carriedCitation ??= m.replyToContent;
+        carriedReponseA ??= m.replyToID;
         carriedLocalPath ??= m.localMediaPath;
         carriedClickSentAt ??= m.clickSentAt;
         carriedMediaThumb ??= m.mediaThumb;
@@ -2305,6 +2323,15 @@ class ChatRepository {
       if (carriedMentions != null && companion.mentionsJson.value == null) {
         companion = companion.copyWith(mentionsJson: Value(carriedMentions));
       }
+      // Citation : le serveur ne la renvoie pas pour un message chiffré (il
+      // ne lit pas le texte cité). Sans ce report, ma réponse perdait sa
+      // citation dès l'accusé, la ligne étant supprimée puis réinsérée.
+      if (carriedCitation != null && !companion.replyToContent.present) {
+        companion = companion.copyWith(replyToContent: Value(carriedCitation));
+      }
+      if (carriedReponseA != null && !companion.replyToID.present) {
+        companion = companion.copyWith(replyToID: Value(carriedReponseA));
+      }
       // Message chiffré : le serveur ne renvoie jamais son texte. Celui de la
       // ligne locale — l'expéditeur vient de l'écrire, ou il a déjà été
       // déchiffré — est la SEULE copie : on la garde (docs/e2ee, chapitre 17).
@@ -2318,6 +2345,9 @@ class ChatRepository {
           '[ChatRepo] _upsertServerMsg msgID=$msgID conv=$convID candidates=${candidates.length} wasNew=$wasNew');
       await _dao.upsertMessage(companion);
     });
+    if (e2eeEstChiffre(json) && (json['isEdited'] == 1 || json['isEdited'] == true)) {
+      await _rafraichirCitations(msgID, json['content']?.toString());
+    }
     // Rangé : l'accusé peut partir (jamais avant — chapitre 11).
     if (prepare.acquitter) _acquitterChiffres([msgID]);
     // Mon message chiffré a son numéro : sa clé de réactions s'y rattache.

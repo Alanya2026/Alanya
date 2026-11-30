@@ -455,4 +455,91 @@ void main() {
     await h.repo.rattraperEnveloppesEnAttente();
     expect(await contenuDe(801), 'après');
   });
+  test('ma réponse dans un fil chiffré garde sa citation après l\'accusé', () async {
+    serveur.e2eeSince = DateTime(2026, 10, 18);
+    await h.repo.sendText(
+      conversationID: conv,
+      content: 'yo',
+      replyToID: 640,
+      replyToContent: 'JSK je',
+    );
+    await attendre(() => h.api.eventsNamed('message:send').isNotEmpty, raison: 'émission');
+    final payload = Map<String, dynamic>.from(h.api.eventsNamed('message:send').last.data as Map);
+    expect(payload.containsKey('replyToContent'), isFalse, reason: 'la citation ne part jamais en clair');
+
+    // L'accusé du serveur : numéro du cité, mais pas son texte (il ne le lit pas).
+    h.api.emit('message:sent', {
+      'msgID': 641,
+      'clientId': payload['clientId'],
+      'conversationID': conv,
+      'senderID': ChatTestHarness.myId,
+      'content': null,
+      'enc_version': 1,
+      'replyToID': 640,
+      'replyToContent': null,
+      'type': 0,
+      'status': 1,
+      'sendAt': DateTime.now().toUtc().toIso8601String(),
+    });
+    for (var i = 0; i < 100 && await contenuDe(641) == null; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    final ligne = (await h.messages()).firstWhere((m) => m.msgID == 641);
+    expect(ligne.content, 'yo');
+    expect(ligne.replyToID, 640);
+    expect(ligne.replyToContent, 'JSK je');
+  });
+
+  test('modification rattrapée hors ligne : les réponses citent le nouveau texte', () async {
+    serveur.e2eeSince = DateTime(2026, 10, 18);
+    final envoi = (await bob.service.chiffrer(
+      conversationID: conv,
+      moi: ChatTestHarness.otherId,
+      charge: const ChargeE2ee(id: 'b851', conv: conv, texte: 'JSK je'),
+    ))!;
+    h.api.emit('message:received', recuDeBob(envoi, msgID: 851, clientId: 'b851'));
+    for (var i = 0; i < 100 && await contenuDe(851) != 'JSK je'; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    // Bob y répond avant que la modification n'arrive ici.
+    final reponse = (await bob.service.chiffrer(
+      conversationID: conv,
+      moi: ChatTestHarness.otherId,
+      charge: const ChargeE2ee(id: 'b852', conv: conv, texte: 'yo', reponseA: '851'),
+    ))!;
+    h.api.emit('message:received', {...recuDeBob(reponse, msgID: 852, clientId: 'b852'), 'replyToID': 851});
+    for (var i = 0; i < 100 && await contenuDe(852) != 'yo'; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect((await h.messages()).firstWhere((m) => m.msgID == 852).replyToContent, 'JSK je');
+
+    await bob.service.resceller(
+      conversationID: conv, msgID: 851, moi: ChatTestHarness.otherId,
+      texte: 'JSK je modifierai le groupe', edition: true,
+    );
+    final p = serveur.rescellements.last;
+    final rescelle = EnvoiChiffre(
+      body: Map<String, String>.from(p['body'] as Map),
+      envelopes: [for (final e in p['envelopes'] as List) Map<String, Object>.from(e as Map)],
+    );
+    serveur.enAttente = (apres) => apres > 0
+        ? const {'messages': [], 'hasMore': false}
+        : {
+            'messages': [
+              {
+                ...recuDeBob(rescelle, msgID: 851, clientId: 'b851'),
+                'isEdited': 1,
+                'editedAt': DateTime.utc(2026, 11, 30, 4).toIso8601String(),
+              },
+            ],
+            'hasMore': false,
+            'cursor': 851,
+          };
+    await h.repo.rattraperEnveloppesEnAttente();
+    expect(await contenuDe(851), 'JSK je modifierai le groupe');
+    expect(
+      (await h.messages()).firstWhere((m) => m.msgID == 852).replyToContent,
+      'JSK je modifierai le groupe',
+    );
+  });
 }
