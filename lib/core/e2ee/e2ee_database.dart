@@ -46,7 +46,7 @@ class E2eeDatabase extends GeneratedDatabase {
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -129,6 +129,11 @@ class E2eeDatabase extends GeneratedDatabase {
         ' conv INTEGER NOT NULL PRIMARY KEY,'
         ' empreinte TEXT NOT NULL,'
         ' le INTEGER NOT NULL)',
+    // Clés des fichiers chiffrés (v5), par adresse du fichier. Scellées par
+    // le coffre.
+    'CREATE TABLE IF NOT EXISTS e2ee_cles_medias ('
+        ' url TEXT NOT NULL PRIMARY KEY,'
+        ' valeur BLOB NOT NULL)',
   ];
 
   // ── Accès élémentaires ─────────────────────────────────────────────────
@@ -164,6 +169,7 @@ class E2eeDatabase extends GeneratedDatabase {
   Future<void> toutEffacer() => transaction(() async {
         for (final table in const [
           'e2ee_cles_reactions',
+          'e2ee_cles_medias',
           'e2ee_conversations',
           'e2ee_alertes_cles',
           'e2ee_verifications',

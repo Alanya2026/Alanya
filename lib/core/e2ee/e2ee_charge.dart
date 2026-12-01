@@ -38,6 +38,7 @@ class ChargeE2ee {
     this.genre,
     this.reponseA,
     this.cleReactions,
+    this.media,
   });
 
   static const String prefixe = '\u0000A2';
@@ -66,6 +67,11 @@ class ChargeE2ee {
   /// lit le message lit ses réactions ; le serveur, non.
   final String? cleReactions;
 
+  /// Le fichier joint, chiffré à part (voir `e2ee_fichier.dart`) : sa clé,
+  /// son vrai nom et sa vignette. Absent pour un message sans fichier, ou
+  /// dont le fichier est resté en clair.
+  final MediaE2ee? media;
+
   ChargeE2ee avecCleReactions(String cle) => ChargeE2ee(
         id: id,
         conv: conv,
@@ -73,6 +79,7 @@ class ChargeE2ee {
         genre: genre,
         reponseA: reponseA,
         cleReactions: cle,
+        media: media,
       );
 
   String encoder() {
@@ -81,6 +88,7 @@ class ChargeE2ee {
     if (genre != null) objet['genre'] = genre!;
     if (reponseA != null && reponseA!.isNotEmpty) objet['reponseA'] = reponseA!;
     if (cleReactions != null && cleReactions!.isNotEmpty) objet['cr'] = cleReactions!;
+    if (media != null) objet['media'] = media!.versJson();
     return '$prefixe${jsonEncode(objet)}';
   }
 
@@ -125,6 +133,7 @@ class ChargeE2ee {
     final genre = objet['genre'];
     final reponseA = objet['reponseA'];
     final cr = objet['cr'];
+    final media = MediaE2ee.lire(objet['media']);
     return ChargeE2ee(
       id: id,
       conv: conv,
@@ -132,6 +141,7 @@ class ChargeE2ee {
       genre: genre is int ? genre : null,
       reponseA: reponseA is String ? reponseA : null,
       cleReactions: cr is String && cr.isNotEmpty ? cr : null,
+      media: media,
     );
   }
 }
@@ -142,4 +152,45 @@ class ChargeRefusee implements Exception {
   final String raison;
   @override
   String toString() => 'ChargeRefusee($raison)';
+}
+
+/// Ce que la charge dit du fichier joint.
+///
+/// `k` : clé AES-256 du fichier (32 octets, base64). `n` : nom d'origine —
+/// un nom de document en dit souvent long, il ne part pas en clair. `t` :
+/// vignette (base64), une image réduite du média, qui n'a pas sa place sur
+/// le serveur non plus.
+class MediaE2ee {
+  const MediaE2ee({required this.cle, this.nom, this.vignette});
+
+  /// Clé du fichier, base64 de 32 octets.
+  final String cle;
+  final String? nom;
+  final String? vignette;
+
+  Map<String, Object> versJson() => {
+        'k': cle,
+        if (nom != null && nom!.isNotEmpty) 'n': nom!,
+        if (vignette != null && vignette!.isNotEmpty) 't': vignette!,
+      };
+
+  /// `null` si absent ou si la clé n'a pas la bonne forme : le message reste
+  /// lisible, seul le fichier ne le sera pas.
+  static MediaE2ee? lire(Object? brut) {
+    if (brut is! Map) return null;
+    final k = brut['k'];
+    if (k is! String) return null;
+    try {
+      if (base64Decode(k).length != 32) return null;
+    } on FormatException {
+      return null;
+    }
+    final n = brut['n'];
+    final t = brut['t'];
+    return MediaE2ee(
+      cle: k,
+      nom: n is String && n.isNotEmpty ? n : null,
+      vignette: t is String && t.isNotEmpty ? t : null,
+    );
+  }
 }

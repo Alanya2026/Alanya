@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import '../e2ee/e2ee_fichier.dart';
+import '../e2ee/e2ee_service.dart';
 import '../utils/app_log.dart';
 import '../utils/backend_url.dart';
 import 'media_expiry_policy.dart';
@@ -125,9 +127,9 @@ class MediaCacheService {
         tmp.path,
         'vo_${DateTime.now().microsecondsSinceEpoch}_${_fileName(resolved)}',
       );
-      final file = File(path);
-      await file.writeAsBytes(res.bodyBytes);
-      return file.path;
+      final brut = File('$path.part');
+      await brut.writeAsBytes(res.bodyBytes);
+      return await _ranger(brut, File(path), resolved) ? path : null;
     } catch (e) {
       debugPrint('[MediaCache] downloadToTemp échoué $resolved: $e');
       return null;
@@ -192,8 +194,7 @@ class MediaCacheService {
         await _deleteQuietly(part);
         return null;
       }
-      if (file.existsSync()) await file.delete();
-      await part.rename(file.path);
+      if (!await _ranger(part, file, resolved)) return null;
       onProgress?.call(1.0);
       return file.path;
     } catch (e) {
@@ -222,7 +223,7 @@ class MediaCacheService {
     try {
       final dir = await _cacheDir();
       final file = File(p.join(dir.path, _fileName(resolved)));
-      if (file.existsSync() && file.lengthSync() > 0) {
+      if (_copieLisible(file)) {
         onProgress?.call(1.0);
         try {
           file.setLastAccessedSync(DateTime.now());
@@ -310,8 +311,7 @@ class MediaCacheService {
         return null;
       }
 
-      if (file.existsSync()) await file.delete();
-      await tmp.rename(file.path);
+      if (!await _ranger(tmp, file, resolved)) return null;
       onProgress?.call(1.0);
       return file.path;
     } catch (e) {
@@ -331,7 +331,7 @@ class MediaCacheService {
     try {
       final dir = await _cacheDir();
       final file = File(p.join(dir.path, _fileName(resolved)));
-      if (file.existsSync() && file.lengthSync() > 0) {
+      if (_copieLisible(file)) {
         // Touch pour LRU
         try {
           file.setLastAccessedSync(DateTime.now());
@@ -380,8 +380,9 @@ class MediaCacheService {
         if (res != null) {
           if (MediaExpiryPolicy.noteResponse(res.statusCode, body: res.body)) return null;
           if (res.statusCode == 200) {
-            await file.writeAsBytes(res.bodyBytes);
-            return file.path;
+            final brut = File('${file.path}.part');
+            await brut.writeAsBytes(res.bodyBytes);
+            return await _ranger(brut, file, resolved) ? file.path : null;
           }
         }
         final delai = delaiAvantNouvelEssai(
@@ -451,6 +452,53 @@ class MediaCacheService {
   }
 
   String _resolvedUrl(String url) => normalizeBackendUrl(url) ?? url;
+
+  /// Une copie en cache utilisable : présente, non vide, et pas un fichier
+  /// encore chiffré (une copie chiffrée est écartée, elle sera redemandée).
+  bool _copieLisible(File file) {
+    if (!file.existsSync() || file.lengthSync() == 0) return false;
+    if (estFichierChiffre(file.path)) {
+      try {
+        file.deleteSync();
+      } catch (_) {}
+      return false;
+    }
+    return true;
+  }
+
+  /// Range le fichier téléchargé [brut] sous [dest], déchiffré s'il
+  /// appartient à un message chiffré (`e2ee_fichier.dart`).
+  ///
+  /// Renvoie `false` — et ne range rien — pour un fichier chiffré dont la
+  /// clé n'est pas (encore) connue ici, ou qui ne se déchiffre pas : un
+  /// fichier chiffré ne doit jamais passer pour un média lisible.
+  Future<bool> _ranger(File brut, File dest, String url) async {
+    final e2ee = E2eeService.maybeInstance;
+    final attendu = e2ee?.estMediaChiffre(url) ?? false;
+    if (!attendu && !estFichierChiffre(brut.path)) {
+      if (dest.existsSync()) await dest.delete();
+      await brut.rename(dest.path);
+      return true;
+    }
+    try {
+      final cle = await e2ee?.cleMedia(url);
+      if (cle == null) {
+        debugPrint('[MediaCache] fichier chiffré sans clé ici : $url');
+        return false;
+      }
+      await dechiffrerFichier(brut.path, dest.path, cle);
+      return true;
+    } catch (e) {
+      debugPrint('[MediaCache] déchiffrement impossible $url : $e');
+      return false;
+    } finally {
+      if (brut.existsSync()) {
+        try {
+          await brut.delete();
+        } catch (_) {}
+      }
+    }
+  }
 
   String _fileName(String url) {
     final uri = Uri.tryParse(url);

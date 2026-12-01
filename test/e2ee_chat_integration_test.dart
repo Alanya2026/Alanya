@@ -1,8 +1,14 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:talky_flutter/core/db/app_database.dart' show LocalMessage;
 import 'package:talky_flutter/core/e2ee/e2ee_affichage.dart';
 import 'package:talky_flutter/core/e2ee/e2ee_charge.dart';
+import 'package:talky_flutter/core/e2ee/e2ee_fichier.dart';
 import 'package:talky_flutter/core/e2ee/e2ee_service.dart';
+import 'package:talky_flutter/core/theme/locale_controller.dart';
 
 import 'fakes/chat_test_harness.dart';
 import 'fakes/faux_serveur_e2ee.dart';
@@ -541,5 +547,100 @@ void main() {
       (await h.messages()).firstWhere((m) => m.msgID == 852).replyToContent,
       'JSK je modifierai le groupe',
     );
+  });
+  group('Fichiers chiffrés', () {
+    late Directory tmp;
+    setUp(() {
+      tmp = Directory.systemTemp.createTempSync('e2ee_media_');
+      LocaleController();
+    });
+    tearDown(() {
+      if (tmp.existsSync()) tmp.deleteSync(recursive: true);
+    });
+
+    test('document envoyé dans un fil chiffré : fichier chiffré, nom et clé dans la charge seulement', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await moi.service.noterConversationChiffree(conv, DateTime(2026, 10, 18));
+      // `talky_outbox` dans le chemin : déjà mis en attente, pas de path_provider.
+      final outbox = Directory('${tmp.path}/talky_outbox')..createSync();
+      const clair = 'contenu confidentiel du document';
+      final doc = File('${outbox.path}/outbox_secret.txt')..writeAsStringSync(clair);
+
+      await h.repo.sendMediaFile(conversationID: conv, type: 4, file: doc, mediaName: 'secret.txt');
+      await attendre(() => h.api.eventsNamed('message:send').isNotEmpty, raison: 'émission');
+      final payload = Map<String, dynamic>.from(h.api.eventsNamed('message:send').last.data as Map);
+
+      expect(payload['mediaUrl'], 'https://cdn.test/m.jpg');
+      expect(payload.containsKey('mediaName'), isFalse, reason: 'le nom ne part pas en clair');
+      expect(payload.containsKey('mediaThumb'), isFalse);
+      expect(payload['body'], isA<Map>());
+
+      final envoye = h.api.uploadedBytes.single;
+      expect(envoye.sublist(0, 4), kMagicFichierChiffre, reason: 'le stockage ne reçoit que du chiffré');
+      expect(utf8.decode(envoye, allowMalformed: true).contains(clair), isFalse);
+
+      // Bob ouvre la charge : nom et clé y sont, et la clé ouvre le fichier.
+      final envoi = EnvoiChiffre(
+        body: Map<String, String>.from(payload['body'] as Map),
+        envelopes: [for (final e in payload['envelopes'] as List) Map<String, Object>.from(e as Map)],
+      );
+      final pourBob = serveur.livrer(
+        envoi: envoi, emetteur: ChatTestHarness.myId, appareilEmetteur: 11, appareil: 21,
+        clientId: payload['clientId'] as String, conv: conv,
+      )!;
+      final charge = await bob.service.dechiffrer(pourBob);
+      expect(charge.media?.nom, 'secret.txt');
+      File('${tmp.path}/recu.aem').writeAsBytesSync(envoye);
+      await dechiffrerFichier('${tmp.path}/recu.aem', '${tmp.path}/recu.txt', base64Decode(charge.media!.cle));
+      expect(File('${tmp.path}/recu.txt').readAsStringSync(), clair);
+
+      // Ma propre copie : la clé est rangée sous l'adresse publiée.
+      expect(moi.service.estMediaChiffre('https://cdn.test/m.jpg'), isTrue);
+    });
+
+    test('fil en clair : le fichier part tel quel, comme avant', () async {
+      final outbox = Directory('${tmp.path}/talky_outbox')..createSync();
+      final doc = File('${outbox.path}/outbox_a.txt')..writeAsStringSync('en clair');
+      await h.repo.sendMediaFile(conversationID: conv, type: 4, file: doc, mediaName: 'a.txt');
+      await attendre(() => h.api.uploadedBytes.isNotEmpty, raison: 'envoi');
+      expect(utf8.decode(h.api.uploadedBytes.single), 'en clair');
+    });
+
+    test('photo reçue sans légende : nom et vignette de la charge, clé rangée, jamais « en attente »', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      const url = 'https://cdn.test/photo_901.jpg';
+      final cle = nouvelleCleFichier();
+      final envoi = (await bob.service.chiffrer(
+        conversationID: conv,
+        moi: ChatTestHarness.otherId,
+        charge: ChargeE2ee(
+          id: 'b901', conv: conv,
+          media: MediaE2ee(cle: base64Encode(cle), nom: 'vacances.jpg', vignette: 'VklHTkVUVEU='),
+        ),
+      ))!;
+      h.api.emit('message:received', {...recuDeBob(envoi, msgID: 901, clientId: 'b901'), 'type': 1, 'mediaUrl': url});
+      LocalMessage? ligne;
+      for (var i = 0; i < 100 && ligne?.mediaName == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        ligne = (await h.messages()).where((m) => m.msgID == 901).firstOrNull;
+      }
+      expect(ligne?.mediaName, 'vacances.jpg');
+      expect(ligne?.mediaThumb, 'VklHTkVUVEU=');
+      expect(ligne?.content, isNull);
+      expect(moi.service.estMediaChiffre(url), isTrue);
+      expect(await moi.service.cleMedia(url), cle);
+
+      // Resservi plus tard, enveloppe purgée, sans nom ni vignette (le
+      // serveur ne les a pas) : la ligne reste telle quelle.
+      h.api.emit('message:received', {
+        'msgID': 901, 'conversationID': conv, 'senderID': ChatTestHarness.otherId,
+        'clientId': 'b901', 'enc_version': 1, 'content': null, 'type': 1,
+        'mediaUrl': url, 'status': 1, 'sendAt': DateTime.now().toUtc().toIso8601String(),
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      ligne = (await h.messages()).firstWhere((m) => m.msgID == 901);
+      expect(ligne.content, isNull, reason: 'pas de « en attente » en légende d\'une photo lue');
+      expect(ligne.mediaName, 'vacances.jpg');
+    });
   });
 }

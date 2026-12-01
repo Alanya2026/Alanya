@@ -22,6 +22,10 @@ class FakeChatApi implements ChatApi {
   /// Chemins des fichiers réellement envoyés, dans l'ordre.
   final List<String> uploadedPaths = [];
 
+  /// Octets des fichiers envoyés, lus au moment de l'envoi (un fichier
+  /// temporaire peut être supprimé juste après).
+  final List<List<int>> uploadedBytes = [];
+
   /// Destinations de chaque transfert côté serveur (`batchForward`).
   final List<List<int>> forwardedTargets = [];
   Object? uploadError;
@@ -170,6 +174,7 @@ class FakeChatApi implements ChatApi {
   }) async {
     httpLog.add('uploadMedia');
     uploadedPaths.add(file.path);
+    uploadedBytes.add(await file.readAsBytes());
     final gate = uploadGate;
     if (gate != null) await gate.future;
     if (uploadError != null) throw uploadError!;

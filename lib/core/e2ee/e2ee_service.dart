@@ -13,6 +13,7 @@ import 'package:libsignal_protocol_dart/libsignal_protocol_dart.dart';
 import 'package:libsignal_protocol_dart/src/invalid_message_exception.dart';
 
 import '../../talky_api_client.dart';
+import '../utils/backend_url.dart';
 import 'e2ee_charge.dart';
 import 'e2ee_code_securite.dart';
 import 'e2ee_coffre.dart';
@@ -304,6 +305,7 @@ class E2eeService {
           }
         }
         await _db.toutEffacer();
+        _urlsMediasChiffres.clear();
         await _coffre.detruire();
         _inscritEnMemoire = false;
         conversationsChiffrees.value = const {};
@@ -387,6 +389,10 @@ class E2eeService {
       final alertes = await _verrou.executer(
         () => _db.customSelect('SELECT DISTINCT nom FROM e2ee_alertes_cles WHERE vue = 0').get(),
       );
+      final medias = await _verrou.executer(
+        () => _db.customSelect('SELECT url FROM e2ee_cles_medias').get(),
+      );
+      _urlsMediasChiffres.addAll(medias.map((r) => r.read<String>('url')));
       comptesAvecAlerte.value = {
         ...comptesAvecAlerte.value,
         for (final r in alertes) r.read<String>('nom'),
@@ -720,10 +726,11 @@ class E2eeService {
     required int conversationID,
     required int msgID,
     required int moi,
-    required String texte,
+    required String? texte,
     String? reponseA,
     required bool edition,
     int? pourAppareil,
+    MediaE2ee? media,
   }) async {
     if (pourAppareil != null) await _repartirSession(conversationID, pourAppareil);
     for (var essai = 0; essai < 3; essai++) {
@@ -735,6 +742,7 @@ class E2eeService {
           conv: conversationID,
           texte: texte,
           reponseA: reponseA,
+          media: media,
         ),
       );
       if (envoi == null) return const ResultatRescellement(ok: false, code: 'E2EE_FIL_CLAIR');
@@ -883,6 +891,11 @@ class E2eeService {
         // Clé mal formée : les réactions à ce message resteront illisibles.
       }
     }
+    final media = charge.media;
+    final url = message['mediaUrl']?.toString();
+    if (media != null && url != null && url.isNotEmpty) {
+      await _ecrireCleMedia(url, base64Decode(media.cle));
+    }
     return charge;
   }
 
@@ -933,6 +946,62 @@ class E2eeService {
         await _ecrireCleReactions('m:$msgID', cle);
         await _db.customStatement('DELETE FROM e2ee_cles_reactions WHERE cle = ?', ['c:$clientId']);
       });
+
+  // ── Fichiers chiffrés ──────────────────────────────────────────────────
+  //
+  // La clé de chaque fichier chiffré (`e2ee_fichier.dart`) est rangée ici,
+  // scellée par le coffre, sous l'adresse du fichier : c'est par elle que le
+  // cache des médias la retrouve au téléchargement. Les adresses seules sont
+  // gardées en mémoire, pour que l'interface sache SANS attendre qu'un
+  // fichier ne se lit pas directement depuis le réseau.
+
+  final Set<String> _urlsMediasChiffres = {};
+
+  static String _cleUrl(String url) => normalizeBackendUrl(url.trim()) ?? url.trim();
+
+  /// Ce fichier est-il chiffré (clé connue ici) ? Sans lecture de base.
+  bool estMediaChiffre(String? url) =>
+      url != null && url.isNotEmpty && _urlsMediasChiffres.contains(_cleUrl(url));
+
+  /// Range la clé du fichier publié à [url].
+  Future<void> noterCleMedia(String url, Uint8List cle) =>
+      executer(() => _ecrireCleMedia(url, cle));
+
+  /// La clé du fichier publié à [url], ou `null` s'il n'est pas chiffré (ou
+  /// que sa clé n'est pas arrivée ici).
+  Future<Uint8List?> cleMedia(String url) => executer(() async {
+        final u = _cleUrl(url);
+        final rows = await _db.customSelect(
+          'SELECT valeur FROM e2ee_cles_medias WHERE url = ?',
+          variables: [Variable.withString(u)],
+        ).get();
+        if (rows.isEmpty) return null;
+        try {
+          return await _coffre.ouvrirEnregistrement(rows.first.read<Uint8List>('valeur'), 'medias/$u');
+        } on CoffreIllisible {
+          return null;
+        }
+      });
+
+  /// Ce que la charge doit dire du fichier publié à [url] : sa clé, son nom,
+  /// sa vignette. `null` si le fichier n'est pas chiffré.
+  Future<MediaE2ee?> mediaPourCharge(String? url, {String? nom, String? vignette}) async {
+    if (url == null || url.isEmpty) return null;
+    final cle = await cleMedia(url);
+    if (cle == null) return null;
+    return MediaE2ee(cle: base64Encode(cle), nom: nom, vignette: vignette);
+  }
+
+  Future<void> _ecrireCleMedia(String url, List<int> cle) async {
+    if (cle.length != 32) return;
+    final u = _cleUrl(url);
+    final scelle = await _coffre.sceller(Uint8List.fromList(cle), 'medias/$u');
+    await _db.customStatement(
+      'INSERT OR REPLACE INTO e2ee_cles_medias (url, valeur) VALUES (?, ?)',
+      [u, scelle],
+    );
+    _urlsMediasChiffres.add(u);
+  }
 
   static List<int> _aadReaction(int conv, int msgID, int userID) =>
       utf8.encode('reaction|$conv|$msgID|$userID');
@@ -1025,6 +1094,7 @@ class E2eeService {
     if (cleNeuve && await _store.aUneIdentite()) {
       debugPrint('[E2EE] clé du coffre perdue : état Signal remis à zéro');
       await _db.toutEffacer();
+      _urlsMediasChiffres.clear();
     }
   }
 
@@ -1107,6 +1177,7 @@ class E2eeService {
     if (actuel != null && actuel != attendu) {
       debugPrint('[E2EE] coffre écrit pour $actuel, session $attendu : remis à zéro');
       await _db.toutEffacer();
+      _urlsMediasChiffres.clear();
     }
     if (actuel != null && actuel != attendu) conversationsChiffrees.value = const {};
     if (actuel != attendu) {

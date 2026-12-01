@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../core/e2ee/e2ee_service.dart';
+import '../core/services/media_cache_service.dart';
 import '../core/services/media_expiry_policy.dart';
 import '../core/services/video_thumbnail_service.dart';
 import '../core/theme/app_colors.dart';
@@ -90,6 +92,29 @@ class ImageMessagePreview extends StatelessWidget {
       // se lire comme tel. Le repli générique, lui, reste réservé aux vrais
       // échecs (réseau, fichier illisible), qui eux peuvent se résoudre seuls.
       child = _expiredBox(fallback, onVariant, context);
+    } else if (E2eeService.maybeInstance?.estMediaChiffre(networkUrl) ?? false) {
+      // Fichier chiffré : illisible tel que servi. Le cache des médias le
+      // télécharge et le déchiffre ; la vignette patiente en attendant.
+      child = FutureBuilder<String?>(
+        future: MediaCacheService().ensureCached(networkUrl!),
+        builder: (context, snap) {
+          final chemin = snap.data;
+          if (chemin != null) {
+            return Image.file(
+              File(chemin),
+              fit: fit,
+              width: expandToFill ? double.infinity : null,
+              height: expandToFill ? double.infinity : null,
+              errorBuilder: (_, __, ___) => _fallbackBox(fallback, onVariant),
+            );
+          }
+          final vignette = VideoThumbnailService.decodeBase64(thumbBase64);
+          if (vignette != null) {
+            return Image.memory(vignette, fit: fit, gaplessPlayback: true);
+          }
+          return _fallbackBox(fallback, onVariant);
+        },
+      );
     } else if (networkUrl != null && networkUrl!.isNotEmpty) {
       child = CachedNetworkImage(
         imageUrl: networkUrl!,

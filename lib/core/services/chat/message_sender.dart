@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -27,6 +28,8 @@ import '../video_upload_compressor.dart';
 import '../../utils/audio_message_kind.dart';
 import '../billing/entitlement_service.dart';
 import '../../e2ee/e2ee_charge.dart';
+import '../../e2ee/e2ee_fichier.dart';
+import '../media_cache_service.dart';
 import '../../e2ee/e2ee_service.dart';
 import '../../../talky_api_client.dart' show TalkyException;
 import '../../../talky_models.dart';
@@ -407,6 +410,34 @@ class MessageSender {
       return;
     }
     if (!_outgoingAllowed()) return;
+
+    // Fichier chiffré transféré vers un fil en clair : son destinataire n'en
+    // aurait pas la clé. On renvoie la copie déchiffrée de cet appareil,
+    // comme un nouveau fichier. Vers un fil chiffré, l'adresse et la clé
+    // suffisent : la clé part dans la charge.
+    final e2ee = E2eeService.maybeInstance;
+    if (e2ee != null && e2ee.estMediaChiffre(mediaUrl) && !await e2ee.estChiffree(conversationID)) {
+      var local = localMediaPath;
+      if (local == null || !File(local).existsSync()) {
+        local = await MediaCacheService().ensureCached(mediaUrl);
+      }
+      if (local == null) {
+        debugPrint('[MessageSender] transfert d\'un fichier chiffré impossible : copie locale absente');
+        return;
+      }
+      return sendMediaFile(
+        conversationID: conversationID,
+        type: type,
+        file: File(local),
+        mediaName: mediaName,
+        mediaDuration: mediaDuration,
+        content: content,
+        isForwarded: isForwarded,
+        isViewOnce: isViewOnce,
+        sensible: sensible,
+      );
+    }
+
     final clientId = _newClientId();
     final localNow = DateTime.now();
     final now = localNow.toUtc();
@@ -858,11 +889,16 @@ class MessageSender {
       // recompresser à la reprise suivante.
       final toUpload =
           await _prepareMedia(clientId, file, type, conversationID);
+      // Conversation chiffrée : le fichier part chiffré, sa clé voyagera dans
+      // la charge du message. Seulement quand le fil l'est DÉJÀ — un fichier
+      // chiffré ne doit jamais accompagner un message parti en clair, son
+      // destinataire n'aurait pas la clé.
+      final fichier = await _chiffrerFichierSiBesoin(clientId, toUpload, conversationID);
       var attempt429 = 0;
       while (true) {
         try {
           final res = await _api.uploadMedia(
-            toUpload,
+            fichier?.chiffre ?? toUpload,
             onProgress: (p) => _setUploadProgress(clientId, p),
           );
           _setUploadProgress(clientId, null);
@@ -870,6 +906,10 @@ class MessageSender {
           final url = res['url'] as String?;
           if (url == null) {
             throw Exception(LocaleController.instance.l10n.invalidUploadResponse);
+          }
+          if (fichier != null) {
+            await E2eeService.maybeInstance!.noterCleMedia(url, fichier.cle);
+            await _supprimerSansBruit(fichier.chiffre);
           }
 
           await (_db.update(_db.localMessages)..where((m) => m.clientId.equals(clientId)))
@@ -918,12 +958,39 @@ class MessageSender {
             await Future.delayed(Duration(seconds: attempt429 == 1 ? 2 : 5));
             continue;
           }
+          if (fichier != null) await _supprimerSansBruit(fichier.chiffre);
           rethrow;
         }
       }
     } finally {
       _inFlightUploads.remove(clientId);
     }
+  }
+
+  /// Le fichier chiffré à envoyer à la place de [source], avec sa clé, ou
+  /// `null` s'il part tel quel (fil non chiffré, chiffrement absent).
+  Future<({File chiffre, Uint8List cle})?> _chiffrerFichierSiBesoin(
+    String clientId,
+    File source,
+    int conversationID,
+  ) async {
+    final e2ee = E2eeService.maybeInstance;
+    if (e2ee == null || !await e2ee.estChiffree(conversationID)) return null;
+    final cle = nouvelleCleFichier();
+    // Même extension que l'original : le type déclaré au stockage s'en
+    // déduit, et il doit rester dans la liste des types acceptés.
+    final nom = source.path.split('/').last;
+    final point = nom.lastIndexOf('.');
+    final ext = point > 0 ? nom.substring(point) : '';
+    final chiffre = File('${Directory.systemTemp.path}/e2ee_${clientId}_${DateTime.now().microsecondsSinceEpoch}$ext');
+    await chiffrerFichier(source.path, chiffre.path, cle);
+    return (chiffre: chiffre, cle: cle);
+  }
+
+  static Future<void> _supprimerSansBruit(File f) async {
+    try {
+      if (f.existsSync()) await f.delete();
+    } catch (_) {}
   }
 
   /// Compresse la photo (1) ou la vidéo (2) d'un message en attente et bascule
@@ -1167,11 +1234,24 @@ class MessageSender {
   Future<void> _emettre(Map<String, dynamic> payload, {required int type}) async {
     try {
       final chiffre = await _chiffrerSiBesoin(payload, type: type);
+      final fichierChiffre =
+          E2eeService.maybeInstance?.estMediaChiffre(payload['mediaUrl'] as String?) ?? false;
+      if (chiffre == null && fichierChiffre) {
+        // Fichier chiffré, message en clair : le destinataire n'aurait pas
+        // la clé. Ne peut arriver que sur un fil chiffré — on retient.
+        throw const _EnvoiRetenu('fichier chiffré, message non chiffré');
+      }
       if (chiffre != null) {
         payload
           ..remove('content')
           ..remove('replyToContent')
           ..addAll(chiffre.versJson());
+        // Nom et vignette du fichier chiffré : dans la charge seulement.
+        if (fichierChiffre) {
+          payload
+            ..remove('mediaName')
+            ..remove('mediaThumb');
+        }
       }
       _api.sendSocketEvent(SocketEvents.messageSend, payload);
     } on _EnvoiRetenu catch (e) {
@@ -1202,6 +1282,11 @@ class MessageSender {
     }
     final replyToID = payload['replyToID'];
     try {
+      final media = await e2ee.mediaPourCharge(
+        payload['mediaUrl'] as String?,
+        nom: payload['mediaName'] as String?,
+        vignette: payload['mediaThumb'] as String?,
+      );
       return await e2ee
           .chiffrer(
             conversationID: conversationID,
@@ -1211,6 +1296,7 @@ class MessageSender {
               conv: conversationID,
               texte: payload['content'] as String?,
               reponseA: replyToID?.toString(),
+              media: media,
             ),
           )
           .timeout(const Duration(seconds: 30));

@@ -1407,6 +1407,7 @@ class ChatRepository {
         texte: content,
         reponseA: ligne.replyToID?.toString(),
         edition: true,
+        media: await e2ee.mediaPourCharge(ligne.mediaUrl, nom: ligne.mediaName, vignette: ligne.mediaThumb),
       );
     } catch (e) {
       r = ResultatRescellement(ok: false, code: '$e');
@@ -1981,16 +1982,17 @@ class ChatRepository {
       unawaited(e2ee.noterConversationChiffree(convID, depuis).catchError((Object _) {}));
     }
 
-    final connu = await _texteLocalConnu(msgID, _clientIdFromJson(json));
-    // Texte connu, sauf si le serveur sert une modification plus récente
-    // que celle rangée ici (appareil hors ligne pendant la modification) :
+    final lu = await _dejaLuIci(msgID, _clientIdFromJson(json));
+    final connu = lu?.texte;
+    // Déjà lu, sauf si le serveur sert une modification plus récente que
+    // celle rangée ici (appareil hors ligne pendant la modification) :
     // l'enveloppe servie est alors celle du nouveau texte.
-    if (connu != null &&
+    if (lu != null &&
         !(aUneEnveloppe && e2ee != null && await _modificationPlusRecente(msgID, json))) {
       return (json: {...json, 'content': connu}, acquitter: aUneEnveloppe);
     }
     if (e2ee == null || !aUneEnveloppe) {
-      if (connu != null) return (json: {...json, 'content': connu}, acquitter: false);
+      if (lu != null) return (json: {...json, 'content': connu}, acquitter: false);
       // Pas d'enveloppe pour cet appareil (il n'existait pas encore, ou
       // elle a été purgée) : l'auteur peut la resceller.
       _noterIllisible(msgID);
@@ -2002,17 +2004,20 @@ class ChatRepository {
       final citation = charge.reponseA == null
           ? null
           : await _texteLocalConnu(int.tryParse(charge.reponseA!) ?? 0, null);
+      final media = charge.media;
       return (
         json: {
           ...json,
           'content': charge.texte,
           if (citation != null) 'replyToContent': citation,
+          if (media?.nom != null) 'mediaName': media!.nom,
+          if (media?.vignette != null) 'mediaThumb': media!.vignette,
         },
         acquitter: true,
       );
     } on E2eeIndechiffrable catch (e) {
       debugPrint('[ChatRepo] message chiffré $msgID illisible : $e');
-      if (connu != null) return (json: {...json, 'content': connu}, acquitter: true);
+      if (lu != null) return (json: {...json, 'content': connu}, acquitter: true);
       // Ni lisible ni déjà lu : on demande à l'auteur de le resceller.
       if (!e.dejaLu) _noterIllisible(msgID);
       // Déjà lu mais introuvable ici : rien de plus à attendre de cette
@@ -2023,9 +2028,37 @@ class ChatRepository {
       );
     } catch (e) {
       debugPrint('[ChatRepo] déchiffrement $msgID impossible : $e');
-      if (connu != null) return (json: {...json, 'content': connu}, acquitter: false);
+      if (lu != null) return (json: {...json, 'content': connu}, acquitter: false);
       return (json: {...json, 'content': e2eeLibelleAttente(resolveL10n())}, acquitter: false);
     }
+  }
+
+  /// Ce message a-t-il déjà été lu ici ? `texte` : son texte, `null` pour
+  /// un fichier sans légende. `null` s'il ne l'a jamais été.
+  ///
+  /// Un fichier sans légende n'a pas de texte à reconnaître : c'est sa ligne
+  /// rangée AVEC son fichier qui prouve la lecture. Sans cette règle, chaque
+  /// nouvelle synchronisation d'une photo sans légende la prenait pour un
+  /// message jamais ouvert, lui collait « en attente » en légende, et
+  /// demandait un renvoi.
+  Future<({String? texte})?> _dejaLuIci(int msgID, String? clientId) async {
+    if (msgID == 0 && (clientId == null || clientId.isEmpty)) return null;
+    final lignes = await (_db.select(_db.localMessages)
+          ..where((m) {
+            Expression<bool> e = const Constant(false);
+            if (msgID != 0) e = e | m.msgID.equals(msgID);
+            if (clientId != null && clientId.isNotEmpty) e = e | m.clientId.equals(clientId);
+            return e;
+          }))
+        .get();
+    for (final l in lignes) {
+      if (e2eeEstTexteReel(l.content)) return (texte: l.content);
+    }
+    for (final l in lignes) {
+      final sansTexte = l.content == null || l.content!.isEmpty;
+      if (sansTexte && l.type != 0 && (l.mediaUrl?.isNotEmpty ?? false)) return (texte: null);
+    }
+    return null;
   }
 
   /// Le vrai texte de ce message s'il est déjà rangé ici, ou `null`.
@@ -2128,16 +2161,20 @@ class ChatRepository {
             ..where((m) => m.msgID.equals(msgID))
             ..limit(1))
           .getSingleOrNull();
-      if (ligne == null || ligne.senderID != _myId || !e2eeEstTexteReel(ligne.content)) continue;
+      if (ligne == null || ligne.senderID != _myId) continue;
+      // Texte connu ici, ou fichier sans légende déjà publié.
+      final lu = await _dejaLuIci(msgID, null);
+      if (lu == null) continue;
       try {
         final r = await e2ee.resceller(
           conversationID: ligne.conversationID,
           msgID: msgID,
           moi: _myId,
-          texte: ligne.content!,
+          texte: lu.texte,
           reponseA: ligne.replyToID?.toString(),
           edition: false,
           pourAppareil: sessionRenouvelee ? null : appareilId,
+          media: await e2ee.mediaPourCharge(ligne.mediaUrl, nom: ligne.mediaName, vignette: ligne.mediaThumb),
         );
         if (r.ok) sessionRenouvelee = true;
         debugPrint('[ChatRepo] renvoi de $msgID pour l\'appareil $appareilId : ${r.ok ? 'fait' : r.code}');
@@ -2163,18 +2200,25 @@ class ChatRepository {
     // Pas encore rangé ici : la synchronisation le ramènera, avec la
     // nouvelle enveloppe.
     if (ligne == null) return;
-    // Renvoi d'un texte déjà lu ici : rien à faire.
-    if (!edition && e2eeEstTexteReel(ligne.content)) {
+    // Renvoi d'un message déjà lu ici : rien à faire.
+    if (!edition && await _dejaLuIci(msgID, null) != null) {
       _acquitterChiffres([msgID]);
       return;
     }
     try {
-      final charge = await e2ee.dechiffrer(json).timeout(const Duration(seconds: 15));
+      // L'événement ne porte pas l'adresse du fichier : celle de la ligne
+      // sert à ranger la clé que la charge transmet.
+      final charge = await e2ee
+          .dechiffrer({...json, if (ligne.mediaUrl != null) 'mediaUrl': ligne.mediaUrl})
+          .timeout(const Duration(seconds: 15));
+      final media = charge.media;
       await (_db.update(_db.localMessages)..where((m) => m.msgID.equals(msgID))).write(
         LocalMessagesCompanion(
           content: Value(charge.texte),
           isEdited: edition ? const Value(true) : const Value.absent(),
           editedAt: edition ? Value(_parseDate(json['editedAt']) ?? DateTime.now()) : const Value.absent(),
+          mediaName: media?.nom != null ? Value(media!.nom) : const Value.absent(),
+          mediaThumb: media?.vignette != null ? Value(media!.vignette) : const Value.absent(),
         ),
       );
       _renvoisDemandes.remove(msgID);
@@ -2283,10 +2327,12 @@ class ChatRepository {
       String? carriedTexte;
       String? carriedCitation;
       int? carriedReponseA;
+      String? carriedMediaName;
       for (final m in candidates) {
         if (e2eeEstTexteReel(m.content)) carriedTexte ??= m.content;
         if (m.replyToContent?.trim().isNotEmpty == true) carriedCitation ??= m.replyToContent;
         carriedReponseA ??= m.replyToID;
+        carriedMediaName ??= m.mediaName;
         carriedLocalPath ??= m.localMediaPath;
         carriedClickSentAt ??= m.clickSentAt;
         carriedMediaThumb ??= m.mediaThumb;
@@ -2331,6 +2377,9 @@ class ChatRepository {
       }
       if (carriedReponseA != null && !companion.replyToID.present) {
         companion = companion.copyWith(replyToID: Value(carriedReponseA));
+      }
+      if (carriedMediaName != null && !companion.mediaName.present) {
+        companion = companion.copyWith(mediaName: Value(carriedMediaName));
       }
       // Message chiffré : le serveur ne renvoie jamais son texte. Celui de la
       // ligne locale — l'expéditeur vient de l'écrire, ou il a déjà été
@@ -2747,7 +2796,11 @@ class ChatRepository {
       deliveredAt: Value(_parseDate(j['deliveredAt'])),
       readAt: Value(_parseDate(j['readAt'])),
       mediaUrl: Value(normalizeBackendUrl(j['mediaUrl']?.toString())),
-      mediaName: Value(j['mediaName']?.toString()),
+      // Fichier d'un message chiffré : son nom n'est que dans la charge, le
+      // serveur ne le renvoie pas — on ne l'efface pas.
+      mediaName: (j['mediaName'] == null && e2eeEstChiffre(j))
+          ? const Value.absent()
+          : Value(j['mediaName']?.toString()),
       mediaDuration: Value(j['mediaDuration'] == null ? null : _toInt(j['mediaDuration'])),
       mediaSize: j['mediaSize'] == null
           ? const Value.absent()
