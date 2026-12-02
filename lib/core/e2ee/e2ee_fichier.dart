@@ -5,6 +5,8 @@ import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:cryptography/dart.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 /// Chiffrement des fichiers d'un message chiffré : photo, vidéo, vocal,
 /// document.
@@ -78,14 +80,43 @@ bool estFichierChiffre(String chemin) {
   }
 }
 
+/// Canal du chiffrement natif (Android : `FichierChiffreBridge.kt`, même
+/// format). L'AES-GCM en Dart plafonne à quelques Mo/s — des dizaines de
+/// secondes pour une vidéo ; le natif utilise les instructions AES du
+/// processeur. Le Dart reste le repli : tests, iOS, canal absent.
+const MethodChannel _canal = MethodChannel('com.alanya237.alanya/e2ee_fichier');
+
+/// Faux tant que le natif a répondu « absent » : on ne le redemande plus.
+bool _natifAbsent = false;
+
+Future<bool> _parNatif(String methode, String source, String destination, Uint8List cle) async {
+  if (_natifAbsent || !Platform.isAndroid) return false;
+  try {
+    final chrono = Stopwatch()..start();
+    await _canal.invokeMethod<void>(methode, {'source': source, 'destination': destination, 'cle': cle});
+    debugPrint('[E2EE] fichier $methode (natif) : ${File(source).lengthSync()} octets en ${chrono.elapsedMilliseconds} ms');
+    return true;
+  } on MissingPluginException {
+    _natifAbsent = true;
+    return false;
+  } on PlatformException catch (e) {
+    if (e.code == 'illisible') throw FichierIllisible(e.message ?? 'illisible');
+    rethrow;
+  }
+}
+
 /// Chiffre [source] vers [destination] avec [cle], hors du fil de l'interface.
-Future<void> chiffrerFichier(String source, String destination, Uint8List cle) =>
-    Isolate.run(() => chiffrerFichierSync(source, destination, cle));
+Future<void> chiffrerFichier(String source, String destination, Uint8List cle) async {
+  if (await _parNatif('chiffrer', source, destination, cle)) return;
+  await Isolate.run(() => chiffrerFichierSync(source, destination, cle));
+}
 
 /// Déchiffre [source] vers [destination]. Lève [FichierIllisible] ; la
 /// destination n'existe alors pas (rien de partiel n'est laissé).
-Future<void> dechiffrerFichier(String source, String destination, Uint8List cle) =>
-    Isolate.run(() => dechiffrerFichierSync(source, destination, cle));
+Future<void> dechiffrerFichier(String source, String destination, Uint8List cle) async {
+  if (await _parNatif('dechiffrer', source, destination, cle)) return;
+  await Isolate.run(() => dechiffrerFichierSync(source, destination, cle));
+}
 
 Uint8List _nonce(Uint8List prefixe, int index, bool dernier) {
   final n = Uint8List(12)..setRange(0, _taillePrefixe, prefixe);

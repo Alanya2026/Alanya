@@ -271,6 +271,7 @@ class MainActivity : FlutterFragmentActivity() {
         TripLocationBridge.attach(flutterEngine.dartExecutor.binaryMessenger, this)
         SecureStorageBridge.attach(flutterEngine.dartExecutor.binaryMessenger, this)
         VideoTranscodeBridge.attach(flutterEngine.dartExecutor.binaryMessenger, this)
+        FichierChiffreBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
 
         notificationOpenChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,
