@@ -10864,4 +10864,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notifGroupJoinRequestChannel => 'Demandes d\'adhésion';
+
+  @override
+  String get attachDocument => 'Document';
+
+  @override
+  String get attachTrip => 'Trajet';
+
+  @override
+  String get attachProtectedSection => 'Envois protégés';
+
+  @override
+  String get attachSensitiveTitle => 'Document sensible';
+
+  @override
+  String get attachSensitiveDetail => 'Lecture seule, sans transfert';
+
+  @override
+  String get attachSafeboxDetail => 'Gros fichiers, jusqu\'à 1 Go';
 }

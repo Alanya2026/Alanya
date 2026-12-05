@@ -17955,6 +17955,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Demandes d\'adhésion'**
   String get notifGroupJoinRequestChannel;
+
+  /// Menu des pièces jointes : envoyer un document.
+  ///
+  /// In fr, this message translates to:
+  /// **'Document'**
+  String get attachDocument;
+
+  /// Menu des pièces jointes : démarrer un trajet de confiance (libellé court, sous une icône).
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajet'**
+  String get attachTrip;
+
+  /// Menu des pièces jointes : titre de la section des envois protégés (document sensible, coffre-fort).
+  ///
+  /// In fr, this message translates to:
+  /// **'Envois protégés'**
+  String get attachProtectedSection;
+
+  /// Menu des pièces jointes : carte « document sensible ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Document sensible'**
+  String get attachSensitiveTitle;
+
+  /// Menu des pièces jointes : ce que garantit un document sensible (une ligne courte).
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture seule, sans transfert'**
+  String get attachSensitiveDetail;
+
+  /// Menu des pièces jointes : à quoi sert le coffre-fort (une ligne courte).
+  ///
+  /// In fr, this message translates to:
+  /// **'Gros fichiers, jusqu\'à 1 Go'**
+  String get attachSafeboxDetail;
 }
 
 class _AppLocalizationsDelegate

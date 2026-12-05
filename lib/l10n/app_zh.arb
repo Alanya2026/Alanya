@@ -3154,5 +3154,11 @@
   "sysPreviewMemberJoinedLink": "{actor} 通过邀请链接加入",
   "sysPreviewJoinApproved": "{actor} 接受了新成员",
   "sysPreviewInviteLinkReset": "{actor} 重置了邀请链接",
-  "notifGroupJoinRequestChannel": "入群申请"
+  "notifGroupJoinRequestChannel": "入群申请",
+  "attachDocument": "文档",
+  "attachTrip": "行程",
+  "attachProtectedSection": "受保护的发送",
+  "attachSensitiveTitle": "敏感文件",
+  "attachSensitiveDetail": "仅可查看，不可转发",
+  "attachSafeboxDetail": "大文件，最大 1 GB"
 }

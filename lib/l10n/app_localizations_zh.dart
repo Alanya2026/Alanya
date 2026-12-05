@@ -10114,4 +10114,22 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get notifGroupJoinRequestChannel => '入群申请';
+
+  @override
+  String get attachDocument => '文档';
+
+  @override
+  String get attachTrip => '行程';
+
+  @override
+  String get attachProtectedSection => '受保护的发送';
+
+  @override
+  String get attachSensitiveTitle => '敏感文件';
+
+  @override
+  String get attachSensitiveDetail => '仅可查看，不可转发';
+
+  @override
+  String get attachSafeboxDetail => '大文件，最大 1 GB';
 }

@@ -5298,5 +5298,17 @@
   "@sysPreviewJoinApproved": {"placeholders": {"actor": {"type": "String"}}},
   "sysPreviewInviteLinkReset": "{actor} a réinitialisé le lien d'invitation",
   "@sysPreviewInviteLinkReset": {"placeholders": {"actor": {"type": "String"}}},
-  "notifGroupJoinRequestChannel": "Demandes d'adhésion"
+  "notifGroupJoinRequestChannel": "Demandes d'adhésion",
+  "attachDocument": "Document",
+  "@attachDocument": {"description": "Menu des pièces jointes : envoyer un document."},
+  "attachTrip": "Trajet",
+  "@attachTrip": {"description": "Menu des pièces jointes : démarrer un trajet de confiance (libellé court, sous une icône)."},
+  "attachProtectedSection": "Envois protégés",
+  "@attachProtectedSection": {"description": "Menu des pièces jointes : titre de la section des envois protégés (document sensible, coffre-fort)."},
+  "attachSensitiveTitle": "Document sensible",
+  "@attachSensitiveTitle": {"description": "Menu des pièces jointes : carte « document sensible »."},
+  "attachSensitiveDetail": "Lecture seule, sans transfert",
+  "@attachSensitiveDetail": {"description": "Menu des pièces jointes : ce que garantit un document sensible (une ligne courte)."},
+  "attachSafeboxDetail": "Gros fichiers, jusqu'à 1 Go",
+  "@attachSafeboxDetail": {"description": "Menu des pièces jointes : à quoi sert le coffre-fort (une ligne courte)."}
 }

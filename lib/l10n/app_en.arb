@@ -4235,5 +4235,11 @@
   "sysPreviewMemberJoinedLink": "{actor} joined via the invite link",
   "sysPreviewJoinApproved": "{actor} accepted a new member",
   "sysPreviewInviteLinkReset": "{actor} reset the invite link",
-  "notifGroupJoinRequestChannel": "Join requests"
+  "notifGroupJoinRequestChannel": "Join requests",
+  "attachDocument": "Document",
+  "attachTrip": "Trip",
+  "attachProtectedSection": "Protected sharing",
+  "attachSensitiveTitle": "Sensitive document",
+  "attachSensitiveDetail": "View only, no forwarding",
+  "attachSafeboxDetail": "Large files, up to 1 GB"
 }
