@@ -976,6 +976,13 @@ class MessageSender {
   ) async {
     final e2ee = E2eeService.maybeInstance;
     if (e2ee == null || !await e2ee.estChiffree(conversationID)) return null;
+    // Un appareil d'une version qui ne lit pas les fichiers chiffrés
+    // afficherait un fichier illisible : le fichier part alors comme avant,
+    // le message (légende, nom, vignette) restant chiffré.
+    if (!await e2ee.appareilsLisentLesFichiers(conversationID)) {
+      debugPrint('[MessageSender] $clientId : un appareil ne lit pas encore les fichiers chiffrés');
+      return null;
+    }
     final cle = nouvelleCleFichier();
     // Même extension que l'original : le type déclaré au stockage s'en
     // déduit, et il doit rester dans la liste des types acceptés.

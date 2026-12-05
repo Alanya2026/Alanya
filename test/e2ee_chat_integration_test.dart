@@ -644,6 +644,25 @@ void main() {
       expect(moi.service.estMediaChiffre('https://cdn.test/m.jpg'), isTrue);
     });
 
+    test('appareil d\'une version sans fichiers chiffrés : le fichier part en clair, le message chiffré', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await moi.service.noterConversationChiffree(conv, DateTime(2026, 10, 18));
+      // Le téléphone de Bob a publié ses clés avec une version qui ne lit que
+      // le texte.
+      serveur.inscrits[21]!.bundle!['capacite'] = 1;
+      final outbox = Directory('${tmp.path}/talky_outbox')..createSync();
+      const clair = 'facture de novembre';
+      final doc = File('${outbox.path}/outbox_facture.txt')..writeAsStringSync(clair);
+
+      await h.repo.sendMediaFile(conversationID: conv, type: 4, file: doc, mediaName: 'facture.txt');
+      await attendre(() => h.api.eventsNamed('message:send').isNotEmpty, raison: 'émission');
+      final payload = Map<String, dynamic>.from(h.api.eventsNamed('message:send').last.data as Map);
+
+      expect(utf8.decode(h.api.uploadedBytes.single), clair, reason: 'Bob ne saurait pas l\'ouvrir chiffré');
+      expect(payload['body'], isA<Map>(), reason: 'le message, lui, reste chiffré');
+      expect(moi.service.estMediaChiffre('https://cdn.test/m.jpg'), isFalse);
+    });
+
     test('fil en clair : le fichier part tel quel, comme avant', () async {
       final outbox = Directory('${tmp.path}/talky_outbox')..createSync();
       final doc = File('${outbox.path}/outbox_a.txt')..writeAsStringSync('en clair');

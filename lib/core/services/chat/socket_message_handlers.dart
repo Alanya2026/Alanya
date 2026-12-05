@@ -669,6 +669,7 @@ class SocketMessageHandlers {
     final deletedForID = _toInt(data['deletedForID']);
     if (all) {
       await _dao.softDeleteByServerId(id);
+      await _dao.effacerContenuSupprimes([id]);
     } else if (deletedForID == _myId()) {
       await _dao.softDeleteForUser(id, _myId());
     } else {
@@ -688,6 +689,7 @@ class SocketMessageHandlers {
     final deletedForID = _toInt(data['deletedForID']);
     if (all) {
       await _dao.softDeleteManyByServerId(ids);
+      await _dao.effacerContenuSupprimes(ids);
     } else if (deletedForID == _myId()) {
       await _dao.softDeleteManyForUser(ids, _myId());
     } else {

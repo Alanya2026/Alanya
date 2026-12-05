@@ -23,10 +23,14 @@ import 'e2ee_store.dart';
 /// Ce que cette version de l'application sait déchiffrer.
 ///
 /// 1 : elle déchiffre le texte (et les légendes, fiches de contact et de
-/// position, qui voyagent comme du texte). 0 voulait dire « clés seulement » ;
-/// 2 viendra avec les médias, 3 avec les groupes — et à chaque montée,
-/// l'appareil republie son bundle.
-const int kE2eeCapacite = 1;
+/// position, qui voyagent comme du texte). 2 : elle ouvre aussi les fichiers
+/// chiffrés (format AEM1, `e2ee_fichier.dart`). 0 voulait dire « clés
+/// seulement » ; 3 viendra avec les groupes — et à chaque montée, l'appareil
+/// republie son bundle.
+const int kE2eeCapacite = 2;
+
+/// Capacité à partir de laquelle un appareil ouvre les fichiers chiffrés.
+const int kE2eeCapaciteFichiers = 2;
 
 /// Stock de clés à usage unique visé sur le serveur.
 const int kE2eeStockCible = 100;
@@ -448,6 +452,30 @@ class E2eeService {
   /// message repart chiffré pour les bons appareils sans autre aller-retour.
   void recevoirAppareils(int conversationID, Map<String, dynamic> reponse) {
     _appareilsEnCache[conversationID] = (le: _horloge(), reponse: reponse);
+  }
+
+  /// Tous les appareils qui liront ce message ouvrent-ils les fichiers
+  /// chiffrés ? Un appareil resté sur une version antérieure afficherait un
+  /// fichier illisible : on joint alors le fichier en clair, comme avant.
+  ///
+  /// Même liste que [chiffrer] (celle en mémoire, sinon demandée). Liste
+  /// injoignable : oui — le message, lui, attendra la liste de toute façon,
+  /// et dans le doute on ne dépose pas un fichier en clair.
+  Future<bool> appareilsLisentLesFichiers(int conversationID) async {
+    var reponse = _appareilsEnCache[conversationID]?.reponse;
+    if (reponse == null || reponse['e2eeSince'] == null) {
+      try {
+        reponse = await _rafraichirAppareils(conversationID);
+      } catch (e) {
+        debugPrint('[E2EE] appareils de $conversationID injoignables : $e');
+        return true;
+      }
+    }
+    for (final c in (reponse['cibles'] as List? ?? const [])) {
+      final capacite = c is Map ? (c['capacite'] as num?)?.toInt() : null;
+      if (capacite == null || capacite < kE2eeCapaciteFichiers) return false;
+    }
+    return true;
   }
 
   /// La conversation est-elle chiffrée, d'après ce que CET appareil a vu ?
