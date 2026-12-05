@@ -37,6 +37,7 @@ class ChargeE2ee {
     this.texte,
     this.genre,
     this.reponseA,
+    this.citation,
     this.cleReactions,
     this.media,
   });
@@ -62,6 +63,12 @@ class ChargeE2ee {
   /// chaque appareil l'a déjà dans son cache (chapitre 28).
   final String? reponseA;
 
+  /// Le texte cité, quand le destinataire ne peut PAS le retrouver chez lui :
+  /// réponse à un statut (aucun message cité), ou message cité qui n'avait
+  /// pas encore son numéro à l'envoi. Absent sinon — le cas ordinaire reste
+  /// [reponseA] seul.
+  final String? citation;
+
   /// Clé des réactions à ce message (32 octets, base64), tirée au hasard par
   /// l'auteur à l'envoi et reprise telle quelle à chaque rescellement. Qui
   /// lit le message lit ses réactions ; le serveur, non.
@@ -78,6 +85,7 @@ class ChargeE2ee {
         texte: texte,
         genre: genre,
         reponseA: reponseA,
+        citation: citation,
         cleReactions: cle,
         media: media,
       );
@@ -87,6 +95,7 @@ class ChargeE2ee {
     if (texte != null && texte!.isNotEmpty) objet['texte'] = texte!;
     if (genre != null) objet['genre'] = genre!;
     if (reponseA != null && reponseA!.isNotEmpty) objet['reponseA'] = reponseA!;
+    if (citation != null && citation!.isNotEmpty) objet['cit'] = citation!;
     if (cleReactions != null && cleReactions!.isNotEmpty) objet['cr'] = cleReactions!;
     if (media != null) objet['media'] = media!.versJson();
     return '$prefixe${jsonEncode(objet)}';
@@ -132,6 +141,7 @@ class ChargeE2ee {
     final texte = objet['texte'];
     final genre = objet['genre'];
     final reponseA = objet['reponseA'];
+    final citation = objet['cit'];
     final cr = objet['cr'];
     final media = MediaE2ee.lire(objet['media']);
     return ChargeE2ee(
@@ -140,6 +150,7 @@ class ChargeE2ee {
       texte: texte is String ? texte : null,
       genre: genre is int ? genre : null,
       reponseA: reponseA is String ? reponseA : null,
+      citation: citation is String && citation.isNotEmpty ? citation : null,
       cleReactions: cr is String && cr.isNotEmpty ? cr : null,
       media: media,
     );

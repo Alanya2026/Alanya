@@ -2,6 +2,7 @@ import '../../utils/safebox_share_payload.dart';
 import 'package:drift/drift.dart';
 
 import '../../db/app_database.dart';
+import '../../e2ee/e2ee_affichage.dart';
 import '../../../talky_models.dart';
 import '../../utils/audio_message_kind.dart';
 import '../../utils/contact_payload.dart';
@@ -81,6 +82,20 @@ class ConversationMerge {
       if (merged != serverStatus) {
         companion = companion.copyWith(lastMessageStatus: Value(merged));
       }
+    }
+
+    // Message chiffré : le serveur n'en connaît que « 🔒 Message chiffré »,
+    // daté de son horloge un instant après le message. Le vrai aperçu est
+    // celui calculé ici depuis le texte déchiffré : on le garde.
+    if (local.lastMessage != null &&
+        local.lastMessage!.isNotEmpty &&
+        local.lastMessage != kE2eeApercuServeur &&
+        e2eeApercuGeneriqueDuMeme(server.lastMessage, serverAt, localAt)) {
+      companion = companion.copyWith(
+        lastMessage: Value(local.lastMessage),
+        lastMessageAt: Value(local.lastMessageAt),
+        lastMessageType: Value(local.lastMessageType),
+      );
     }
 
     final localLast = local.lastMessage;

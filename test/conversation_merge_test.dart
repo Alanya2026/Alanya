@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talky_flutter/core/db/app_database.dart';
+import 'package:talky_flutter/core/e2ee/e2ee_affichage.dart';
 import 'package:talky_flutter/core/services/chat/conversation_merge.dart';
 import 'package:talky_flutter/core/utils/system_event_payload.dart';
 import 'package:talky_flutter/talky_models.dart';
@@ -78,6 +79,34 @@ void main() {
         participantsJson: const Value('[]'),
       );
     }
+
+    test('fil chiffré : l\'aperçu déchiffré ici survit à l\'aperçu générique du serveur', () {
+      final local = localConv(unread: 0, senderId: 9, preview: 'Bien recu le vocal', at: DateTime.utc(2026, 12, 5, 22, 9, 12, 345));
+      // Le serveur date l'aperçu de son horloge, un instant après le message.
+      final server = serverConv(unread: 0, senderId: 9, preview: kE2eeApercuServeur, at: '2026-12-05T22:09:13.000Z');
+      final merged = ConversationMerge.mergeConversation(
+        server: server,
+        fromServer: fromServer(server),
+        local: local,
+        myId: 7,
+        hasLocalPendingNewer: false,
+      );
+      expect(merged.lastMessage.value, 'Bien recu le vocal');
+      expect(merged.lastMessageAt.value, DateTime.utc(2026, 12, 5, 22, 9, 12, 345));
+    });
+
+    test('fil chiffré : un message plus récent, pas encore ici, garde l\'aperçu générique', () {
+      final local = localConv(unread: 0, senderId: 9, preview: 'Bien recu le vocal', at: DateTime.utc(2026, 12, 5, 22, 9, 12));
+      final server = serverConv(unread: 1, senderId: 9, preview: kE2eeApercuServeur, at: '2026-12-05T22:15:00.000Z');
+      final merged = ConversationMerge.mergeConversation(
+        server: server,
+        fromServer: fromServer(server),
+        local: local,
+        myId: 7,
+        hasLocalPendingNewer: false,
+      );
+      expect(merged.lastMessage.value, kE2eeApercuServeur);
+    });
 
     test('preserves local unread when local already has preview (no flash)', () {
       const myId = 7;

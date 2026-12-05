@@ -38,6 +38,17 @@ bool e2eeEstChiffre(Map<String, dynamic> json) {
 /// remplace par le libellé localisé.
 const String kE2eeApercuServeur = '🔒 Message chiffré';
 
+/// L'aperçu générique du serveur ([kE2eeApercuServeur]) décrit-il le message
+/// daté [messageAt] ? Le serveur date l'aperçu de sa propre horloge (`NOW()`),
+/// un instant après le message : sans cette tolérance, l'aperçu paraissait
+/// « plus récent » que le dernier message local, et le vrai aperçu, calculé
+/// ici depuis le texte déchiffré, n'était jamais rétabli.
+bool e2eeApercuGeneriqueDuMeme(String? apercu, DateTime? apercuAt, DateTime? messageAt) =>
+    apercu == kE2eeApercuServeur &&
+    apercuAt != null &&
+    messageAt != null &&
+    apercuAt.difference(messageAt).abs() <= const Duration(seconds: 3);
+
 /// Préfixe d'une réaction chiffrée telle que le serveur la stocke et la
 /// diffuse : `e2r1:` + base64(nonce ‖ chiffré ‖ étiquette).
 const String kE2eePrefixeReaction = 'e2r1:';

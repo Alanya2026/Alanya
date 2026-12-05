@@ -319,6 +319,35 @@ void main() {
       expect(ligne.isEdited, isTrue);
     });
 
+    test('réponse restée « en attente » puis renvoyée : sa citation apparaît', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await ranger(711, 'b711', 'on se voit demain ?');
+      h.api.emit('message:received', {
+        'msgID': 712, 'clientId': 'b712', 'conversationID': conv,
+        'senderID': ChatTestHarness.otherId, 'enc_version': 1, 'content': null,
+        'type': 0, 'status': 1, 'replyToID': 711,
+        'sendAt': DateTime.now().toUtc().toIso8601String(),
+      });
+      await attendre(() => serveur.renvois.isNotEmpty, raison: 'demande de renvoi');
+      final r = await bob.service.resceller(
+        conversationID: conv, msgID: 712, moi: ChatTestHarness.otherId,
+        texte: 'oui, à 10 h', reponseA: '711', edition: false,
+      );
+      expect(r.ok, isTrue);
+      final p = serveur.rescellements.last;
+      final envoi = EnvoiChiffre(
+        body: Map<String, String>.from(p['body'] as Map),
+        envelopes: [for (final e in p['envelopes'] as List) Map<String, Object>.from(e as Map)],
+      );
+      h.api.emit('e2ee:rescelle', {...recuDeBob(envoi, msgID: 712, clientId: 'b712'), 'replyToID': 711, 'edition': false});
+      for (var i = 0; i < 100 && await contenuDe(712) != 'oui, à 10 h'; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      final ligne = (await h.messages()).firstWhere((m) => m.msgID == 712);
+      expect(ligne.content, 'oui, à 10 h');
+      expect(ligne.replyToContent, 'on se voit demain ?');
+    });
+
     test('message sans enveloppe pour cet appareil : renvoi demandé', () async {
       serveur.e2eeSince = DateTime(2026, 10, 18);
       h.api.emit('message:received', {
@@ -335,6 +364,23 @@ void main() {
       await attendre(() => serveur.renvois.isNotEmpty, raison: 'demande de renvoi');
       expect(serveur.renvois.single, [702]);
       expect(estEnAttenteE2ee(await contenuDe(702)), isTrue);
+    });
+
+    test('demande perdue (auteur absent) : redemandée quand l\'auteur écrit de nouveau', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      h.api.emit('message:received', {
+        'msgID': 751, 'clientId': 'b751', 'conversationID': conv,
+        'senderID': ChatTestHarness.otherId, 'enc_version': 1, 'content': null,
+        'type': 0, 'status': 1, 'sendAt': DateTime.now().toUtc().toIso8601String(),
+      });
+      await attendre(() => serveur.renvois.isNotEmpty, raison: 'première demande');
+      expect(serveur.renvois.single, [751]);
+      // L'auteur était hors ligne : la demande n'est arrivée nulle part. Il
+      // revient et écrit ; le délai entre deux demandes est écoulé.
+      h.repo.oublierDelaisRenvoiPourTest();
+      await ranger(752, 'b752', 'me revoilà');
+      await attendre(() => serveur.renvois.length >= 2, raison: 'deuxième demande');
+      expect(serveur.renvois.last, [751]);
     });
 
     test('demande de renvoi pour MON message : rescellé pour l\'appareil demandeur', () async {
@@ -641,6 +687,96 @@ void main() {
       ligne = (await h.messages()).firstWhere((m) => m.msgID == 901);
       expect(ligne.content, isNull, reason: 'pas de « en attente » en légende d\'une photo lue');
       expect(ligne.mediaName, 'vacances.jpg');
+    });
+
+    Future<void> recevoirDeBob(ChargeE2ee charge, int msgID, {int type = 0, String? mediaUrl, int? replyToID}) async {
+      final envoi = (await bob.service.chiffrer(conversationID: conv, moi: ChatTestHarness.otherId, charge: charge))!;
+      h.api.emit('message:received', {
+        ...recuDeBob(envoi, msgID: msgID, clientId: charge.id),
+        'type': type,
+        if (mediaUrl != null) 'mediaUrl': mediaUrl,
+        if (replyToID != null) 'replyToID': replyToID,
+      });
+    }
+
+    Future<LocalMessage?> ligneDe(int msgID, bool Function(LocalMessage) prete) async {
+      LocalMessage? ligne;
+      for (var i = 0; i < 100; i++) {
+        ligne = (await h.messages()).where((m) => m.msgID == msgID).firstOrNull;
+        if (ligne != null && prete(ligne)) return ligne;
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      return ligne;
+    }
+
+    test('réponse reçue à un vocal sans légende : la citation dit « Audio », pas rien', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await recevoirDeBob(
+        // Un vocal n'a pas de nom : un nom en « .m4a » serait une musique.
+        ChargeE2ee(id: 'b911', conv: conv, media: MediaE2ee(cle: base64Encode(nouvelleCleFichier()))),
+        911,
+        type: 3,
+        mediaUrl: 'https://cdn.test/voice_911.m4a',
+      );
+      await ligneDe(911, (m) => m.mediaUrl != null);
+      await recevoirDeBob(const ChargeE2ee(id: 'b912', conv: conv, texte: 'tu as entendu ?', reponseA: '911'), 912, replyToID: 911);
+      final reponse = await ligneDe(912, (m) => m.content == 'tu as entendu ?');
+      expect(reponse?.replyToID, 911);
+      expect(reponse?.replyToContent, LocaleController.instance.l10n.audio);
+    });
+
+    test('réponse reçue à une position : la citation est le libellé, jamais le JSON', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await recevoirDeBob(
+        const ChargeE2ee(id: 'b921', conv: conv, texte: '{"lat":3.87,"lng":11.52,"name":"Poste centrale"}', genre: 5),
+        921,
+        type: 5,
+      );
+      await ligneDe(921, (m) => m.content?.startsWith('{') ?? false);
+      await recevoirDeBob(const ChargeE2ee(id: 'b922', conv: conv, texte: 'j\'arrive', reponseA: '921'), 922, replyToID: 921);
+      final reponse = await ligneDe(922, (m) => m.content == 'j\'arrive');
+      expect(reponse?.replyToContent, '📍 Poste centrale');
+    });
+
+    test('réponse à un statut reçue : la citation voyage dans la charge', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      const statut = '{"statusId":77,"type":"text","text":"Bonne fête"}';
+      await recevoirDeBob(const ChargeE2ee(id: 'b941', conv: conv, texte: 'merci !', citation: statut), 941);
+      final reponse = await ligneDe(941, (m) => m.content == 'merci !');
+      expect(reponse?.replyToContent, statut);
+    });
+
+    test('réponse à un statut envoyée : la citation part chiffrée, jamais en clair', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      await h.repo.sendText(conversationID: conv, content: 'joli', replyToContent: '{"statusId":78,"type":"text"}');
+      await attendre(() => h.api.eventsNamed('message:send').isNotEmpty, raison: 'émission');
+      final payload = Map<String, dynamic>.from(h.api.eventsNamed('message:send').last.data as Map);
+      expect(payload.containsKey('replyToContent'), isFalse);
+      final charge = await bob.service.dechiffrer({
+        ...serveur.livrer(
+          envoi: EnvoiChiffre(
+            body: Map<String, String>.from(payload['body'] as Map),
+            envelopes: [for (final e in payload['envelopes'] as List) Map<String, Object>.from(e as Map)],
+          ),
+          emetteur: ChatTestHarness.myId, appareilEmetteur: 11, appareil: 21,
+          clientId: payload['clientId'] as String, conv: conv,
+        )!,
+      });
+      expect(charge.texte, 'joli');
+      expect(charge.citation, '{"statusId":78,"type":"text"}');
+    });
+
+    test('réponse reçue à un message cité encore illisible ici : pas de citation « en attente »', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      h.api.emit('message:received', {
+        'msgID': 931, 'conversationID': conv, 'senderID': ChatTestHarness.otherId,
+        'clientId': 'b931', 'enc_version': 1, 'content': null, 'type': 0,
+        'status': 1, 'sendAt': DateTime.now().toUtc().toIso8601String(),
+      });
+      await ligneDe(931, (m) => estEnAttenteE2ee(m.content));
+      await recevoirDeBob(const ChargeE2ee(id: 'b932', conv: conv, texte: 'et ça ?', reponseA: '931'), 932, replyToID: 931);
+      final reponse = await ligneDe(932, (m) => m.content == 'et ça ?');
+      expect(reponse?.replyToContent, isNull);
     });
   });
 }

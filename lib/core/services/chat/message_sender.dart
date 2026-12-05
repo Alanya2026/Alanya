@@ -1281,6 +1281,7 @@ class MessageSender {
       if (conv == null || conv.isGroup) return null;
     }
     final replyToID = payload['replyToID'];
+    final replyToContent = payload['replyToContent'] as String?;
     try {
       final media = await e2ee.mediaPourCharge(
         payload['mediaUrl'] as String?,
@@ -1296,6 +1297,9 @@ class MessageSender {
               conv: conversationID,
               texte: payload['content'] as String?,
               reponseA: replyToID?.toString(),
+              // Sans message cité (réponse à un statut, cité encore sans
+              // numéro), le destinataire ne retrouverait pas la citation.
+              citation: replyToID == null && (replyToContent?.isNotEmpty ?? false) ? replyToContent : null,
               media: media,
             ),
           )

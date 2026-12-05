@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 
 import '../../db/app_database.dart';
 import '../../db/chat_dao.dart';
+import '../../e2ee/e2ee_affichage.dart';
 import '../../utils/call_log_preview.dart';
 import '../../utils/media_album.dart';
 import 'conversation_merge.dart';
@@ -108,7 +109,8 @@ class ConversationSummaryReducer {
       // d'historique : on laisse l'aperçu tranquille et on ne dérive que les
       // compteurs, eux toujours calculés sur les messages présents.
       final apercuPlusRecentQueLeLocal = conv.lastMessageAt != null &&
-          conv.lastMessageAt!.isAfter(latest.sendAt);
+          conv.lastMessageAt!.isAfter(latest.sendAt) &&
+          !e2eeApercuGeneriqueDuMeme(conv.lastMessage, conv.lastMessageAt, latest.sendAt);
       if (apercuPlusRecentQueLeLocal &&
           !await _dao.hasMessageNewerThan(conversID, latest.sendAt)) {
         await _updateCountersOnly(conversID, myId, conv);

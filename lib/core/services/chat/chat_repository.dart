@@ -31,6 +31,7 @@ import '../../../talky_models.dart';
 import '../billing/entitlement_service.dart';
 import 'chat_api.dart';
 import 'conversation_clear_service.dart';
+import 'conversation_merge.dart';
 import 'conversation_summary_reducer.dart';
 import 'conversation_sync.dart';
 import 'debounced_recompute.dart';
@@ -45,6 +46,7 @@ import '../image_upload_compressor.dart';
 import '../video_codec_policy.dart';
 import '../video_upload_compressor.dart';
 import '../../e2ee/e2ee_affichage.dart';
+import '../../e2ee/e2ee_charge.dart';
 import '../../e2ee/e2ee_service.dart';
 
 /// Facade messaging : sync, envoi, outbox, accusés, handlers socket.
@@ -321,8 +323,31 @@ class ChatRepository {
       await flushReceiptsCatchUp();
       await resyncActiveConversation();
       await _receipts.flushPendingReads();
+      unawaited(_redemanderRenvoisPartout());
     } catch (e) {
       debugPrint('[ChatRepo] authVerified handler failed: $e');
+    }
+  }
+
+  /// Reconnexion : les demandes de renvoi faites hors ligne, ou pendant
+  /// l'absence d'un auteur, repartent pour toutes les discussions concernées.
+  Future<void> _redemanderRenvoisPartout() async {
+    if (E2eeService.maybeInstance == null) return;
+    try {
+      final depuis = DateTime.now().subtract(const Duration(days: 30));
+      final convs = await (_db.selectOnly(_db.localMessages, distinct: true)
+            ..addColumns([_db.localMessages.conversationID])
+            ..where(_db.localMessages.msgID.isBiggerThanValue(0) &
+                _db.localMessages.content.like('$kE2eePrefixeAttente%') &
+                _db.localMessages.sendAt.isBiggerOrEqualValue(depuis))
+            ..limit(50))
+          .map((r) => r.read(_db.localMessages.conversationID))
+          .get();
+      for (final c in convs) {
+        if (c != null) await demanderRenvoisEnAttente(c);
+      }
+    } catch (e) {
+      debugPrint('[ChatRepo] renvois à la reconnexion : $e');
     }
   }
 
@@ -1406,6 +1431,7 @@ class ChatRepository {
         moi: _myId,
         texte: content,
         reponseA: ligne.replyToID?.toString(),
+        citation: ligne.replyToID == null ? ligne.replyToContent : null,
         edition: true,
         media: await e2ee.mediaPourCharge(ligne.mediaUrl, nom: ligne.mediaName, vignette: ligne.mediaThumb),
       );
@@ -2001,9 +2027,14 @@ class ChatRepository {
 
     try {
       final charge = await e2ee.dechiffrer(json).timeout(const Duration(seconds: 15));
-      final citation = charge.reponseA == null
-          ? null
-          : await _texteLocalConnu(int.tryParse(charge.reponseA!) ?? 0, null);
+      // L'auteur vient d'écrire : il est en ligne, c'est le moment de lui
+      // redemander ce qui est resté « en attente » ici.
+      final convDuMessage = int.tryParse('${json['conversationID'] ?? ''}') ?? 0;
+      final auteur = int.tryParse('${json['senderID'] ?? ''}') ?? 0;
+      if (convDuMessage > 0 && auteur != 0 && auteur != _myId) {
+        unawaited(demanderRenvoisEnAttente(convDuMessage));
+      }
+      final citation = await _citationDe(charge);
       final media = charge.media;
       return (
         json: {
@@ -2061,6 +2092,40 @@ class ChatRepository {
     return null;
   }
 
+  /// La citation d'une réponse chiffrée : portée par la charge quand le
+  /// destinataire ne peut pas la retrouver (réponse à un statut), recalculée
+  /// ici sinon.
+  Future<String?> _citationDe(ChargeE2ee charge) async =>
+      charge.citation ??
+      (charge.reponseA == null ? null : await _citationLocale(int.tryParse(charge.reponseA!) ?? 0));
+
+  /// Ce que cite une réponse chiffrée, recalculé ici depuis le message cité :
+  /// le texte cité ne voyage pas dans la charge (chapitre 28). Même règle que
+  /// l'aperçu d'une conversation : le libellé d'un média sans légende
+  /// (« Audio », « Photo »…), jamais le JSON d'une position, d'un contact ou
+  /// d'un sticker, ni la légende d'une vue unique. `null` si le message cité
+  /// n'est pas ici, ou pas encore lisible.
+  Future<String?> _citationLocale(int msgID) async {
+    if (msgID == 0) return null;
+    final cite = await (_db.select(_db.localMessages)
+          ..where((m) => m.msgID.equals(msgID))
+          ..limit(1))
+        .getSingleOrNull();
+    if (cite == null) return null;
+    final contenu = cite.content;
+    final vide = contenu == null || contenu.trim().isEmpty;
+    if (vide ? cite.type == 0 : !e2eeEstTexteReel(contenu)) return null;
+    final apercu = (cite.type == 4 && vide && (cite.mediaName?.trim().isNotEmpty ?? false))
+        ? cite.mediaName!.trim()
+        : ConversationMerge.previewForMedia(
+            cite.type,
+            vide ? null : contenu,
+            cite.mediaName,
+            isViewOnce: cite.isViewOnce,
+          );
+    return apercu.trim().isEmpty ? null : apercu;
+  }
+
   /// Le vrai texte de ce message s'il est déjà rangé ici, ou `null`.
   Future<String?> _texteLocalConnu(int msgID, String? clientId) async {
     if (msgID == 0 && (clientId == null || clientId.isEmpty)) return null;
@@ -2096,15 +2161,33 @@ class ChatRepository {
 
   // ── Renvoi des messages illisibles ──────────────────────────────────────
 
-  /// Déjà demandés pendant cette session : on ne redemande pas en boucle.
-  final Set<int> _renvoisDemandes = {};
+  /// Dernière demande de chaque message. Le serveur ne transmet une demande
+  /// qu'aux appareils de l'auteur EN LIGNE à cet instant : une demande faite
+  /// pendant son absence est perdue. On redemande donc, mais pas plus d'une
+  /// fois par [_delaiRedemande].
+  final Map<int, DateTime> _renvoisDemandes = {};
+  static const Duration _delaiRedemande = Duration(minutes: 2);
+
+  /// Dernier balayage des messages « en attente », par conversation.
+  final Map<int, DateTime> _balayagesRenvoi = {};
+
+  /// Tests : comme si le délai entre deux demandes était écoulé.
+  @visibleForTesting
+  void oublierDelaisRenvoiPourTest() {
+    _renvoisDemandes.clear();
+    _balayagesRenvoi.clear();
+  }
   final Set<int> _renvoisAEnvoyer = {};
   Timer? _minuterieRenvoi;
 
   /// Ce message chiffré ne s'ouvre pas ici : sa demande de renvoi part avec
   /// les autres, groupées (une page d'historique illisible = une demande).
   void _noterIllisible(int msgID) {
-    if (msgID <= 0 || !_renvoisDemandes.add(msgID)) return;
+    if (msgID <= 0) return;
+    final maintenant = DateTime.now();
+    final derniere = _renvoisDemandes[msgID];
+    if (derniere != null && maintenant.difference(derniere) < _delaiRedemande) return;
+    _renvoisDemandes[msgID] = maintenant;
     _renvoisAEnvoyer.add(msgID);
     _minuterieRenvoi ??= Timer(const Duration(milliseconds: 500), () {
       _minuterieRenvoi = null;
@@ -2120,10 +2203,16 @@ class ChatRepository {
     });
   }
 
-  /// À l'ouverture d'une discussion chiffrée : redemande les messages encore
-  /// « en attente » des trente derniers jours (demandes perdues, auteur hors
-  /// ligne à la première demande).
+  /// Redemande les messages encore « en attente » des trente derniers jours
+  /// (demandes perdues, auteur hors ligne à la première demande). Appelé à
+  /// l'ouverture d'une discussion chiffrée, à chaque reconnexion, et quand un
+  /// message de l'auteur arrive — preuve qu'il est en ligne. Un balayage par
+  /// conversation toutes les 30 s au plus.
   Future<void> demanderRenvoisEnAttente(int conversationID) async {
+    final maintenant = DateTime.now();
+    final dernier = _balayagesRenvoi[conversationID];
+    if (dernier != null && maintenant.difference(dernier) < const Duration(seconds: 30)) return;
+    _balayagesRenvoi[conversationID] = maintenant;
     try {
       final depuis = DateTime.now().subtract(const Duration(days: 30));
       final lignes = await (_db.select(_db.localMessages)
@@ -2172,6 +2261,7 @@ class ChatRepository {
           moi: _myId,
           texte: lu.texte,
           reponseA: ligne.replyToID?.toString(),
+          citation: ligne.replyToID == null ? ligne.replyToContent : null,
           edition: false,
           pourAppareil: sessionRenouvelee ? null : appareilId,
           media: await e2ee.mediaPourCharge(ligne.mediaUrl, nom: ligne.mediaName, vignette: ligne.mediaThumb),
@@ -2212,9 +2302,12 @@ class ChatRepository {
           .dechiffrer({...json, if (ligne.mediaUrl != null) 'mediaUrl': ligne.mediaUrl})
           .timeout(const Duration(seconds: 15));
       final media = charge.media;
+      // Une réponse restée « en attente » n'avait pas pu calculer sa citation.
+      final citation = (ligne.replyToContent?.trim().isNotEmpty ?? false) ? null : await _citationDe(charge);
       await (_db.update(_db.localMessages)..where((m) => m.msgID.equals(msgID))).write(
         LocalMessagesCompanion(
           content: Value(charge.texte),
+          replyToContent: citation != null ? Value(sanitizeQuotedContent(citation)) : const Value.absent(),
           isEdited: edition ? const Value(true) : const Value.absent(),
           editedAt: edition ? Value(_parseDate(json['editedAt']) ?? DateTime.now()) : const Value.absent(),
           mediaName: media?.nom != null ? Value(media!.nom) : const Value.absent(),

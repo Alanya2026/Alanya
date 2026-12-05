@@ -728,6 +728,7 @@ class E2eeService {
     required int moi,
     required String? texte,
     String? reponseA,
+    String? citation,
     required bool edition,
     int? pourAppareil,
     MediaE2ee? media,
@@ -742,6 +743,7 @@ class E2eeService {
           conv: conversationID,
           texte: texte,
           reponseA: reponseA,
+          citation: citation,
           media: media,
         ),
       );
