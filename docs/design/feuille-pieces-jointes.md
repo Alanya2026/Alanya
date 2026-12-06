@@ -45,6 +45,12 @@ Deux étages.
    - *Document sensible* : lecture seule, sans transfert ;
    - *Coffre-fort* : gros fichiers, jusqu'à 1 Go.
 
+Retouche après l'essai sur téléphone (06/12) : dans les cartes, l'icône
+passe au-dessus du titre. À côté de l'icône, « Document sensible » était
+tronqué en « Document sen… » sur un écran de 360 dp. Les deux cartes
+gardent la même hauteur, et le menu défile si l'écran est trop bas
+(téléphone couché).
+
 Pourquoi A : c'est la seule proposition qui règle les quatre défauts sans
 toucher au parcours d'envoi. Le sélecteur, l'écran d'envoi, la compression et
 le chiffrement restent les mêmes. Le menu est à peine plus haut qu'avant :
