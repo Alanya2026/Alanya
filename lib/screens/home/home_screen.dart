@@ -252,7 +252,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _syncPushDeviceState({required bool foreground}) {
     final repo = Provider.of<ChatProvider>(context, listen: false).repository;
-    PushService.instance.syncDeviceLifecycle(
+    // Absente seulement si Firebase n'a pas démarré : une exception ici
+    // ferait sauter la fin du rappel de montage (voir `PushService.prepare`).
+    PushService.maybeInstance?.syncDeviceLifecycle(
       appInForeground: foreground,
       activeConversationId: repo.activeConversationId,
     );
