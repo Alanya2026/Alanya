@@ -6598,6 +6598,18 @@ abstract class AppLocalizations {
   /// **'Uniquement pour récupérer votre mot de passe'**
   String get signupEmailOptionalSubtitle;
 
+  /// No description provided for @signupEmailRequiredHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse e-mail'**
+  String get signupEmailRequiredHint;
+
+  /// No description provided for @signupEmailRequiredSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Obligatoire : elle sert à récupérer votre mot de passe'**
+  String get signupEmailRequiredSubtitle;
+
   /// No description provided for @signupNoEmailWarningTitle.
   ///
   /// In fr, this message translates to:
@@ -11625,6 +11637,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Trop de créations de compte. Réessayez plus tard.'**
   String get errCodeRegisterRateLimited;
+
+  /// No description provided for @errCodeEmailRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une adresse e-mail est obligatoire pour créer un compte.'**
+  String get errCodeEmailRequired;
 
   /// No description provided for @errCodeInvalidCredentials.
   ///

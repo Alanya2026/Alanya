@@ -3721,6 +3721,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only used to recover your password';
 
   @override
+  String get signupEmailRequiredHint => 'Email address';
+
+  @override
+  String get signupEmailRequiredSubtitle =>
+      'Required: used to recover your password';
+
+  @override
   String get signupNoEmailWarningTitle => 'No email address';
 
   @override
@@ -6643,6 +6650,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errCodeRegisterRateLimited =>
       'Too many sign-up attempts. Try again later.';
+
+  @override
+  String get errCodeEmailRequired =>
+      'An email address is required to create an account.';
 
   @override
   String get errCodeInvalidCredentials => 'Incorrect sign-in details.';

@@ -2,6 +2,29 @@
 part of '../talky_api_client.dart';
 
 extension AuthApi on TalkyApiClient {
+  /// L'inscription exige-t-elle une adresse e-mail ? Endpoint public, réglé
+  /// depuis le back-office.
+  ///
+  /// `null` quand le serveur ne répond pas ou ne connaît pas encore la route :
+  /// l'écran garde alors l'e-mail facultatif, et la garde de `register` tranche
+  /// à l'envoi (`EMAIL_REQUIRED`).
+  Future<bool?> fetchRegisterEmailRequired() async {
+    try {
+      final response = await _client
+          .get(
+            Uri.parse('${TalkyApiClient.baseUrl}/auth/register-config'),
+            headers: const {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return null;
+      final data = jsonDecode(response.body);
+      final exige = data is Map ? data['emailRequired'] : null;
+      return exige is bool ? exige : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<Map<String, dynamic>> register({
     String? email,
     required String password,

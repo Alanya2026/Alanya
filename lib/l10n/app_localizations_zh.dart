@@ -3613,6 +3613,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signupEmailOptionalSubtitle => '仅用于找回密码';
 
   @override
+  String get signupEmailRequiredHint => '电子邮箱';
+
+  @override
+  String get signupEmailRequiredSubtitle => '必填：用于找回密码';
+
+  @override
   String get signupNoEmailWarningTitle => '未填写邮箱';
 
   @override
@@ -6389,6 +6395,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errCodeRegisterRateLimited => '注册尝试次数过多。请稍后再试。';
+
+  @override
+  String get errCodeEmailRequired => '创建账号必须填写电子邮箱。';
 
   @override
   String get errCodeInvalidCredentials => '账号或密码不正确。';
