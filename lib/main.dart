@@ -982,6 +982,13 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
   Future<void> _bootstrap() async {
     final apiClient = Provider.of<TalkyApiClient>(context, listen: false);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    // Avant toute attente : l'accueil se monte dès la session locale restaurée
+    // et écrit aussitôt dans le service de notifications.
+    try {
+      PushService.prepare(apiClient, navKey: navigatorKey);
+    } catch (e) {
+      debugPrint('[AuthWrapper] PushService.prepare failed: $e');
+    }
     try {
       try {
         await authProvider.init();
