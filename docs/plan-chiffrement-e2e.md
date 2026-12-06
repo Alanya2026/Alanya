@@ -412,6 +412,49 @@ recalibrer après la phase 0.
 
 ---
 
+## 9. État au 6 décembre 2026 : discussions à deux
+
+Branche `feat/chiffrement-e2e`. La bibliothèque retenue est finalement
+libsignal (`libsignal_protocol_dart`), pas vodozemac. Essayé sur deux
+téléphones (Redmi 14C, TECNO Spark 20), dans les deux sens.
+
+**Chiffré de bout en bout**
+
+- Texte, légendes, fiches de contact et de position.
+- Réponses et citations, y compris la réponse à un statut et la réponse à
+  un message pas encore numéroté (champ `cit` de la charge).
+- Modifications, même destinataire hors ligne (`GET /e2ee/en-attente`).
+- Réactions (`e2r1:`).
+- Fichiers : photos, vidéos, albums mixtes, vocaux, messages du répondeur,
+  documents, documents sensibles. Format AEM1, chiffré en natif sur
+  Android (quelques ms). Nom et vignette voyagent dans la charge.
+- Renvoi automatique d'un message illisible, redemandé à la reconnexion.
+- Code de sécurité par discussion, alerte de clé changée et de nouvel
+  appareil.
+- Suppression pour tous : le texte déchiffré quitte aussi le téléphone.
+
+**En clair, par conception**
+
+- Autocollants (type 10) et partages du coffre-fort (type 11) : le serveur
+  réécrit leur contenu depuis sa propre base.
+- Trajets (type 9) et messages système : composés par le serveur.
+- Notifications : « 🔒 Message chiffré », sans texte (pas de fuite, mais
+  pas d'aperçu).
+
+**Compatibilité.** Chaque appareil annonce sa capacité (1 = texte,
+2 = fichiers). Si un appareil destinataire n'a que 1, le fichier part comme
+avant et le message reste chiffré. Tous les appareils doivent avoir une
+version de capacité 2 avant un déploiement large.
+
+**Reste à faire**
+
+- Texte dans les notifications (déchiffrement dans le gestionnaire
+  d'arrière-plan, sans double déchiffrement entre isolats).
+- Liste d'appareils signée (changement serveur).
+- Sauvegardes : décision de produit (§4.4).
+- *Message franking* pour les signalements (§4.5).
+- Groupes (phase 3), mise à jour forcée avant déploiement (§5.6).
+
 ## Sources
 
 - libsignal en Dart : [djx-y-z/libsignal_dart](https://github.com/djx-y-z/libsignal_dart) (AGPL-3.0) ·
