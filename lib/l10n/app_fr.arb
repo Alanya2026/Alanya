@@ -5309,6 +5309,6 @@
   "@attachSensitiveTitle": {"description": "Menu des pièces jointes : carte « document sensible »."},
   "attachSensitiveDetail": "Lecture seule, sans transfert",
   "@attachSensitiveDetail": {"description": "Menu des pièces jointes : ce que garantit un document sensible (une ligne courte)."},
-  "attachSafeboxDetail": "Gros fichiers, jusqu'à 1 Go",
+  "attachSafeboxDetail": "Gros fichiers, jusqu'à 1 Go",
   "@attachSafeboxDetail": {"description": "Menu des pièces jointes : à quoi sert le coffre-fort (une ligne courte)."}
 }

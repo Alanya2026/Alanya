@@ -10759,5 +10759,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get attachSensitiveDetail => 'View only, no forwarding';
 
   @override
-  String get attachSafeboxDetail => 'Large files, up to 1 GB';
+  String get attachSafeboxDetail => 'Large files, up to 1 GB';
 }

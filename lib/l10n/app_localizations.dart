@@ -17989,7 +17989,7 @@ abstract class AppLocalizations {
   /// Menu des pièces jointes : à quoi sert le coffre-fort (une ligne courte).
   ///
   /// In fr, this message translates to:
-  /// **'Gros fichiers, jusqu\'à 1 Go'**
+  /// **'Gros fichiers, jusqu\'à 1 Go'**
   String get attachSafeboxDetail;
 }
 

@@ -10131,5 +10131,5 @@ class AppLocalizationsZh extends AppLocalizations {
   String get attachSensitiveDetail => '仅可查看，不可转发';
 
   @override
-  String get attachSafeboxDetail => '大文件，最大 1 GB';
+  String get attachSafeboxDetail => '大文件，最大 1 GB';
 }

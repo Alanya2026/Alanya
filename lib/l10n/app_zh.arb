@@ -3160,5 +3160,5 @@
   "attachProtectedSection": "受保护的发送",
   "attachSensitiveTitle": "敏感文件",
   "attachSensitiveDetail": "仅可查看，不可转发",
-  "attachSafeboxDetail": "大文件，最大 1 GB"
+  "attachSafeboxDetail": "大文件，最大 1 GB"
 }

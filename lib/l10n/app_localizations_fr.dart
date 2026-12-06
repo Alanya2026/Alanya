@@ -10881,5 +10881,5 @@ class AppLocalizationsFr extends AppLocalizations {
   String get attachSensitiveDetail => 'Lecture seule, sans transfert';
 
   @override
-  String get attachSafeboxDetail => 'Gros fichiers, jusqu\'à 1 Go';
+  String get attachSafeboxDetail => 'Gros fichiers, jusqu\'à 1 Go';
 }
