@@ -1287,61 +1287,68 @@ extension _ChatActions on _ChatDetailScreenState {
     showAppBottomSheet(
       context: context,
       builder: (_) => AppBottomSheet(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            _attachGrid([
-              _attachTile(Icons.photo_library_outlined, l10n.gallery, sem.info, _pickFromGallery),
-              _attachTile(Icons.photo_camera_outlined, l10n.camera, context.colors.primary, _pickImageFromCamera),
-              _attachTile(Icons.description_outlined, l10n.attachDocument, sem.warning, _pickFile),
-              _attachTile(Icons.music_note_outlined, l10n.music, context.colors.tertiary, _pickMusic),
-              _attachTile(Icons.location_on_outlined, l10n.location2, sem.success, _pickLocation),
-              _attachTile(Icons.person_outline, l10n.contact2, sem.info, _pickContact),
-              // Voisin de « position » : c'est là que vit le réflexe « je
-              // partage où je suis ». Une position est un instantané, un
-              // trajet un engagement à confirmer son arrivée.
-              _attachTile(Icons.route_outlined, l10n.attachTrip, context.colors.primary, _startTrip),
-            ]),
-            AppSpacing.vGapMd,
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-              child: Text(
-                l10n.attachProtectedSection,
-                style: context.text.labelMedium?.copyWith(color: context.colors.onSurfaceVariant),
+        // Défile si l'écran est trop bas (téléphone couché).
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _attachGrid([
+                _attachTile(Icons.photo_library_outlined, l10n.gallery, sem.info, _pickFromGallery),
+                _attachTile(Icons.photo_camera_outlined, l10n.camera, context.colors.primary, _pickImageFromCamera),
+                _attachTile(Icons.description_outlined, l10n.attachDocument, sem.warning, _pickFile),
+                _attachTile(Icons.music_note_outlined, l10n.music, context.colors.tertiary, _pickMusic),
+                _attachTile(Icons.location_on_outlined, l10n.location2, sem.success, _pickLocation),
+                _attachTile(Icons.person_outline, l10n.contact2, sem.info, _pickContact),
+                // Voisin de « position » : c'est là que vit le réflexe « je
+                // partage où je suis ». Une position est un instantané, un
+                // trajet un engagement à confirmer son arrivée.
+                _attachTile(Icons.route_outlined, l10n.attachTrip, context.colors.primary, _startTrip),
+              ]),
+              AppSpacing.vGapMd,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                child: Text(
+                  l10n.attachProtectedSection,
+                  style: context.text.labelMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                ),
               ),
-            ),
-            AppSpacing.vGapSm,
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Document sensible : visionneuse protégée seulement, ni
-                // transfert ni partage, copie signée à l'enregistrement.
-                Expanded(
-                  child: _attachProtected(
-                    Icons.verified_user_outlined,
-                    l10n.attachSensitiveTitle,
-                    l10n.attachSensitiveDetail,
-                    context.colors.error,
-                    _pickSensitive,
-                  ),
+              AppSpacing.vGapSm,
+              // Hauteur commune : les deux cartes s'alignent même quand un
+              // titre passe sur deux lignes.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Document sensible : visionneuse protégée seulement, ni
+                    // transfert ni partage, copie signée à l'enregistrement.
+                    Expanded(
+                      child: _attachProtected(
+                        Icons.verified_user_outlined,
+                        l10n.attachSensitiveTitle,
+                        l10n.attachSensitiveDetail,
+                        context.colors.error,
+                        _pickSensitive,
+                      ),
+                    ),
+                    AppSpacing.hGapSm,
+                    // Coffre-fort : les fichiers trop gros pour une discussion,
+                    // qui passent par le coffre et non par les médias.
+                    Expanded(
+                      child: _attachProtected(
+                        Icons.lock_outline,
+                        l10n.safeboxShareAttach,
+                        l10n.attachSafeboxDetail,
+                        context.colors.primary,
+                        _pickSafebox,
+                      ),
+                    ),
+                  ],
                 ),
-                AppSpacing.hGapSm,
-                // Coffre-fort : les fichiers trop gros pour une discussion,
-                // qui passent par le coffre et non par les médias.
-                Expanded(
-                  child: _attachProtected(
-                    Icons.lock_outline,
-                    l10n.safeboxShareAttach,
-                    l10n.attachSafeboxDetail,
-                    context.colors.primary,
-                    _pickSafebox,
-                  ),
-                ),
-              ],
-            ),
-            AppSpacing.vGapSm,
-          ],
+              ),
+              AppSpacing.vGapSm,
+            ],
+          ),
         ),
       ),
     );
@@ -1417,33 +1424,29 @@ extension _ChatActions on _ChatDetailScreenState {
             onTap();
           },
           borderRadius: AppRadius.brMd,
+          // Icône au-dessus : le titre a toute la largeur de la carte
+          // (« Document sensible » ne tenait pas à côté de l'icône sur un
+          // écran de 360 dp).
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
-            child: Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(icon, color: color, size: 24),
-                AppSpacing.hGapSm,
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        titre,
-                        style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        detail,
-                        style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
+                AppSpacing.vGapSm,
+                Text(
+                  titre,
+                  style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  detail,
+                  style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),

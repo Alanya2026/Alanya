@@ -396,6 +396,27 @@ class ChatRepository {
     } catch (e) {
       debugPrint('[ChatRepo] startup purges échouées: $e');
     }
+    await _reparerApercusChiffres();
+  }
+
+  /// Un aperçu générique « 🔒 Message chiffré » posé par la liste du serveur
+  /// (versions antérieures, ou message pas encore déchiffré à ce moment-là)
+  /// ne bougeait plus tant que rien ne recalculait la discussion. Au
+  /// démarrage, chaque discussion dans ce cas est recalculée depuis ses
+  /// messages locaux, qui sont, eux, déchiffrés.
+  Future<void> _reparerApercusChiffres() async {
+    try {
+      final ids = await (_db.selectOnly(_db.localConversations)
+            ..addColumns([_db.localConversations.conversID])
+            ..where(_db.localConversations.lastMessage.equals(kE2eeApercuServeur)))
+          .map((r) => r.read(_db.localConversations.conversID))
+          .get();
+      for (final id in ids) {
+        if (id != null && _myId != 0) await _debouncedRecompute.schedule(id);
+      }
+    } catch (e) {
+      debugPrint('[ChatRepo] réparation des aperçus chiffrés : $e');
+    }
   }
 
   /// Détache les listeners socket et autorise un futur `bind` (cas logout/login
