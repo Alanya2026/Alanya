@@ -383,6 +383,40 @@ void main() {
       expect(serveur.renvois.last, [751]);
     });
 
+    test('demande faite avant que la socket soit prête : repart à la connexion', () async {
+      serveur.e2eeSince = DateTime(2026, 10, 18);
+      // Le test attend plus que les 600 ms de la synchro de liste : le faux
+      // serveur doit connaître la discussion, sinon elle serait effacée.
+      h.api.conversations = [
+        {
+          'conversID': conv,
+          'isGroup': 0,
+          'unreadCount': 0,
+          'participants': [
+            {'userID': ChatTestHarness.myId, 'username': 'me'},
+            {'userID': ChatTestHarness.otherId, 'username': 'other'},
+          ],
+        },
+      ];
+      h.api.socketReady = false;
+      h.api.emit('message:received', {
+        'msgID': 761, 'clientId': 'b761', 'conversationID': conv,
+        'senderID': ChatTestHarness.otherId, 'enc_version': 1, 'content': null,
+        'type': 0, 'status': 1, 'sendAt': DateTime.now().toUtc().toIso8601String(),
+      });
+      for (var i = 0; i < 100 && !estEnAttenteE2ee(await contenuDe(761)); i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 700));
+      expect(serveur.renvois, isEmpty, reason: 'socket non prête : rien ne part dans le vide');
+      // La socket s'authentifie : la demande repart aussitôt, sans attendre
+      // le délai de deux minutes.
+      h.api.socketReady = true;
+      h.api.emit('auth:verified', {'userID': ChatTestHarness.myId});
+      await attendre(() => serveur.renvois.isNotEmpty, raison: 'demande à la connexion');
+      expect(serveur.renvois.single, [761]);
+    });
+
     test('demande de renvoi pour MON message : rescellé pour l\'appareil demandeur', () async {
       serveur.e2eeSince = DateTime(2026, 10, 18);
       await h.repo.sendText(conversationID: conv, content: 'à renvoyer');

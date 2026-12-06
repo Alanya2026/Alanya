@@ -2215,6 +2215,17 @@ class ChatRepository {
       final ids = _renvoisAEnvoyer.toList();
       _renvoisAEnvoyer.clear();
       if (ids.isEmpty) return;
+      if (!_api.isSocketReady) {
+        // Au démarrage, les messages en attente se lisent avant que la socket
+        // soit authentifiée : la demande serait jetée. On oublie le délai de
+        // ces messages ; la reconnexion (`auth:verified`) les redemandera.
+        for (final id in ids) {
+          _renvoisDemandes.remove(id);
+        }
+        _balayagesRenvoi.clear();
+        debugPrint('[ChatRepo] renvoi de ${ids.length} message(s) reporté : socket non prête');
+        return;
+      }
       debugPrint('[ChatRepo] renvoi demandé pour ${ids.length} message(s) chiffré(s)');
       for (var i = 0; i < ids.length; i += 50) {
         E2eeService.maybeInstance?.demanderRenvoi(
@@ -2230,6 +2241,8 @@ class ChatRepository {
   /// message de l'auteur arrive — preuve qu'il est en ligne. Un balayage par
   /// conversation toutes les 30 s au plus.
   Future<void> demanderRenvoisEnAttente(int conversationID) async {
+    // Sans socket, la demande se perdrait ; `auth:verified` rebalaiera.
+    if (!_api.isSocketReady) return;
     final maintenant = DateTime.now();
     final dernier = _balayagesRenvoi[conversationID];
     if (dernier != null && maintenant.difference(dernier) < const Duration(seconds: 30)) return;

@@ -100,8 +100,16 @@ class ConversationMerge {
 
     final localLast = local.lastMessage;
     // Préserver l'aperçu « supprimé » local face à un catch-up HTTP qui
-    // renverrait encore le contenu d'avant suppression.
+    // renverrait encore le contenu d'avant suppression — pour CE message-là
+    // seulement. Un aperçu serveur nettement plus récent décrit un message
+    // arrivé depuis : le recouvrir de « supprimé » l'affichait comme effacé
+    // (et le réducteur, voyant un aperçu plus récent que ses messages, ne le
+    // corrigeait pas).
+    final serveurPlusRecent = serverAt != null &&
+        localAt != null &&
+        serverAt.difference(localAt) > const Duration(seconds: 3);
     if (isDeletedPreview(localLast) &&
+        !serveurPlusRecent &&
         companion.lastMessage.present &&
         !isDeletedPreview(companion.lastMessage.value)) {
       companion = companion.copyWith(lastMessage: const Value(deletedPreview));

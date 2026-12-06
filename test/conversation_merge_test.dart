@@ -108,6 +108,35 @@ void main() {
       expect(merged.lastMessage.value, kE2eeApercuServeur);
     });
 
+    test('aperçu « supprimé » : un message arrivé depuis prend la place', () {
+      final local = localConv(
+          unread: 0, senderId: 9, preview: ConversationMerge.deletedPreview, at: DateTime.utc(2026, 12, 6, 0, 40, 10));
+      final server = serverConv(unread: 1, senderId: 9, preview: kE2eeApercuServeur, at: '2026-12-06T00:43:30.000Z');
+      final merged = ConversationMerge.mergeConversation(
+        server: server,
+        fromServer: fromServer(server),
+        local: local,
+        myId: 7,
+        hasLocalPendingNewer: false,
+      );
+      expect(merged.lastMessage.value, kE2eeApercuServeur);
+      expect(merged.lastMessageAt.value, DateTime.utc(2026, 12, 6, 0, 43, 30));
+    });
+
+    test('aperçu « supprimé » : le serveur qui renvoie encore le texte effacé ne le ramène pas', () {
+      final local = localConv(
+          unread: 0, senderId: 9, preview: ConversationMerge.deletedPreview, at: DateTime.utc(2026, 12, 6, 0, 40, 10));
+      final server = serverConv(unread: 0, senderId: 9, preview: 'A supprimer pour tous', at: '2026-12-06T00:40:11.000Z');
+      final merged = ConversationMerge.mergeConversation(
+        server: server,
+        fromServer: fromServer(server),
+        local: local,
+        myId: 7,
+        hasLocalPendingNewer: false,
+      );
+      expect(ConversationMerge.isDeletedPreview(merged.lastMessage.value), isTrue);
+    });
+
     test('preserves local unread when local already has preview (no flash)', () {
       const myId = 7;
       final local = localConv(unread: 0, senderId: 9);
