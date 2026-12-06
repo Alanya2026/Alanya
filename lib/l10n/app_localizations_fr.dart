@@ -3756,6 +3756,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Uniquement pour récupérer votre mot de passe';
 
   @override
+  String get signupEmailRequiredHint => 'Adresse e-mail';
+
+  @override
+  String get signupEmailRequiredSubtitle =>
+      'Obligatoire : elle sert à récupérer votre mot de passe';
+
+  @override
   String get signupNoEmailWarningTitle => 'Sans adresse e-mail';
 
   @override
@@ -6715,6 +6722,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get errCodeRegisterRateLimited =>
       'Trop de créations de compte. Réessayez plus tard.';
+
+  @override
+  String get errCodeEmailRequired =>
+      'Une adresse e-mail est obligatoire pour créer un compte.';
 
   @override
   String get errCodeInvalidCredentials =>

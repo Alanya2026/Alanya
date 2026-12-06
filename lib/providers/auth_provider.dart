@@ -331,6 +331,11 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  /// L'écran d'inscription doit-il exiger l'e-mail ? `null` si inconnu (pas
+  /// de réseau, serveur ancien) : l'e-mail reste alors facultatif à l'écran.
+  Future<bool?> fetchRegisterEmailRequired() =>
+      _apiClient.fetchRegisterEmailRequired();
+
   Future<void> register({
     required String password,
     required String nom,

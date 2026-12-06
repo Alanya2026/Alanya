@@ -10,7 +10,8 @@ import '../../providers/auth_provider.dart';
 import '../../widgets/account/warning_banner.dart';
 import '../../widgets/app_logo.dart';
 
-/// Inscription : nom, pseudo, e-mail (facultatif), mot de passe.
+/// Inscription : nom, pseudo, e-mail (facultatif, ou exigé par le
+/// back-office), mot de passe.
 ///
 /// L'e-mail est ici et non plus dans l'onboarding parce qu'il conditionne ce que
 /// l'écran suivant doit afficher : sans lui, le compte reçoit un code de
@@ -21,6 +22,11 @@ import '../../widgets/app_logo.dart';
 /// aucun endpoint authentifié n'est disponible. La vérification par OTP reste
 /// offerte plus tard dans Mon compte → Sécurité, et le code de récupération
 /// couvre le risque d'une faute de frappe.
+///
+/// E-mail exigé : le back-office peut rendre l'adresse obligatoire. L'écran le
+/// demande au serveur à l'ouverture (`fetchRegisterEmailRequired`) et, sans
+/// réponse, garde l'e-mail facultatif : la garde de `register` tranche alors à
+/// l'envoi, et son refus `EMAIL_REQUIRED` fait basculer le champ en obligatoire.
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
 
@@ -38,6 +44,20 @@ class _SignupScreenState extends State<SignupScreen> {
   // compte inaccessible dès sa création (groupe 3GI 2029, bug A18).
   final _confirmPasswordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _emailRequired = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _chargerReglesEmail();
+  }
+
+  Future<void> _chargerReglesEmail() async {
+    final exige =
+        await context.read<AuthProvider>().fetchRegisterEmailRequired();
+    if (!mounted || exige == null || exige == _emailRequired) return;
+    setState(() => _emailRequired = exige);
+  }
 
   @override
   void dispose() {
@@ -66,6 +86,12 @@ class _SignupScreenState extends State<SignupScreen> {
 
     if (!mounted) return;
     if (!authProvider.isLoggedIn) {
+      // Réglage basculé après l'ouverture de l'écran, ou pas encore lu : le
+      // champ devient obligatoire et le dit, sans attendre une réouverture.
+      if (authProvider.lastErrorCode == 'EMAIL_REQUIRED' && !_emailRequired) {
+        setState(() => _emailRequired = true);
+        _formKey.currentState?.validate();
+      }
       // `anErrorOccurred('register')` affichait littéralement « Une erreur est
       // survenue: register » — le nom de l'appel serveur, lu par l'utilisateur.
       final msg = authProvider.error ?? context.l10n.errDomaineAuth;
@@ -138,14 +164,23 @@ class _SignupScreenState extends State<SignupScreen> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   autofillHints: const [AutofillHints.email],
-                  // optionalEmail : un champ vide passe, une saisie mal formée non.
-                  validator: (v) => Validators.optionalEmail(v, l10n: l10n),
+                  // optionalEmail : un champ vide passe, une saisie mal formée
+                  // non. Exigé par le back-office : un champ vide est refusé.
+                  validator: (v) => _emailRequired
+                      ? Validators.email(v, l10n: l10n)
+                      : Validators.optionalEmail(v, l10n: l10n),
                   decoration: InputDecoration(
-                    hintText: l10n?.signupEmailOptionalHint ??
-                        context.l10n.signupEmailOptionalHint,
+                    hintText: _emailRequired
+                        ? (l10n?.signupEmailRequiredHint ??
+                            context.l10n.signupEmailRequiredHint)
+                        : (l10n?.signupEmailOptionalHint ??
+                            context.l10n.signupEmailOptionalHint),
                     prefixIcon: const Icon(Icons.email_outlined),
-                    helperText: l10n?.signupEmailOptionalSubtitle ??
-                        context.l10n.signupEmailOptionalSubtitle,
+                    helperText: _emailRequired
+                        ? (l10n?.signupEmailRequiredSubtitle ??
+                            context.l10n.signupEmailRequiredSubtitle)
+                        : (l10n?.signupEmailOptionalSubtitle ??
+                            context.l10n.signupEmailOptionalSubtitle),
                     helperMaxLines: 2,
                   ),
                 ),
