@@ -194,7 +194,7 @@ object MessageNotificationHelper {
     /**
      * Remplace le texte du message [msgID] — le libellé neutre d'un message
      * chiffré — par [texte], déchiffré sur l'appareil. Appelé par le pont Dart
-     * (`alanya_notif_bridge`), depuis l'app ou l'isolate des notifications.
+     * (`pont_notifications`), depuis l'app ou l'isolate des notifications.
      *
      * - Ligne trouvée : texte remplacé et rangé ; la notification est réécrite
      *   sans sonner (`alertOnce`) si elle est encore affichée. Balayée, elle

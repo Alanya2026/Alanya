@@ -48,7 +48,7 @@ import '../video_upload_compressor.dart';
 import '../../e2ee/e2ee_affichage.dart';
 import '../../e2ee/e2ee_charge.dart';
 import '../../e2ee/e2ee_notification.dart' show apercuNotificationE2ee;
-import 'package:alanya_notif_bridge/alanya_notif_bridge.dart';
+import 'package:pont_notifications/pont_notifications.dart';
 import '../../e2ee/e2ee_service.dart';
 
 /// Facade messaging : sync, envoi, outbox, accusés, handlers socket.

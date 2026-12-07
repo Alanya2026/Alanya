@@ -33,13 +33,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.0"
-  alanya_notif_bridge:
-    dependency: "direct main"
-    description:
-      path: "packages/alanya_notif_bridge"
-      relative: true
-    source: path
-    version: "1.0.0"
   alanya_safebox:
     dependency: "direct main"
     description:
@@ -1667,6 +1660,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.1"
+  pont_notifications:
+    dependency: "direct main"
+    description:
+      path: "packages/pont_notifications"
+      relative: true
+    source: path
+    version: "1.0.0"
   pool:
     dependency: transitive
     description:

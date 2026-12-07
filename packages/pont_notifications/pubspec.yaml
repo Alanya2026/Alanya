@@ -1,4 +1,4 @@
-name: alanya_notif_bridge
+name: pont_notifications
 description: Pont entre Dart et les notifications de messages natives d'Alanya (Android), disponible dans tous les moteurs Flutter, y compris celui des notifications en arrière-plan.
 version: 1.0.0
 publish_to: 'none'
