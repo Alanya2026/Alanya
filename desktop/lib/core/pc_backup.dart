@@ -9,8 +9,9 @@
 //
 //  - Un seul sens : un fichier supprimé du PC reste dans le coffre. Sur
 //    option (« Retirer de l'ordinateur après la sauvegarde », décochée par
-//    défaut), les photos et vidéos gardées en Original partent à la
-//    corbeille de l'ordinateur, comme sur le téléphone (removeSaved).
+//    défaut), les photos et vidéos sauvegardées partent à la corbeille de
+//    l'ordinateur, comme sur le téléphone (removeSaved), après l'accord de
+//    l'inscrit à chaque fois (pendingRemoval, 07/12/2026).
 //  - Le dossier du PC est recréé dans Albums, avec son arborescence
 //    (Albums › Images › Vacances › plage.jpg, 14/11/2026) : rien ne se
 //    disperse. Chaque fichier est aussi dans la racine de son type (Photos,
@@ -332,6 +333,8 @@ class PcBackup extends ChangeNotifier {
     int? Function()? albumsRoot,
     Future<Map<String, String>> Function()? loadPlaced,
     Future<void> Function(Map<String, String> placed)? savePlaced,
+    Future<Set<String>> Function()? loadDeclined,
+    Future<void> Function(Set<String> declined)? saveDeclined,
     Duration stableAfter = const Duration(minutes: 2),
     this.period = const Duration(minutes: 15),
     this.settle = const Duration(seconds: 20),
@@ -343,7 +346,9 @@ class PcBackup extends ChangeNotifier {
         _api = calls,
         _albums = albumsRoot ?? (() => null),
         _chargerRanges = loadPlaced ?? _rangesPrefs,
-        _enregistrerRanges = savePlaced ?? _enregistrerRangesPrefs {
+        _enregistrerRanges = savePlaced ?? _enregistrerRangesPrefs,
+        _chargerRefus = loadDeclined ?? _refusPrefs,
+        _enregistrerRefus = saveDeclined ?? _enregistrerRefusPrefs {
     source = PcFolderSource(folders: () => _reglages.folders, limits: limits, stableAfter: stableAfter);
     engine = SafeboxBackupEngine(
       device: source,
@@ -399,6 +404,28 @@ class PcBackup extends ChangeNotifier {
     await prefs.setString(_cleRanges, jsonEncode(r));
   }
 
+  final Future<Set<String>> Function() _chargerRefus;
+  final Future<void> Function(Set<String>) _enregistrerRefus;
+
+  static const _cleRefus = 'coffre_pc_removal_declined_v1';
+
+  /// Fichiers que l'inscrit a choisi de garder sur l'ordinateur : plus
+  /// proposés d'office (sinon la question reviendrait tous les quarts
+  /// d'heure) ; « Les proposer de nouveau » les rend.
+  static Future<Set<String>> _refusPrefs() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      return (prefs.getStringList(_cleRefus) ?? const <String>[]).toSet();
+    } catch (_) {
+      return {};
+    }
+  }
+
+  static Future<void> _enregistrerRefusPrefs(Set<String> r) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList(_cleRefus, r.toList());
+  }
+
   /// Entre deux passages complets.
   final Duration period;
 
@@ -437,6 +464,16 @@ class PcBackup extends ChangeNotifier {
   /// Le dernier retrait de l'ordinateur : nombre de fichiers et octets.
   ({int count, int bytes, DateTime at})? _retrait;
   ({int count, int bytes, DateTime at})? get lastRemoval => _retrait;
+
+  /// Le retrait qui attend l'accord de l'inscrit (07/12/2026 : un message à
+  /// chaque fois, comme sur le téléphone) ; null s'il n'y en a pas.
+  PcRemovalProposal? _proposition;
+  PcRemovalProposal? get pendingRemoval => _proposition;
+
+  /// Gardés sur l'ordinateur à la demande de l'inscrit, encore sauvegardés.
+  Set<String> _refus = {};
+  bool _refusLus = false;
+  int get declinedCount => _refus.length;
   Timer? _retraitBientot;
   Future<void>? _retraitEnCours;
 
@@ -450,6 +487,8 @@ class PcBackup extends ChangeNotifier {
   /// Nouveaux réglages : enregistrés, puis la sauvegarde repart.
   Future<void> update(PcBackupSettings s) async {
     _reglages = s;
+    // Option retirée, ou sauvegarde arrêtée : la question en attente aussi.
+    if (!s.removeFromPc || !s.toEngine().enabled) _proposition = null;
     await _enregistrer(s);
     notifyListeners();
     _armer();
@@ -650,46 +689,122 @@ class PcBackup extends ChangeNotifier {
 
   /// « Retirer de l'ordinateur après la sauvegarde » : les photos et vidéos
   /// des dossiers sauvegardés, assez anciennes, que le serveur confirme à
-  /// l'instant être dans le coffre, partent à la corbeille de l'ordinateur.
-  /// Rien d'autre : ni documents, ni audios, ni un fichier hors des dossiers
-  /// choisis, ni une suppression définitive.
+  /// l'instant être dans le coffre, sont proposées ([pendingRemoval]) ; elles
+  /// ne partent à la corbeille de l'ordinateur qu'avec l'accord de
+  /// l'inscrit ([confirmRemoval]). Rien d'autre : ni documents, ni audios, ni
+  /// un fichier hors des dossiers choisis, ni une suppression définitive.
   ///
   /// Une copie HD ou Compressé suffit (décision du 07/12/2026 : le coffre du
   /// téléphone et celui de l'ordinateur sont le même, même règle) ; elle ne
-  /// peut venir que du téléphone, l'ordinateur envoie en Original. Les
-  /// textes de l'option le disent.
-  Future<void> removeSaved() => _retraitEnCours ??= _retirer().whenComplete(() => _retraitEnCours = null);
+  /// peut venir que du téléphone, l'ordinateur envoie en Original. Le
+  /// message le dit ([PcRemovalProposal.lighter]).
+  ///
+  /// [includeDeclined] : propose aussi ceux que l'inscrit avait gardés.
+  Future<void> removeSaved({bool includeDeclined = false}) =>
+      _retraitEnCours ??= _proposer(includeDeclined).whenComplete(() => _retraitEnCours = null);
 
-  Future<void> _retirer() async {
+  Future<void> _proposer(bool memeRefuses) async {
     final r = _reglages;
-    if (_ferme || !r.removeFromPc || !r.toEngine().enabled) return;
+    if (_ferme || !r.removeFromPc || !r.toEngine().enabled) {
+      _oublierProposition();
+      return;
+    }
+    // Une question à la fois : la suivante viendra après la réponse.
+    if (_proposition != null) return;
     try {
-      final candidats = await engine.freeable(r.toEngine(), olderThanDays: r.removeAfterDays);
-      if (candidats.isEmpty) return;
-      final confirmes = await engine.confirmInVault(candidats);
-      final racines = [for (final d in r.folders) d.path.endsWith(Platform.pathSeparator) ? d.path : '${d.path}${Platform.pathSeparator}'];
-      final chemins = <String, int>{};
-      for (final it in confirmes) {
-        if (!it.key.startsWith(kPcKeyPrefix)) continue;
-        if (it.family != SafeboxFamily.photos && it.family != SafeboxFamily.videos) continue;
-        final chemin = it.key.substring(kPcKeyPrefix.length);
-        // Garde-fou : jamais un fichier hors des dossiers sauvegardés.
-        if (!racines.any(chemin.startsWith)) continue;
-        chemins[chemin] = it.size;
+      if (!_refusLus) {
+        _refus = await _chargerRefus();
+        _refusLus = true;
       }
+      final candidats = await engine.freeable(r.toEngine(), olderThanDays: r.removeAfterDays);
+      final confirmes = candidats.isEmpty ? const <SafeboxDeviceItem>[] : await engine.confirmInVault(candidats);
+      final retenus = _retirables(confirmes);
+      // Les refus ne gardent que ce qui est encore là et sauvegardé.
+      final encore = {for (final it in retenus) it.key};
+      final refus = memeRefuses ? <String>{} : _refus.where(encore.contains).toSet();
+      if (refus.length != _refus.length) {
+        _refus = refus;
+        await _enregistrerRefus(_refus);
+      }
+      final proposes = [for (final it in retenus) if (!_refus.contains(it.key)) it];
+      if (proposes.isEmpty || _ferme) {
+        if (!_ferme) notifyListeners();
+        return;
+      }
+      _proposition = PcRemovalProposal(
+        items: proposes,
+        bytes: proposes.fold(0, (s, it) => s + (it.size > 0 ? it.size : 0)),
+        lighter: (await engine.lighterKeys(proposes)).length,
+      );
+      if (!_ferme) notifyListeners();
+    } catch (e) {
+      debugPrint('[Sauvegarde PC] retrait impossible : $e');
+    }
+  }
+
+  /// L'inscrit accepte : revérifiés à l'instant auprès du serveur (l'accord
+  /// peut venir longtemps après), ils partent à la corbeille de l'ordinateur.
+  Future<void> confirmRemoval() async {
+    final p = _proposition;
+    if (p == null || _ferme) return;
+    _proposition = null;
+    notifyListeners();
+    try {
+      // Les réglages ont pu changer pendant la question (un dossier retiré).
+      final r = _reglages;
+      if (!r.removeFromPc || !r.toEngine().enabled) return;
+      final surs = _retirables(await engine.confirmInVault(p.items));
+      final chemins = <String, int>{
+        for (final it in surs) it.key.substring(kPcKeyPrefix.length): it.size,
+      };
       if (chemins.isEmpty || _ferme) return;
       final partis = await _corbeille(chemins.keys.toList());
       if (partis.isEmpty) return;
       _retrait = (
         count: partis.length,
-        bytes: partis.fold(0, (s, p) => s + (chemins[p] ?? 0)),
+        bytes: partis.fold(0, (s, c) => s + (chemins[c] ?? 0)),
         at: DateTime.now(),
       );
       source.forget();
-      if (!_ferme) notifyListeners();
     } catch (e) {
       debugPrint('[Sauvegarde PC] retrait impossible : $e');
+    } finally {
+      if (!_ferme) notifyListeners();
     }
+  }
+
+  /// L'inscrit garde ces fichiers sur l'ordinateur : plus proposés d'office.
+  Future<void> declineRemoval() async {
+    final p = _proposition;
+    if (p == null) return;
+    _proposition = null;
+    _refus = {..._refus, for (final it in p.items) it.key};
+    notifyListeners();
+    try {
+      await _enregistrerRefus(_refus);
+    } catch (e) {
+      debugPrint('[Sauvegarde PC] refus non enregistré : $e');
+    }
+  }
+
+  /// Seulement les photos et vidéos de l'ordinateur, et garde-fou : jamais
+  /// un fichier hors des dossiers sauvegardés.
+  List<SafeboxDeviceItem> _retirables(List<SafeboxDeviceItem> items) {
+    final sep = Platform.pathSeparator;
+    final racines = [for (final d in _reglages.folders) d.path.endsWith(sep) ? d.path : '${d.path}$sep'];
+    return [
+      for (final it in items)
+        if (it.key.startsWith(kPcKeyPrefix) &&
+            (it.family == SafeboxFamily.photos || it.family == SafeboxFamily.videos) &&
+            racines.any(it.key.substring(kPcKeyPrefix.length).startsWith))
+          it,
+    ];
+  }
+
+  void _oublierProposition() {
+    if (_proposition == null) return;
+    _proposition = null;
+    if (!_ferme) notifyListeners();
   }
 
   /// Déconnexion : plus de passage, plus d'écriture (tout va être effacé).
@@ -721,4 +836,19 @@ class _MagasinFerme implements SafeboxBackupStore {
   Future<void> save(Map<String, SafeboxBackupRecord> records) async {
     if (!closed) await _s.save(records);
   }
+}
+
+/// Un retrait de l'ordinateur proposé à l'inscrit.
+class PcRemovalProposal {
+  const PcRemovalProposal({required this.items, required this.bytes, required this.lighter});
+
+  final List<SafeboxDeviceItem> items;
+  int get count => items.length;
+
+  /// Ce que la corbeille de l'ordinateur recevrait.
+  final int bytes;
+
+  /// Combien n'ont dans le coffre qu'une version HD ou Compressé (envoyée
+  /// depuis le téléphone), ou de qualité encore inconnue.
+  final int lighter;
 }

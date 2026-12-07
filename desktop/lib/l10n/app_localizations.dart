@@ -1469,7 +1469,7 @@ abstract class AppLocalizations {
   /// No description provided for @pcRemoveHint.
   ///
   /// In fr, this message translates to:
-  /// **'Les photos et vidéos sauvegardées dans le coffre vont dans la corbeille de l\'ordinateur, d\'où vous pouvez les récupérer tant qu\'elle n\'est pas vidée. Si le coffre n\'en a qu\'une version HD ou Compressé (envoyée depuis le téléphone), c\'est cette version, moins nette que l\'original, qui restera. Les documents et les audios restent sur l\'ordinateur.'**
+  /// **'Les photos et vidéos sauvegardées dans le coffre vont dans la corbeille de l\'ordinateur, d\'où vous pouvez les récupérer tant qu\'elle n\'est pas vidée. Si le coffre n\'en a qu\'une version HD ou Compressé (envoyée depuis le téléphone), c\'est cette version, moins nette que l\'original, qui restera. Les documents et les audios restent sur l\'ordinateur. L\'application vous demande votre accord à chaque fois.'**
   String get pcRemoveHint;
 
   /// No description provided for @pcRemoveWhen.
@@ -1499,7 +1499,7 @@ abstract class AppLocalizations {
   /// No description provided for @pcRemoveConfirm.
   ///
   /// In fr, this message translates to:
-  /// **'Une fois dans le coffre, et vérifiées auprès du serveur juste avant, les photos et vidéos des dossiers sauvegardés iront dans la corbeille de l\'ordinateur. Si le coffre n\'en garde qu\'une version HD ou Compressé (envoyée depuis le téléphone), c\'est cette version, moins nette que l\'original, qui restera. Vous pourrez récupérer les originaux depuis la corbeille tant que vous ne la videz pas ; le coffre, lui, garde toujours sa copie.'**
+  /// **'Une fois dans le coffre, et vérifiées auprès du serveur juste avant, les photos et vidéos des dossiers sauvegardés iront dans la corbeille de l\'ordinateur. Si le coffre n\'en garde qu\'une version HD ou Compressé (envoyée depuis le téléphone), c\'est cette version, moins nette que l\'original, qui restera. Vous pourrez récupérer les originaux depuis la corbeille tant que vous ne la videz pas ; le coffre, lui, garde toujours sa copie. L\'application vous demande votre accord à chaque fois.'**
   String get pcRemoveConfirm;
 
   /// No description provided for @pcRemoveConfirmAction.
@@ -1513,6 +1513,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{n, plural, =1{1 photo ou vidéo mise à la corbeille de l\'ordinateur} other{{n} photos et vidéos mises à la corbeille de l\'ordinateur}} · {size} libérés'**
   String pcRemoved(int n, String size);
+
+  /// No description provided for @pcRemoveAskBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{Une photo ou vidéo des dossiers sauvegardés est dans le coffre : elle peut aller dans la corbeille de l\'ordinateur ({size}).} other{{n} photos et vidéos des dossiers sauvegardés sont dans le coffre : elles peuvent aller dans la corbeille de l\'ordinateur ({size}).}}'**
+  String pcRemoveAskBody(int n, String size);
+
+  /// No description provided for @pcRemoveAskLighter.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{L\'une d\'elles n\'a dans le coffre qu\'une version HD ou Compressé (envoyée depuis le téléphone), moins nette que l\'original.} other{{n} d\'entre elles n\'ont dans le coffre qu\'une version HD ou Compressé (envoyée depuis le téléphone), moins nette que l\'original.}}'**
+  String pcRemoveAskLighter(int n);
+
+  /// No description provided for @pcRemoveAskTrash.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous pourrez les récupérer depuis la corbeille tant que vous ne la videz pas.'**
+  String get pcRemoveAskTrash;
+
+  /// No description provided for @pcRemoveAskKeep.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder sur l\'ordinateur'**
+  String get pcRemoveAskKeep;
+
+  /// No description provided for @pcRemoveAskAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer de l\'ordinateur'**
+  String get pcRemoveAskAction;
+
+  /// No description provided for @pcRemoveDeclined.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 photo ou vidéo sauvegardée reste sur l\'ordinateur à votre demande.} other{{n} photos et vidéos sauvegardées restent sur l\'ordinateur à votre demande.}}'**
+  String pcRemoveDeclined(int n);
+
+  /// No description provided for @pcRemoveDeclinedAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les proposer de nouveau'**
+  String get pcRemoveDeclinedAction;
 
   /// No description provided for @pcBackupRename.
   ///

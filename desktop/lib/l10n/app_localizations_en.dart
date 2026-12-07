@@ -998,7 +998,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pcRemoveHint =>
-      'Photos and videos backed up in your SafeBox go to the computer\'s trash, where you can get them back until it\'s emptied. If SafeBox only has an HD or Compressed version (sent from the phone), that version, less sharp than the original, is what remains. Documents and audio files stay on the computer.';
+      'Photos and videos backed up in your SafeBox go to the computer\'s trash, where you can get them back until it\'s emptied. If SafeBox only has an HD or Compressed version (sent from the phone), that version, less sharp than the original, is what remains. Documents and audio files stay on the computer. The app asks for your go-ahead every time.';
 
   @override
   String get pcRemoveWhen => 'When to remove them';
@@ -1022,7 +1022,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pcRemoveConfirm =>
-      'Once they\'re in your SafeBox, and checked with the server just before, photos and videos from the backed-up folders go to the computer\'s trash. If SafeBox only keeps an HD or Compressed version (sent from the phone), that version, less sharp than the original, is what remains. You can get the originals back from the trash until you empty it; SafeBox always keeps its copy.';
+      'Once they\'re in your SafeBox, and checked with the server just before, photos and videos from the backed-up folders go to the computer\'s trash. If SafeBox only keeps an HD or Compressed version (sent from the phone), that version, less sharp than the original, is what remains. You can get the originals back from the trash until you empty it; SafeBox always keeps its copy. The app asks for your go-ahead every time.';
 
   @override
   String get pcRemoveConfirmAction => 'Turn on';
@@ -1037,6 +1037,57 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0 · $size freed';
   }
+
+  @override
+  String pcRemoveAskBody(int n, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n photos and videos from the backed-up folders are in your SafeBox: they can go to the computer\'s trash ($size).',
+      one:
+          'One photo or video from the backed-up folders is in your SafeBox: it can go to the computer\'s trash ($size).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcRemoveAskLighter(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n of them only have an HD or Compressed version in SafeBox (sent from the phone), less sharp than the original.',
+      one:
+          'One of them only has an HD or Compressed version in SafeBox (sent from the phone), less sharp than the original.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pcRemoveAskTrash =>
+      'You can get them back from the trash until you empty it.';
+
+  @override
+  String get pcRemoveAskKeep => 'Keep on the computer';
+
+  @override
+  String get pcRemoveAskAction => 'Remove from the computer';
+
+  @override
+  String pcRemoveDeclined(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n backed-up photos and videos stay on the computer, as you asked.',
+      one: '1 backed-up photo or video stays on the computer, as you asked.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pcRemoveDeclinedAction => 'Offer them again';
 
   @override
   String get pcBackupRename => 'Rename';

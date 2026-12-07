@@ -9,6 +9,7 @@ import '../browse/free_up_view.dart';
 import '../browse/home_view.dart';
 import '../browse/trash_view.dart';
 import '../core/app_version.dart';
+import '../core/pc_backup.dart';
 import '../settings/settings_view.dart';
 import '../ui/common.dart';
 import '../ui/system.dart';
@@ -58,11 +59,47 @@ class _ShellState extends State<Shell> {
   Destination _ici = const HomeDestination();
   final List<Destination> _precedents = [];
 
+  PcBackup? _sauvegarde;
+  bool _question = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final v = context.vault;
     if (v.overview == null && !v.loading) v.refresh();
+    final b = v.pcBackup;
+    if (!identical(b, _sauvegarde)) {
+      _sauvegarde?.removeListener(_verifierRetrait);
+      _sauvegarde = b..addListener(_verifierRetrait);
+      _verifierRetrait();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sauvegarde?.removeListener(_verifierRetrait);
+    super.dispose();
+  }
+
+  /// « Retirer de l'ordinateur après la sauvegarde » : la question, dès
+  /// qu'un retrait attend (07/12/2026). Fenêtre cachée près de l'horloge :
+  /// rien ne part ; la question est là quand elle se rouvre.
+  void _verifierRetrait() {
+    final b = _sauvegarde;
+    if (_question || b == null || b.pendingRemoval == null) return;
+    _question = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final p = b.pendingRemoval;
+        if (!mounted || p == null) return;
+        final oui = await askPcRemoval(context, p);
+        // Option retirée entre-temps : plus rien à faire.
+        if (!identical(b.pendingRemoval, p)) return;
+        oui ? await b.confirmRemoval() : await b.declineRemoval();
+      } finally {
+        _question = false;
+      }
+    });
   }
 
   void _aller(Destination d, {bool garderRetour = true}) {

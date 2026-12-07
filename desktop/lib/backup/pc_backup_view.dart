@@ -16,6 +16,38 @@ const _types = [SafeboxFamily.photos, SafeboxFamily.videos, SafeboxFamily.audios
 
 String familyName(BuildContext context, SafeboxFamily f) => rootName(context, f.root);
 
+/// « Retirer de l'ordinateur après la sauvegarde » : l'accord de l'inscrit
+/// à chaque fois (07/12/2026), avec ce qui partirait et, s'il y en a, celles
+/// dont le coffre n'a qu'une version HD ou Compressé. Rend vrai pour les
+/// retirer. Montré par la fenêtre principale (Shell).
+Future<bool> askPcRemoval(BuildContext context, PcRemovalProposal p) async {
+  final l = context.l;
+  final oui = await showDialog<bool>(
+    context: context,
+    // Un choix explicite : garder ou retirer.
+    barrierDismissible: false,
+    builder: (context) => AlertDialog(
+      title: Text(l.pcRemoveConfirmTitle),
+      content: SizedBox(
+        width: 460,
+        child: Text(
+          [
+            l.pcRemoveAskBody(p.count, formatBytes(context, p.bytes)),
+            if (p.lighter > 0) l.pcRemoveAskLighter(p.lighter),
+            l.pcRemoveAskTrash,
+          ].join('\n\n'),
+          style: const TextStyle(height: 1.45),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.pcRemoveAskKeep)),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(l.pcRemoveAskAction)),
+      ],
+    ),
+  );
+  return oui ?? false;
+}
+
 class PcBackupView extends StatelessWidget {
   const PcBackupView({super.key});
 
@@ -159,6 +191,18 @@ class PcBackupView extends StatelessWidget {
                                 await b.removeSaved();
                               },
                             ),
+                            // Gardées à la demande de l'inscrit : plus proposées
+                            // d'office, mais on peut les reproposer.
+                            if (b.declinedCount > 0) ...[
+                              const SizedBox(height: 12),
+                              Row(children: [
+                                Expanded(child: Text(l.pcRemoveDeclined(b.declinedCount), style: t.bodySmall)),
+                                TextButton(
+                                  onPressed: b.pendingRemoval != null ? null : () => b.removeSaved(includeDeclined: true),
+                                  child: Text(l.pcRemoveDeclinedAction),
+                                ),
+                              ]),
+                            ],
                           ]),
                         ),
                     ]),

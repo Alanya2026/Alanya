@@ -113,6 +113,7 @@ void main() {
     coffre = _Coffre();
     limites = _limites;
     var ranges = <String, String>{};
+    var refus = <String>{};
     sauvegarde = PcBackup(
       api: api,
       enqueue: (u) async {
@@ -139,6 +140,8 @@ void main() {
       albumsRoot: () => 5,
       loadPlaced: () async => Map.of(ranges),
       savePlaced: (r) async => ranges = Map.of(r),
+      loadDeclined: () async => Set.of(refus),
+      saveDeclined: (r) async => refus = Set.of(r),
       // Les fichiers des tests viennent d'être écrits : stables tout de suite.
       stableAfter: Duration.zero,
       // Pas de passage automatique pendant les tests.
@@ -252,10 +255,49 @@ void main() {
     api.etats[safeboxSourceFingerprintSync(supprimee.path)] = SafeboxBackupCheck.skip;
 
     await sauvegarde.removeSaved();
+    // 07/12/2026 : rien ne part sans l'accord de l'inscrit.
+    final p = sauvegarde.pendingRemoval!;
+    expect(p.count, 3);
+    expect(p.lighter, 1, reason: 'la HD est signalée');
+    expect(corbeille, isEmpty);
 
+    await sauvegarde.confirmRemoval();
+    expect(sauvegarde.pendingRemoval, isNull);
     expect(corbeille.toSet(), {photo.path, film.path, hd.path});
     expect([doc, supprimee].every((f) => f.existsSync()), isTrue, reason: 'ni document, ni supprimée du coffre');
     expect(sauvegarde.lastRemoval!.count, 3);
+  });
+
+  test('retirer de l’ordinateur : gardés à la demande, plus proposés d’office, puis reproposés', () async {
+    final a = ecrire('Images/a.jpg', 'a');
+    final b = ecrire('Images/b.jpg', 'b');
+    await sauvegarde.update(PcBackupSettings(
+      enabled: true,
+      removeFromPc: true,
+      removeAfterDays: 0,
+      folders: [dossier('Images', {SafeboxFamily.photos})],
+    ));
+    await sauvegarder([a]);
+    await sauvegarde.removeSaved();
+    expect(sauvegarde.pendingRemoval!.count, 1);
+    await sauvegarde.declineRemoval();
+    expect([sauvegarde.pendingRemoval, sauvegarde.declinedCount], [null, 1]);
+    expect(corbeille, isEmpty);
+
+    // Une nouvelle photo sauvegardée : seule elle est proposée.
+    await sauvegarder([b]);
+    await sauvegarde.removeSaved();
+    expect(sauvegarde.pendingRemoval!.items.map((i) => i.key), ['$kPcKeyPrefix${b.path}']);
+    await sauvegarde.confirmRemoval();
+    expect(corbeille, [b.path]);
+
+    // « Les proposer de nouveau ».
+    await sauvegarde.removeSaved(includeDeclined: true);
+    expect(sauvegarde.pendingRemoval!.items.map((i) => i.key), ['$kPcKeyPrefix${a.path}']);
+    // Option retirée pendant la question : elle tombe.
+    await sauvegarde.update(sauvegarde.settings.copyWith(removeFromPc: false));
+    expect(sauvegarde.pendingRemoval, isNull);
+    expect(a.existsSync(), isTrue);
   });
 
   test('option décochée, ou fichiers trop récents : rien ne quitte l’ordinateur', () async {
@@ -271,10 +313,15 @@ void main() {
     await sauvegarde.removeSaved();
     expect(corbeille, isEmpty);
 
+    expect(sauvegarde.pendingRemoval, isNull);
+
     // Vieille de 40 jours : au passage suivant, le serveur la confirme dans
-    // le coffre en Original, et elle part.
+    // le coffre, elle est proposée, et part avec l'accord de l'inscrit.
     photo.setLastModifiedSync(DateTime.now().subtract(const Duration(days: 40)));
     await sauvegarde.runNow();
+    expect(corbeille, isEmpty);
+    expect(sauvegarde.pendingRemoval!.count, 1);
+    await sauvegarde.confirmRemoval();
     expect(corbeille, [photo.path]);
   });
 

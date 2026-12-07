@@ -698,7 +698,7 @@
   "folderScreenshots": "Captures d'écran",
   "folderDownloads": "Images téléchargées",
   "pcRemoveTitle": "Retirer de l'ordinateur après la sauvegarde",
-  "pcRemoveHint": "Les photos et vidéos sauvegardées dans le coffre vont dans la corbeille de l'ordinateur, d'où vous pouvez les récupérer tant qu'elle n'est pas vidée. Si le coffre n'en a qu'une version HD ou Compressé (envoyée depuis le téléphone), c'est cette version, moins nette que l'original, qui restera. Les documents et les audios restent sur l'ordinateur.",
+  "pcRemoveHint": "Les photos et vidéos sauvegardées dans le coffre vont dans la corbeille de l'ordinateur, d'où vous pouvez les récupérer tant qu'elle n'est pas vidée. Si le coffre n'en a qu'une version HD ou Compressé (envoyée depuis le téléphone), c'est cette version, moins nette que l'original, qui restera. Les documents et les audios restent sur l'ordinateur. L'application vous demande votre accord à chaque fois.",
   "pcRemoveWhen": "Quand les retirer",
   "pcRemoveAfter": "{n, plural, =1{Après 1 jour} other{Après {n} jours}}",
   "@pcRemoveAfter": {
@@ -710,7 +710,7 @@
   },
   "pcRemoveNow": "Tout de suite",
   "pcRemoveConfirmTitle": "Retirer de l'ordinateur ?",
-  "pcRemoveConfirm": "Une fois dans le coffre, et vérifiées auprès du serveur juste avant, les photos et vidéos des dossiers sauvegardés iront dans la corbeille de l'ordinateur. Si le coffre n'en garde qu'une version HD ou Compressé (envoyée depuis le téléphone), c'est cette version, moins nette que l'original, qui restera. Vous pourrez récupérer les originaux depuis la corbeille tant que vous ne la videz pas ; le coffre, lui, garde toujours sa copie.",
+  "pcRemoveConfirm": "Une fois dans le coffre, et vérifiées auprès du serveur juste avant, les photos et vidéos des dossiers sauvegardés iront dans la corbeille de l'ordinateur. Si le coffre n'en garde qu'une version HD ou Compressé (envoyée depuis le téléphone), c'est cette version, moins nette que l'original, qui restera. Vous pourrez récupérer les originaux depuis la corbeille tant que vous ne la videz pas ; le coffre, lui, garde toujours sa copie. L'application vous demande votre accord à chaque fois.",
   "pcRemoveConfirmAction": "Activer",
   "pcRemoved": "{n, plural, =1{1 photo ou vidéo mise à la corbeille de l'ordinateur} other{{n} photos et vidéos mises à la corbeille de l'ordinateur}} · {size} libérés",
   "@pcRemoved": {
@@ -723,6 +723,37 @@
       }
     }
   },
+  "pcRemoveAskBody": "{n, plural, =1{Une photo ou vidéo des dossiers sauvegardés est dans le coffre : elle peut aller dans la corbeille de l'ordinateur ({size}).} other{{n} photos et vidéos des dossiers sauvegardés sont dans le coffre : elles peuvent aller dans la corbeille de l'ordinateur ({size}).}}",
+  "@pcRemoveAskBody": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "pcRemoveAskLighter": "{n, plural, =1{L'une d'elles n'a dans le coffre qu'une version HD ou Compressé (envoyée depuis le téléphone), moins nette que l'original.} other{{n} d'entre elles n'ont dans le coffre qu'une version HD ou Compressé (envoyée depuis le téléphone), moins nette que l'original.}}",
+  "@pcRemoveAskLighter": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pcRemoveAskTrash": "Vous pourrez les récupérer depuis la corbeille tant que vous ne la videz pas.",
+  "pcRemoveAskKeep": "Garder sur l'ordinateur",
+  "pcRemoveAskAction": "Retirer de l'ordinateur",
+  "pcRemoveDeclined": "{n, plural, =1{1 photo ou vidéo sauvegardée reste sur l'ordinateur à votre demande.} other{{n} photos et vidéos sauvegardées restent sur l'ordinateur à votre demande.}}",
+  "@pcRemoveDeclined": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "pcRemoveDeclinedAction": "Les proposer de nouveau",
   "pcBackupRename": "Renommer",
   "pcBackupNameLabel": "Nom dans le coffre",
   "pcBackupRenameHint": "Le dossier garde ce nom dans le coffre (son album dans Albums, et le dossier d'origine dans Photos et Vidéos). Le dossier de l'ordinateur ne change pas, et la sauvegarde continue.",

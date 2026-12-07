@@ -1005,7 +1005,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pcRemoveHint =>
-      'Les photos et vidéos sauvegardées dans le coffre vont dans la corbeille de l\'ordinateur, d\'où vous pouvez les récupérer tant qu\'elle n\'est pas vidée. Si le coffre n\'en a qu\'une version HD ou Compressé (envoyée depuis le téléphone), c\'est cette version, moins nette que l\'original, qui restera. Les documents et les audios restent sur l\'ordinateur.';
+      'Les photos et vidéos sauvegardées dans le coffre vont dans la corbeille de l\'ordinateur, d\'où vous pouvez les récupérer tant qu\'elle n\'est pas vidée. Si le coffre n\'en a qu\'une version HD ou Compressé (envoyée depuis le téléphone), c\'est cette version, moins nette que l\'original, qui restera. Les documents et les audios restent sur l\'ordinateur. L\'application vous demande votre accord à chaque fois.';
 
   @override
   String get pcRemoveWhen => 'Quand les retirer';
@@ -1029,7 +1029,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pcRemoveConfirm =>
-      'Une fois dans le coffre, et vérifiées auprès du serveur juste avant, les photos et vidéos des dossiers sauvegardés iront dans la corbeille de l\'ordinateur. Si le coffre n\'en garde qu\'une version HD ou Compressé (envoyée depuis le téléphone), c\'est cette version, moins nette que l\'original, qui restera. Vous pourrez récupérer les originaux depuis la corbeille tant que vous ne la videz pas ; le coffre, lui, garde toujours sa copie.';
+      'Une fois dans le coffre, et vérifiées auprès du serveur juste avant, les photos et vidéos des dossiers sauvegardés iront dans la corbeille de l\'ordinateur. Si le coffre n\'en garde qu\'une version HD ou Compressé (envoyée depuis le téléphone), c\'est cette version, moins nette que l\'original, qui restera. Vous pourrez récupérer les originaux depuis la corbeille tant que vous ne la videz pas ; le coffre, lui, garde toujours sa copie. L\'application vous demande votre accord à chaque fois.';
 
   @override
   String get pcRemoveConfirmAction => 'Activer';
@@ -1044,6 +1044,58 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0 · $size libérés';
   }
+
+  @override
+  String pcRemoveAskBody(int n, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n photos et vidéos des dossiers sauvegardés sont dans le coffre : elles peuvent aller dans la corbeille de l\'ordinateur ($size).',
+      one:
+          'Une photo ou vidéo des dossiers sauvegardés est dans le coffre : elle peut aller dans la corbeille de l\'ordinateur ($size).',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String pcRemoveAskLighter(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n d\'entre elles n\'ont dans le coffre qu\'une version HD ou Compressé (envoyée depuis le téléphone), moins nette que l\'original.',
+      one:
+          'L\'une d\'elles n\'a dans le coffre qu\'une version HD ou Compressé (envoyée depuis le téléphone), moins nette que l\'original.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pcRemoveAskTrash =>
+      'Vous pourrez les récupérer depuis la corbeille tant que vous ne la videz pas.';
+
+  @override
+  String get pcRemoveAskKeep => 'Garder sur l\'ordinateur';
+
+  @override
+  String get pcRemoveAskAction => 'Retirer de l\'ordinateur';
+
+  @override
+  String pcRemoveDeclined(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n photos et vidéos sauvegardées restent sur l\'ordinateur à votre demande.',
+      one:
+          '1 photo ou vidéo sauvegardée reste sur l\'ordinateur à votre demande.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pcRemoveDeclinedAction => 'Les proposer de nouveau';
 
   @override
   String get pcBackupRename => 'Renommer';
