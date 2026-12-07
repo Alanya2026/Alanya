@@ -998,7 +998,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pcRemoveHint =>
-      'Photos and videos kept in Original quality in your SafeBox go to the computer\'s trash, where you can get them back until it\'s emptied. Documents and audio files stay on the computer.';
+      'Photos and videos backed up in your SafeBox go to the computer\'s trash, where you can get them back until it\'s emptied. If SafeBox only has an HD or Compressed version (sent from the phone), that version, less sharp than the original, is what remains. Documents and audio files stay on the computer.';
 
   @override
   String get pcRemoveWhen => 'When to remove them';
@@ -1022,7 +1022,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pcRemoveConfirm =>
-      'Once they\'re in your SafeBox in Original quality, and checked with the server just before, photos and videos from the backed-up folders go to the computer\'s trash. You can get them back from the trash until you empty it, and always from your SafeBox.';
+      'Once they\'re in your SafeBox, and checked with the server just before, photos and videos from the backed-up folders go to the computer\'s trash. If SafeBox only keeps an HD or Compressed version (sent from the phone), that version, less sharp than the original, is what remains. You can get the originals back from the trash until you empty it; SafeBox always keeps its copy.';
 
   @override
   String get pcRemoveConfirmAction => 'Turn on';

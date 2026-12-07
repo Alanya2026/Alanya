@@ -260,15 +260,13 @@ void main() {
       await ajouter('2', 'hd.mp4', SafeboxFamily.videos, 1000, graine: 2);
       final m = moteur();
       await m.run(reglages.copyWith(quality: {SafeboxFamily.videos: SafeboxQuality.hd}));
-      expect(await m.freeable(reglages, originalOnly: false), isEmpty, reason: 'pas encore arrivés');
+      expect(await m.freeable(reglages), isEmpty, reason: 'pas encore arrivés');
       await m.markSaved('g:1');
-      final liberables = await m.freeable(reglages, originalOnly: false);
+      final liberables = await m.freeable(reglages);
       expect(liberables.map((i) => i.key), ['g:1'], reason: 'la vidéo HD est encore en route');
       await m.markSaved('g:2');
-      final tous = await m.freeable(reglages, originalOnly: false);
+      final tous = await m.freeable(reglages);
       expect(tous.map((i) => i.key), unorderedEquals(['g:1', 'g:2']));
-      // La règle de l'ordinateur (application de bureau) : Original seulement.
-      expect((await m.freeable(reglages)).map((i) => i.key), ['g:1']);
       expect(await m.lighterKeys(tous), {'g:2'}, reason: 'la HD est signalée');
       expect(await m.free(tous), unorderedEquals(['g:1', 'g:2']));
     });
@@ -424,28 +422,23 @@ void main() {
       expect(faits['g:3']!.quality, SafeboxQuality.hd);
       expect(faits['g:4']!.quality, isNull);
 
-      final candidats = await m.freeable(reglages, olderThanDays: 30, now: maintenant, originalOnly: false);
+      final candidats = await m.freeable(reglages, olderThanDays: 30, now: maintenant);
       expect(candidats.map((i) => i.key), unorderedEquals(['g:1', 'g:3', 'g:4', 'g:5']),
           reason: 'la récente reste ; la HD et l\'inconnue partent aussi');
       expect(candidats.firstWhere((i) => i.key == 'g:1').size, 1000, reason: 'taille de la fiche');
-      expect((await m.freeable(reglages, now: maintenant, originalOnly: false)).length, 5, reason: 'tout de suite : la récente aussi');
-      // Original seulement (ordinateur) : ni la HD ; l'inconnue attend le serveur.
-      expect((await m.freeable(reglages, olderThanDays: 30, now: maintenant)).map((i) => i.key),
-          unorderedEquals(['g:1', 'g:4', 'g:5']));
+      expect((await m.freeable(reglages, now: maintenant)).length, 5, reason: 'tout de suite : la récente aussi');
 
       // Juste avant : mise à la corbeille du coffre entre-temps.
       srv.etats[await fp('corbeille-coffre.jpg')] = SafeboxBackupCheck.skip;
-      expect((await m.confirmInVault(candidats)).map((i) => i.key), ['g:1'], reason: 'Original seulement : ni HD, ni inconnue');
-      final surs = await m.confirmInVault(candidats, originalOnly: false);
+      final surs = await m.confirmInVault(candidats);
       expect(surs.map((i) => i.key), unorderedEquals(['g:1', 'g:3', 'g:4']));
       expect(srv.liens.last, isFalse, reason: 'vérifier sans rien ajouter au coffre');
       expect((await m.records())['g:5']!.state, SafeboxBackupState.skip);
       expect(await m.lighterKeys(surs), {'g:3', 'g:4'}, reason: 'HD, et qualité inconnue : signalées');
       // Le serveur apprend la qualité de l'inconnue : notée.
       srv.originaux[await fp('ancienne-appli.jpg')] = true;
-      expect((await m.confirmInVault(candidats, originalOnly: false)).map((i) => i.key), unorderedEquals(['g:1', 'g:3', 'g:4']));
+      expect((await m.confirmInVault(candidats)).map((i) => i.key), unorderedEquals(['g:1', 'g:3', 'g:4']));
       expect((await m.records())['g:4']!.quality, SafeboxQuality.original);
-      expect((await m.confirmInVault(candidats)).map((i) => i.key), unorderedEquals(['g:1', 'g:4']));
       expect(await m.lighterKeys(surs), {'g:3'});
       // Vers la corbeille du téléphone.
       expect(await m.free([candidats.first]), {'g:1'});

@@ -878,16 +878,11 @@ class SafeboxController extends ChangeNotifier {
     var liste = const <SafeboxDeviceItem>[];
     var alleges = const <String>{};
     try {
-      // Le téléphone : aussi en HD ou Compressé (07/12/2026), signalé.
       if (s.enabled && s.removeFromPhone) {
-        liste = await backup.confirmInVault(
-            await backup.freeable(s, olderThanDays: s.removeAfterDays, originalOnly: false),
-            originalOnly: false);
+        liste = await backup.confirmInVault(await backup.freeable(s, olderThanDays: s.removeAfterDays));
       } else if (s.enabled) {
         final m = await device.storage();
-        if (m != null && phoneAlmostFull(m)) {
-          liste = await backup.confirmInVault(await backup.freeable(s, originalOnly: false), originalOnly: false);
-        }
+        if (m != null && phoneAlmostFull(m)) liste = await backup.confirmInVault(await backup.freeable(s));
       }
       alleges = await backup.lighterKeys(liste);
     } catch (e) {
@@ -907,7 +902,7 @@ class SafeboxController extends ChangeNotifier {
     _retraitEnCours = true;
     try {
       // Revérifiés à l'instant : rien ne quitte le téléphone sans être dans le coffre.
-      final surs = await backup.confirmInVault(items, originalOnly: false);
+      final surs = await backup.confirmInVault(items);
       final retires = await backup.free(surs);
       _retirables = [for (final it in _retirables) if (!retires.contains(it.key)) it];
       notifyListeners();

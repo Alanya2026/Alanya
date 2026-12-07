@@ -233,7 +233,9 @@ void main() {
     }
   }
 
-  test('retirer de l’ordinateur : seulement photos et vidéos confirmées en Original', () async {
+  // 07/12/2026 : une copie HD ou Compressé au coffre suffit aussi (même
+  // règle que le téléphone : un seul coffre).
+  test('retirer de l’ordinateur : photos et vidéos confirmées dans le coffre, HD comprise', () async {
     final photo = ecrire('Images/photo.jpg', 'photo');
     final film = ecrire('Images/film.mp4', 'film');
     final hd = ecrire('Images/hd.jpg', 'hd');
@@ -251,9 +253,9 @@ void main() {
 
     await sauvegarde.removeSaved();
 
-    expect(corbeille.toSet(), {photo.path, film.path});
-    expect([hd, doc, supprimee].every((f) => f.existsSync()), isTrue);
-    expect(sauvegarde.lastRemoval!.count, 2);
+    expect(corbeille.toSet(), {photo.path, film.path, hd.path});
+    expect([doc, supprimee].every((f) => f.existsSync()), isTrue, reason: 'ni document, ni supprimée du coffre');
+    expect(sauvegarde.lastRemoval!.count, 3);
   });
 
   test('option décochée, ou fichiers trop récents : rien ne quitte l’ordinateur', () async {

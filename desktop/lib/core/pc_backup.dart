@@ -650,9 +650,14 @@ class PcBackup extends ChangeNotifier {
 
   /// « Retirer de l'ordinateur après la sauvegarde » : les photos et vidéos
   /// des dossiers sauvegardés, assez anciennes, que le serveur confirme à
-  /// l'instant être dans le coffre en Original, partent à la corbeille de
-  /// l'ordinateur. Rien d'autre : ni documents, ni audios, ni un fichier
-  /// hors des dossiers choisis, ni une suppression définitive.
+  /// l'instant être dans le coffre, partent à la corbeille de l'ordinateur.
+  /// Rien d'autre : ni documents, ni audios, ni un fichier hors des dossiers
+  /// choisis, ni une suppression définitive.
+  ///
+  /// Une copie HD ou Compressé suffit (décision du 07/12/2026 : le coffre du
+  /// téléphone et celui de l'ordinateur sont le même, même règle) ; elle ne
+  /// peut venir que du téléphone, l'ordinateur envoie en Original. Les
+  /// textes de l'option le disent.
   Future<void> removeSaved() => _retraitEnCours ??= _retirer().whenComplete(() => _retraitEnCours = null);
 
   Future<void> _retirer() async {

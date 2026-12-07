@@ -1005,7 +1005,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pcRemoveHint =>
-      'Les photos et vidéos gardées en Original dans le coffre vont dans la corbeille de l\'ordinateur, d\'où vous pouvez les récupérer tant qu\'elle n\'est pas vidée. Les documents et les audios restent sur l\'ordinateur.';
+      'Les photos et vidéos sauvegardées dans le coffre vont dans la corbeille de l\'ordinateur, d\'où vous pouvez les récupérer tant qu\'elle n\'est pas vidée. Si le coffre n\'en a qu\'une version HD ou Compressé (envoyée depuis le téléphone), c\'est cette version, moins nette que l\'original, qui restera. Les documents et les audios restent sur l\'ordinateur.';
 
   @override
   String get pcRemoveWhen => 'Quand les retirer';
@@ -1029,7 +1029,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pcRemoveConfirm =>
-      'Une fois arrivées dans le coffre en Original, et vérifiées auprès du serveur juste avant, les photos et vidéos des dossiers sauvegardés iront dans la corbeille de l\'ordinateur. Vous pourrez les récupérer depuis la corbeille tant que vous ne la videz pas, et toujours depuis le coffre.';
+      'Une fois dans le coffre, et vérifiées auprès du serveur juste avant, les photos et vidéos des dossiers sauvegardés iront dans la corbeille de l\'ordinateur. Si le coffre n\'en garde qu\'une version HD ou Compressé (envoyée depuis le téléphone), c\'est cette version, moins nette que l\'original, qui restera. Vous pourrez récupérer les originaux depuis la corbeille tant que vous ne la videz pas ; le coffre, lui, garde toujours sa copie.';
 
   @override
   String get pcRemoveConfirmAction => 'Activer';
