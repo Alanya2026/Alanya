@@ -159,6 +159,17 @@ class PcBackupView extends StatelessWidget {
                       const Divider(height: 1, indent: 20, endIndent: 20),
                       _Etat(backup: b),
                     ],
+                    // Envois annulés par l'inscrit : ils attendent « Les renvoyer ».
+                    if (s.enabled && b.cancelledCount > 0) ...[
+                      const Divider(height: 1, indent: 20, endIndent: 20),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 8, 12, 8),
+                        child: Row(children: [
+                          Expanded(child: Text(l.pcBackupCancelled(b.cancelledCount), style: t.bodySmall)),
+                          TextButton(onPressed: b.resendCancelled, child: Text(l.pcBackupResend)),
+                        ]),
+                      ),
+                    ],
                   ]),
                 ),
                 if (s.folders.any((d) => d.families.contains(SafeboxFamily.photos) || d.families.contains(SafeboxFamily.videos))) ...[

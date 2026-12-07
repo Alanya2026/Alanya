@@ -560,6 +560,7 @@ class PcBackup extends ChangeNotifier {
       source.forget();
       _tropLourds.clear();
       _rapport = await engine.run(s);
+      _annules = await engine.cancelledCount();
       _tropLourdsVus = Map.of(_tropLourds);
       _quand = DateTime.now();
       _erreur = null;
@@ -578,6 +579,32 @@ class PcBackup extends ChangeNotifier {
     } finally {
       if (!_ferme) notifyListeners();
     }
+  }
+
+  /// Envois de la sauvegarde annulés par l'inscrit (07/12/2026, comme sur
+  /// le téléphone) : ils ne repartent plus d'eux-mêmes ; « Les renvoyer ».
+  int _annules = 0;
+  int get cancelledCount => _annules;
+
+  /// À appeler avant d'annuler ces envois ([keys] : leurs
+  /// [SafeboxUploadJob.backupKey]), puis [refreshCancelled] après.
+  Future<void> markCancelled(Iterable<String> keys) => engine.markCancelled(keys);
+
+  Future<void> refreshCancelled() async {
+    final n = await engine.cancelledCount();
+    if (n == _annules || _ferme) return;
+    _annules = n;
+    notifyListeners();
+  }
+
+  /// « Les renvoyer » : les annulés repartent, comme neufs, dans un passage
+  /// lancé tout de suite (ou juste après celui en cours).
+  Future<void> resendCancelled() async {
+    await engine.resendCancelled();
+    _annules = 0;
+    if (_ferme) return;
+    notifyListeners();
+    unawaited(runNow());
   }
 
   /// Ce qu'enverrait [dossier] : tous ses fichiers des types retenus, avant

@@ -270,6 +270,30 @@ class Vault extends ChangeNotifier {
     }
   }
 
+  /// Annule ces envois (la croix d'un envoi, « Tout annuler »). Ceux de la
+  /// sauvegarde ne repartent plus d'eux-mêmes (07/12/2026) : notés avant
+  /// l'annulation, sinon un passage entre les deux les relancerait.
+  Future<void> cancelUploads(Iterable<String> jobIds) async {
+    final ids = jobIds.toSet();
+    final cles = [
+      for (final j in uploads.jobs)
+        if (ids.contains(j.id) && j.backupKey != null) j.backupKey!,
+    ];
+    if (cles.isNotEmpty) {
+      try {
+        await pcBackup.markCancelled(cles);
+      } catch (e) {
+        debugPrint('[Sauvegarde PC] annulation non notée : $e');
+      }
+    }
+    await uploads.cancelMany(ids);
+    if (cles.isNotEmpty) await pcBackup.refreshCancelled();
+  }
+
+  /// « Tout annuler » : tous les envois pas encore arrivés dans le coffre.
+  Future<void> cancelAllUploads() =>
+      cancelUploads([for (final j in uploads.jobs) if (j.state != SafeboxUploadState.completed) j.id]);
+
   /// Déconnexion : les envois s'arrêtent et la liste gardée sur l'ordinateur
   /// ne se réécrit plus (elle va être effacée).
   Future<void> close() async {

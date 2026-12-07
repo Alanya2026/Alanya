@@ -254,5 +254,11 @@
   "settingsKeepRunningHint": "The PC backup and uploads carry on. To really quit: Alanya icon near the clock › Quit.",
   "settingsAutostart": "Start when the computer starts",
   "settingsAutostartHint": "Alanya SafeBox opens hidden near the clock when you sign in to the computer, so the PC backup runs without you thinking about it.",
-  "settingsTrayUnavailable": "The icon near the clock isn't available on this system: closing the window quits the app."
+  "settingsTrayUnavailable": "The icon near the clock isn't available on this system: closing the window quits the app.",
+  "cancelAll": "Cancel all",
+  "cancelAllConfirm": "{n, plural, =1{Cancel the upload in progress?} other{Cancel the {n} uploads in progress?}} What's already been sent will be lost.",
+  "cancelAllKeep": "Keep uploading",
+  "cancelBackupNote": "PC backup files won't restart on their own; “Send again”, in PC backup, will restart them.",
+  "pcBackupCancelled": "{n, plural, =1{1 backup file cancelled: it won't restart on its own.} other{{n} backup files cancelled: they won't restart on their own.}}",
+  "pcBackupResend": "Send again"
 }

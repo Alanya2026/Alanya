@@ -10606,4 +10606,44 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get safeboxCancelAll => 'Tout annuler';
+
+  @override
+  String safeboxCancelAllConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Annuler les $count envois en cours ?',
+      one: 'Annuler l\'envoi en cours ?',
+    );
+    return '$_temp0 Ce qui est déjà parti sera perdu.';
+  }
+
+  @override
+  String get safeboxCancelAllKeep => 'Continuer les envois';
+
+  @override
+  String get safeboxCancelBackupNote =>
+      'Ceux de la sauvegarde automatique ne repartiront pas d\'eux-mêmes ; « Les renvoyer » les relancera.';
+
+  @override
+  String get safeboxCancelBackupNoteOne =>
+      'Ce fichier de la sauvegarde automatique ne repartira pas de lui-même ; « Les renvoyer » le relancera.';
+
+  @override
+  String safeboxBackupCancelled(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count fichiers de la sauvegarde annulés : ils ne repartent pas d\'eux-mêmes.',
+      one: '1 fichier de la sauvegarde annulé : il ne repart pas de lui-même.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeboxBackupResend => 'Les renvoyer';
 }

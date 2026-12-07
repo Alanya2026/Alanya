@@ -1147,4 +1147,40 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get settingsTrayUnavailable =>
       'L\'icône près de l\'horloge n\'est pas disponible sur ce système : fermer la fenêtre quitte l\'application.';
+
+  @override
+  String get cancelAll => 'Tout annuler';
+
+  @override
+  String cancelAllConfirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Annuler les $n envois en cours ?',
+      one: 'Annuler l\'envoi en cours ?',
+    );
+    return '$_temp0 Ce qui est déjà parti sera perdu.';
+  }
+
+  @override
+  String get cancelAllKeep => 'Continuer les envois';
+
+  @override
+  String get cancelBackupNote =>
+      'Ceux de la sauvegarde du PC ne repartiront pas d\'eux-mêmes ; « Les renvoyer », dans Sauvegarde du PC, les relancera.';
+
+  @override
+  String pcBackupCancelled(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other:
+          '$n fichiers de la sauvegarde annulés : ils ne repartent pas d\'eux-mêmes.',
+      one: '1 fichier de la sauvegarde annulé : il ne repart pas de lui-même.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pcBackupResend => 'Les renvoyer';
 }

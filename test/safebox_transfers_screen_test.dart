@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:alanya_safebox/alanya_safebox.dart';
@@ -70,6 +71,67 @@ void main() {
     await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(fr.safeboxCancelUpload)));
     await tester.pumpAndSettle();
     expect(envois.jobs, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  // 07/12/2026, retours d'un testeur.
+  testWidgets('« Tout annuler » : tout part, la sauvegarde ne relance pas ses fichiers, « Les renvoyer » le fait', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'safebox_backup_settings_v1': jsonEncode(const SafeboxBackupSettings(
+        enabled: true,
+        families: {SafeboxFamily.photos},
+        galleryFolders: {'camera'},
+      ).toJson()),
+      'safebox_backup_records_v1': jsonEncode({
+        'g:1': const SafeboxBackupRecord(state: SafeboxBackupState.queued, size: 1, modifiedMs: 0, jobId: 'auto').toJson(),
+      }),
+    });
+    SafeboxUploadJob job(String id, String nom, {String? cle}) => SafeboxUploadJob(
+          id: id, folderId: 11, name: nom, mime: null, sourcePath: '/x', sourceSize: 1,
+          sourceModifiedMs: 0, ownsSource: false, plainSize: 1 << 20, originalSize: null, compressed: false,
+          backupKey: cle,
+        )..state = SafeboxUploadState.paused;
+    final api = TalkyApiClient(client: MockClient((_) async => http.Response('{}', 404)));
+    final envois = SafeboxUploadManager(
+      transport: ApiSafeboxTransport(api),
+      store: _Memoire([job('auto', 'IMG_1.jpg', cle: 'g:1'), job('main', 'Contrat.pdf')]),
+    );
+    await envois.resumeAll();
+    final c = SafeboxController(api: api, uploadManager: envois);
+    addTearDown(c.dispose);
+    await c.loadBackupSettings();
+    await tester.pumpWidget(ChangeNotifierProvider<SafeboxController>.value(
+      value: c,
+      child: MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('fr'),
+        home: const SafeboxTransfersView(),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(fr.safeboxCancelAll));
+    await tester.pumpAndSettle();
+    expect(find.text('${fr.safeboxCancelAllConfirm(2)}\n\n${fr.safeboxCancelBackupNote}'), findsOneWidget);
+    // On renonce : rien ne bouge.
+    await tester.tap(find.text(fr.safeboxCancelAllKeep));
+    await tester.pumpAndSettle();
+    expect(envois.jobs, hasLength(2));
+    await tester.tap(find.text(fr.safeboxCancelAll));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(AlertDialog), matching: find.text(fr.safeboxCancelAll)));
+    await tester.pumpAndSettle();
+    expect(envois.jobs, isEmpty);
+    expect((await c.backup.records())['g:1']!.state, SafeboxBackupState.cancelled,
+        reason: 'le fichier de la sauvegarde ne repart pas de lui-même');
+    expect(c.backupCancelled, 1);
+    expect(find.text(fr.safeboxBackupCancelled(1)), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('safebox-backup-resend')));
+    await tester.pumpAndSettle();
+    expect(await c.backup.records(), isEmpty, reason: 'il repartira au prochain passage, comme neuf');
+    expect(c.backupCancelled, 0);
+    expect(find.text(fr.safeboxBackupCancelled(1)), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

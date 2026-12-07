@@ -17499,6 +17499,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{count, plural, =1{« {name} » est déjà en cours d\'ajout.} other{{count} fichiers sont déjà en cours d\'ajout.}}'**
   String safeboxAlreadyAdding(int count, String name);
+
+  /// No description provided for @safeboxCancelAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout annuler'**
+  String get safeboxCancelAll;
+
+  /// No description provided for @safeboxCancelAllConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Annuler l\'envoi en cours ?} other{Annuler les {count} envois en cours ?}} Ce qui est déjà parti sera perdu.'**
+  String safeboxCancelAllConfirm(int count);
+
+  /// No description provided for @safeboxCancelAllKeep.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer les envois'**
+  String get safeboxCancelAllKeep;
+
+  /// No description provided for @safeboxCancelBackupNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ceux de la sauvegarde automatique ne repartiront pas d\'eux-mêmes ; « Les renvoyer » les relancera.'**
+  String get safeboxCancelBackupNote;
+
+  /// No description provided for @safeboxCancelBackupNoteOne.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier de la sauvegarde automatique ne repartira pas de lui-même ; « Les renvoyer » le relancera.'**
+  String get safeboxCancelBackupNoteOne;
+
+  /// No description provided for @safeboxBackupCancelled.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 fichier de la sauvegarde annulé : il ne repart pas de lui-même.} other{{count} fichiers de la sauvegarde annulés : ils ne repartent pas d\'eux-mêmes.}}'**
+  String safeboxBackupCancelled(int count);
+
+  /// No description provided for @safeboxBackupResend.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les renvoyer'**
+  String get safeboxBackupResend;
 }
 
 class _AppLocalizationsDelegate

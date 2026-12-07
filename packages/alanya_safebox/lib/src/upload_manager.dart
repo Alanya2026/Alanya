@@ -638,23 +638,33 @@ class SafeboxUploadManager extends ChangeNotifier {
   }
 
   /// Abandonne un envoi : l'espace réservé est libéré côté serveur.
-  Future<void> cancel(String jobId) async {
-    final j = _jobs.where((x) => x.id == jobId).firstOrNull;
-    if (j == null) return;
-    _annules.add(jobId);
-    _couper(jobId);
-    if (j.fileId != null) {
-      try {
-        await _transport.cancel(j.fileId!);
-      } catch (e) {
-        // Le serveur abandonnera de lui-même l'envoi après 48 h sans nouvelles.
-        debugPrint('[Coffre] annulation non transmise : $e');
-      }
+  Future<void> cancel(String jobId) => cancelMany([jobId]);
+
+  /// Abandonne ces envois (« Tout annuler », 07/12/2026) : ils quittent la
+  /// liste tout de suite, puis le serveur libère l'espace réservé de ceux
+  /// qui en avaient un (les autres n'ont encore rien réservé).
+  Future<void> cancelMany(Iterable<String> jobIds) async {
+    final ids = jobIds.toSet();
+    final partants = _jobs.where((j) => ids.contains(j.id)).toList();
+    if (partants.isEmpty) return;
+    for (final j in partants) {
+      _annules.add(j.id);
+      _couper(j.id);
     }
-    await _nettoyer(j);
-    _jobs.remove(j);
+    _jobs.removeWhere((j) => ids.contains(j.id));
     await _sauver();
     notifyListeners();
+    for (final j in partants) {
+      if (j.fileId != null) {
+        try {
+          await _transport.cancel(j.fileId!);
+        } catch (e) {
+          // Le serveur abandonnera de lui-même l'envoi après 48 h sans nouvelles.
+          debugPrint('[Coffre] annulation non transmise : $e');
+        }
+      }
+      await _nettoyer(j);
+    }
   }
 
   /// Retire de la liste les envois terminés ou en échec.

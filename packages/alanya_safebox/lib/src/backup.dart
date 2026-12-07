@@ -410,6 +410,11 @@ enum SafeboxBackupState {
 
   /// Confié au gestionnaire d'envois.
   queued,
+
+  /// Envoi annulé par l'inscrit (07/12/2026) : ne repart pas de lui-même ;
+  /// « Les renvoyer » ([SafeboxBackupEngine.resendCancelled]) le relance.
+  /// Modifié sur l'appareil, il repart comme un fichier neuf.
+  cancelled,
 }
 
 class SafeboxBackupRecord {
@@ -714,6 +719,7 @@ class SafeboxBackupEngine {
   /// enregistrée : appliqués à l'enregistrement du lot.
   final Set<String> _arrives = {};
   final Set<String> _abandonnes = {};
+  final Set<String> _annulesPendant = {};
 
   Future<Map<String, SafeboxBackupRecord>> records() => _store.load();
 
@@ -796,11 +802,18 @@ class SafeboxBackupEngine {
       // place manque, ce sont les plus anciens qui attendent.
       final neufs = [for (final it in items) if (await _aReprendre(faits[it.key], it)) it]
         ..sort((a, b) => b.modified.compareTo(a.modified));
-      _retenus = {for (final it in items) it.key};
+      // Les annulés sont hors du compte, comme les illisibles : la barre
+      // atteint la fin sans eux.
+      _retenus = {
+        for (final it in items)
+          if (faits[it.key] case final r when r == null || r.state != SafeboxBackupState.cancelled || !r.matches(it)) it.key,
+      };
       _illisibles.retainAll(_retenus);
       _finis = {
         for (final it in items)
-          if (faits[it.key] case final r? when r.matches(it) && r.state != SafeboxBackupState.queued) it.key,
+          if (faits[it.key] case final r?
+              when r.matches(it) && r.state != SafeboxBackupState.queued && r.state != SafeboxBackupState.cancelled)
+            it.key,
       };
       _publier(listing: false, checked: 0, toCheck: neufs.length);
       var dejaLa = 0, sautes = 0, partis = 0, attenteCharge = 0, sansPlace = 0;
@@ -925,6 +938,9 @@ class SafeboxBackupEngine {
           for (final e in notes.entries) {
             if (_abandonnes.remove(e.key)) {
               frais.remove(e.key);
+            } else if (_annulesPendant.remove(e.key) && e.value.state == SafeboxBackupState.queued) {
+              // Annulé avant que sa fiche soit enregistrée.
+              frais[e.key] = e.value.copyWith(state: SafeboxBackupState.cancelled);
             } else {
               frais[e.key] = _arrives.remove(e.key) ? e.value.copyWith(state: SafeboxBackupState.saved) : e.value;
             }
@@ -948,6 +964,7 @@ class SafeboxBackupEngine {
       if (progress.value != null) _publier(listing: false, checked: 0, toCheck: 0);
       _arrives.clear();
       _abandonnes.clear();
+      _annulesPendant.clear();
     }
   }
 
@@ -978,6 +995,44 @@ class SafeboxBackupEngine {
         if (_enCours) _abandonnes.add(key);
         final faits = await _store.load();
         if (faits.remove(key) != null) await _store.save(faits);
+      });
+
+  /// L'inscrit a annulé ces envois de la sauvegarde ([keys] : leurs
+  /// [SafeboxUploadJob.backupKey]) : ils ne repartent plus d'eux-mêmes
+  /// (07/12/2026 ; avant, ils revenaient au passage suivant, trois fois).
+  /// À appeler avant d'annuler les envois : un passage entre les deux les
+  /// croirait perdus et les relancerait.
+  Future<void> markCancelled(Iterable<String> keys) => _exclusif(() async {
+        final cles = keys.toSet();
+        if (cles.isEmpty) return;
+        if (_enCours) _annulesPendant.addAll(cles);
+        final faits = await _store.load();
+        var change = false;
+        for (final k in cles) {
+          final r = faits[k];
+          if (r == null || r.state != SafeboxBackupState.queued) continue;
+          faits[k] = r.copyWith(state: SafeboxBackupState.cancelled);
+          change = true;
+        }
+        if (change) await _store.save(faits);
+        _retenus.removeAll(cles);
+        _finis.removeAll(cles);
+        if (progress.value != null) _publier();
+      });
+
+  /// Combien d'envois de la sauvegarde l'inscrit a annulés.
+  Future<int> cancelledCount() async =>
+      (await _store.load()).values.where((r) => r.state == SafeboxBackupState.cancelled).length;
+
+  /// « Les renvoyer » : les fichiers annulés repartent au prochain passage,
+  /// comme neufs (essais remis à zéro). Rend leur nombre.
+  Future<int> resendCancelled() => _exclusif(() async {
+        final faits = await _store.load();
+        final avant = faits.length;
+        faits.removeWhere((_, r) => r.state == SafeboxBackupState.cancelled);
+        final n = avant - faits.length;
+        if (n > 0) await _store.save(faits);
+        return n;
       });
 
   /// Les photos et vidéos de la galerie qui peuvent quitter le téléphone :

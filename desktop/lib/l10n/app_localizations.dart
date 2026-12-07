@@ -1627,6 +1627,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'L\'icône près de l\'horloge n\'est pas disponible sur ce système : fermer la fenêtre quitte l\'application.'**
   String get settingsTrayUnavailable;
+
+  /// No description provided for @cancelAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout annuler'**
+  String get cancelAll;
+
+  /// No description provided for @cancelAllConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{Annuler l\'envoi en cours ?} other{Annuler les {n} envois en cours ?}} Ce qui est déjà parti sera perdu.'**
+  String cancelAllConfirm(int n);
+
+  /// No description provided for @cancelAllKeep.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer les envois'**
+  String get cancelAllKeep;
+
+  /// No description provided for @cancelBackupNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ceux de la sauvegarde du PC ne repartiront pas d\'eux-mêmes ; « Les renvoyer », dans Sauvegarde du PC, les relancera.'**
+  String get cancelBackupNote;
+
+  /// No description provided for @pcBackupCancelled.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 fichier de la sauvegarde annulé : il ne repart pas de lui-même.} other{{n} fichiers de la sauvegarde annulés : ils ne repartent pas d\'eux-mêmes.}}'**
+  String pcBackupCancelled(int n);
+
+  /// No description provided for @pcBackupResend.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les renvoyer'**
+  String get pcBackupResend;
 }
 
 class _AppLocalizationsDelegate

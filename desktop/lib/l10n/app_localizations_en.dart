@@ -1139,4 +1139,39 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsTrayUnavailable =>
       'The icon near the clock isn\'t available on this system: closing the window quits the app.';
+
+  @override
+  String get cancelAll => 'Cancel all';
+
+  @override
+  String cancelAllConfirm(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Cancel the $n uploads in progress?',
+      one: 'Cancel the upload in progress?',
+    );
+    return '$_temp0 What\'s already been sent will be lost.';
+  }
+
+  @override
+  String get cancelAllKeep => 'Keep uploading';
+
+  @override
+  String get cancelBackupNote =>
+      'PC backup files won\'t restart on their own; “Send again”, in PC backup, will restart them.';
+
+  @override
+  String pcBackupCancelled(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n backup files cancelled: they won\'t restart on their own.',
+      one: '1 backup file cancelled: it won\'t restart on its own.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get pcBackupResend => 'Send again';
 }

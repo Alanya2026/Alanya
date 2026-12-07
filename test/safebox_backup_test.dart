@@ -349,6 +349,77 @@ void main() {
       expect((await store.load())['g:1']!.state, SafeboxBackupState.saved);
     });
 
+    // 07/12/2026 : « Tout annuler », retours d'un testeur.
+    test('envoi annulé par l\'inscrit : ne repart pas de lui-même, « Les renvoyer » le relance', () async {
+      await ajouter('1', 'a.jpg', SafeboxFamily.photos, 1000, graine: 1);
+      await ajouter('2', 'b.jpg', SafeboxFamily.photos, 1000, graine: 2);
+      final vivants = <String>{};
+      SafeboxBackupEngine m2() => SafeboxBackupEngine(
+            device: tel,
+            api: srv,
+            enqueue: (u) async {
+              envoyes.add(u);
+              final id = 'job${envoyes.length}';
+              vivants.add(id);
+              return id;
+            },
+            freeSpace: () async => libre,
+            maxFileBytes: () => 1 << 30,
+            charging: () async => true,
+            jobAlive: (id) async => vivants.contains(id),
+            store: store,
+          );
+      final m = m2();
+      await m.run(reglages);
+      expect(envoyes.length, 2);
+      expect(m.progress.value!.total, 2);
+      // « Tout annuler » : noté, puis les envois partent de la liste.
+      await m.markCancelled(['g:1', 'g:2']);
+      vivants.clear();
+      expect(await m.cancelledCount(), 2);
+      expect(m.progress.value!.total, 0, reason: 'hors du compte, la barre ne reste pas à mi-chemin');
+      await m.run(reglages);
+      expect(envoyes.length, 2, reason: 'rien ne repart de lui-même');
+      expect(await m.pending(reglages), isEmpty);
+      expect(m.progress.value!.complete, isTrue);
+      // Modifié sur le téléphone : il repart comme un fichier neuf.
+      tel.toucher('g:2');
+      await m.run(reglages);
+      expect(envoyes.map((u) => u.item.name), ['a.jpg', 'b.jpg', 'b.jpg']);
+      expect(await m.cancelledCount(), 1);
+      // « Les renvoyer » : repart au passage suivant, essais remis à zéro.
+      expect(await m.resendCancelled(), 1);
+      expect(await m.cancelledCount(), 0);
+      await m.run(reglages);
+      expect(envoyes.map((u) => u.item.name), ['a.jpg', 'b.jpg', 'b.jpg', 'a.jpg']);
+      expect((await store.load())['g:1']!.attempts, 1);
+    });
+
+    test('annulé pendant le passage qui l\'envoie, avant que sa fiche soit écrite : reste annulé', () async {
+      await ajouter('1', 'a.jpg', SafeboxFamily.photos, 1000, graine: 1);
+      late SafeboxBackupEngine m;
+      m = SafeboxBackupEngine(
+        device: tel,
+        api: srv,
+        enqueue: (u) async {
+          envoyes.add(u);
+          // L'inscrit annule aussitôt confié, la fiche n'est pas encore écrite.
+          await m.markCancelled([u.item.key]);
+          return 'job${envoyes.length}';
+        },
+        freeSpace: () async => libre,
+        maxFileBytes: () => 1 << 30,
+        charging: () async => true,
+        jobAlive: (_) async => false,
+        store: store,
+      );
+      await m.run(reglages);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect((await store.load())['g:1']!.state, SafeboxBackupState.cancelled);
+      await m.run(reglages);
+      expect(envoyes.length, 1);
+    });
+
     // 11/11/2026 : la barre de l'accueil et de la notification.
     test('progression : sur tous les fichiers retenus, elle ne recule jamais', () async {
       await ajouter('1', 'deja.jpg', SafeboxFamily.photos, 1000, graine: 1);
@@ -358,7 +429,9 @@ void main() {
       final m = moteur();
       expect(m.progress.value, isNull, reason: 'rien avant le premier passage');
       final vus = <SafeboxBackupProgress>[];
-      m.progress.addListener(() => vus.add(m.progress.value!));
+      m.progress.addListener(() {
+        if (m.progress.value case final p?) vus.add(p);
+      });
       await m.run(reglages);
       expect(vus.first.listing, isTrue, reason: 'd\'abord la recherche des fichiers');
       expect(vus.any((p) => p.analysing && p.toCheck == 3), isTrue);

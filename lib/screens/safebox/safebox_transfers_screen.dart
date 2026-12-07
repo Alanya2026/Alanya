@@ -1,5 +1,5 @@
 //  Transferts du coffre-fort (lot 8, maquette « Transferts ») : les envois vers
-//  le coffre (progression, pause, reprise, échecs) et les téléchargements vers
+//  le coffre (progression, pause, reprise, échecs, « Tout annuler ») et les téléchargements vers
 //  le téléphone (galerie ou ZIP). Onglet de l'accueil, et écran à part depuis
 //  un dossier.
 
@@ -84,7 +84,9 @@ class _Envois extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.read<SafeboxController>();
-    if (jobs.isEmpty) return Center(child: Text(l10n.safeboxNoTransfers));
+    // Envois de la sauvegarde annulés : ils attendent « Les renvoyer ».
+    final annules = c.backupSettings.enabled ? c.backupCancelled : 0;
+    if (jobs.isEmpty && annules == 0) return Center(child: Text(l10n.safeboxNoTransfers));
     final enCours = jobs.reversed.where(safeboxUploadActive).toList();
     final termines = jobs.reversed.where((j) => !safeboxUploadActive(j)).toList();
     final total = enCours.fold<int>(0, (s, j) => s + j.storedSize);
@@ -94,6 +96,28 @@ class _Envois extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       children: [
+        if (annules > 0)
+          _Carte(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(l10n.safeboxBackupCancelled(annules),
+                      style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+                ),
+                AppSpacing.hGapSm,
+                TextButton(
+                  key: const ValueKey('safebox-backup-resend'),
+                  onPressed: c.resendCancelledBackup,
+                  child: Text(l10n.safeboxBackupResend),
+                ),
+              ],
+            ),
+          ),
+        if (jobs.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.xl),
+            child: Center(child: Text(l10n.safeboxNoTransfers)),
+          ),
         if (enCours.isNotEmpty)
           _Carte(
             child: Column(
@@ -107,8 +131,8 @@ class _Envois extends StatelessWidget {
                   child: LinearProgressIndicator(value: total <= 0 ? 0 : envoye / total, minHeight: 6),
                 ),
                 AppSpacing.vGapXs,
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                Wrap(
+                  alignment: WrapAlignment.end,
                   children: [
                     if (enPause)
                       TextButton.icon(
@@ -122,6 +146,11 @@ class _Envois extends StatelessWidget {
                         icon: const Icon(Icons.pause),
                         label: Text(l10n.safeboxPauseAll),
                       ),
+                    TextButton.icon(
+                      onPressed: () => _toutAnnuler(context, enCours),
+                      icon: const Icon(Icons.close),
+                      label: Text(l10n.safeboxCancelAll),
+                    ),
                   ],
                 ),
               ],
@@ -138,6 +167,33 @@ class _Envois extends StatelessWidget {
       ],
     );
   }
+}
+
+/// « Tout annuler » (07/12/2026, retours d'un testeur) : après
+/// confirmation, tous les envois pas encore arrivés partent de la liste ;
+/// ceux de la sauvegarde automatique ne repartent pas d'eux-mêmes.
+Future<void> _toutAnnuler(BuildContext context, List<SafeboxUploadJob> enCours) async {
+  final l10n = context.l10n;
+  final c = context.read<SafeboxController>();
+  final sauvegarde = enCours.any((j) => j.backupKey != null);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      content: Text([
+        l10n.safeboxCancelAllConfirm(enCours.length),
+        if (sauvegarde) l10n.safeboxCancelBackupNote,
+      ].join('\n\n')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.safeboxCancelAllKeep)),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: ctx.colors.error),
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(l10n.safeboxCancelAll),
+        ),
+      ],
+    ),
+  );
+  if (ok == true) await c.cancelAllUploads();
 }
 
 class _LigneEnvoi extends StatelessWidget {
@@ -228,7 +284,7 @@ class _LigneEnvoi extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               IconButton(tooltip: l10n.safeboxRetry, icon: const Icon(Icons.refresh), onPressed: () => c.uploads.retry(job.id)),
-              IconButton(tooltip: MaterialLocalizations.of(context).cancelButtonLabel, icon: const Icon(Icons.close), onPressed: () => c.uploads.cancel(job.id)),
+              IconButton(tooltip: MaterialLocalizations.of(context).cancelButtonLabel, icon: const Icon(Icons.close), onPressed: () => c.cancelUploads([job.id])),
             ],
           ),
         SafeboxUploadState.completed => Icon(Icons.check_circle, color: context.semantic.success),
@@ -254,10 +310,13 @@ class _Annuler extends StatelessWidget {
         final c = context.read<SafeboxController>();
         final ok = await safeboxConfirm(
           context,
-          message: l10n.safeboxCancelUploadConfirm(job.name),
+          message: [
+            l10n.safeboxCancelUploadConfirm(job.name),
+            if (job.backupKey != null) l10n.safeboxCancelBackupNoteOne,
+          ].join('\n\n'),
           action: l10n.safeboxCancelUpload,
         );
-        if (ok) await c.uploads.cancel(job.id);
+        if (ok) await c.cancelUploads([job.id]);
       },
     );
   }

@@ -5198,5 +5198,14 @@
   "safeboxCompressing": "Compression… {percent} % · gardez Alanya ouvert",
   "safeboxAlreadyAdding": "{count, plural, =1{« {name} » est déjà en cours d'ajout.} other{{count} fichiers sont déjà en cours d'ajout.}}",
   "@safeboxCompressing": {"placeholders": {"percent": {"type": "int"}}},
-  "@safeboxAlreadyAdding": {"placeholders": {"count": {"type": "int"}, "name": {"type": "String"}}}
+  "@safeboxAlreadyAdding": {"placeholders": {"count": {"type": "int"}, "name": {"type": "String"}}},
+  "safeboxCancelAll": "Tout annuler",
+  "safeboxCancelAllConfirm": "{count, plural, =1{Annuler l'envoi en cours ?} other{Annuler les {count} envois en cours ?}} Ce qui est déjà parti sera perdu.",
+  "safeboxCancelAllKeep": "Continuer les envois",
+  "safeboxCancelBackupNote": "Ceux de la sauvegarde automatique ne repartiront pas d'eux-mêmes ; « Les renvoyer » les relancera.",
+  "safeboxCancelBackupNoteOne": "Ce fichier de la sauvegarde automatique ne repartira pas de lui-même ; « Les renvoyer » le relancera.",
+  "safeboxBackupCancelled": "{count, plural, =1{1 fichier de la sauvegarde annulé : il ne repart pas de lui-même.} other{{count} fichiers de la sauvegarde annulés : ils ne repartent pas d'eux-mêmes.}}",
+  "safeboxBackupResend": "Les renvoyer",
+  "@safeboxCancelAllConfirm": {"placeholders": {"count": {"type": "int"}}},
+  "@safeboxBackupCancelled": {"placeholders": {"count": {"type": "int"}}}
 }

@@ -9881,4 +9881,29 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get safeboxCancelAll => '全部取消';
+
+  @override
+  String safeboxCancelAllConfirm(int count) {
+    return '取消$count个正在进行的上传？已发送的部分将丢失。';
+  }
+
+  @override
+  String get safeboxCancelAllKeep => '继续上传';
+
+  @override
+  String get safeboxCancelBackupNote => '自动备份的文件不会自行重新开始；点“重新发送”即可重新开始。';
+
+  @override
+  String get safeboxCancelBackupNoteOne => '此自动备份文件不会自行重新开始；点“重新发送”即可重新开始。';
+
+  @override
+  String safeboxBackupCancelled(int count) {
+    return '已取消$count个备份文件：它们不会自行重新开始。';
+  }
+
+  @override
+  String get safeboxBackupResend => '重新发送';
 }

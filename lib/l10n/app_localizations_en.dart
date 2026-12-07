@@ -10491,4 +10491,43 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get safeboxCancelAll => 'Cancel all';
+
+  @override
+  String safeboxCancelAllConfirm(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Cancel the $count uploads in progress?',
+      one: 'Cancel the upload in progress?',
+    );
+    return '$_temp0 What\'s already been sent will be lost.';
+  }
+
+  @override
+  String get safeboxCancelAllKeep => 'Keep uploading';
+
+  @override
+  String get safeboxCancelBackupNote =>
+      'Automatic backup files won\'t restart on their own; “Send again” will restart them.';
+
+  @override
+  String get safeboxCancelBackupNoteOne =>
+      'This automatic backup file won\'t restart on its own; “Send again” will restart it.';
+
+  @override
+  String safeboxBackupCancelled(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count backup files cancelled: they won\'t restart on their own.',
+      one: '1 backup file cancelled: it won\'t restart on its own.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeboxBackupResend => 'Send again';
 }

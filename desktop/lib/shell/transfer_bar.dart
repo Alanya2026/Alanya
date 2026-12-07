@@ -1,5 +1,6 @@
 // En bas de la fenêtre : l'ajout en préparation (analyse, empreintes) puis
-// les envois vers le coffre, avec pause, reprise et détails (lot D4).
+// les envois vers le coffre, avec pause, reprise, « Tout annuler » et
+// détails (lot D4).
 
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
@@ -120,6 +121,7 @@ class _Envois extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           TextButton(onPressed: uploads.pauseAll, child: Text(l.pauseAll)),
+          _ToutAnnuler(uploads: uploads),
           details,
         ],
       );
@@ -129,7 +131,11 @@ class _Envois extends StatelessWidget {
         icon: Icons.pause_circle_outline,
         title: l.uploadsPaused(enPause),
         subtitle: echecs > 0 ? l.uploadsFailed(echecs) : null,
-        actions: [TextButton(onPressed: uploads.resumePaused, child: Text(l.resumeAll)), details],
+        actions: [
+          TextButton(onPressed: uploads.resumePaused, child: Text(l.resumeAll)),
+          _ToutAnnuler(uploads: uploads),
+          details,
+        ],
       );
     }
     return _Cadre(
@@ -143,6 +149,51 @@ class _Envois extends StatelessWidget {
       ],
     );
   }
+}
+
+/// « Tout annuler » (07/12/2026, comme sur le téléphone) : après
+/// confirmation, tous les envois pas encore arrivés partent de la liste ;
+/// ceux de la sauvegarde du PC ne repartent pas d'eux-mêmes.
+class _ToutAnnuler extends StatelessWidget {
+  const _ToutAnnuler({required this.uploads});
+  final SafeboxUploadManager uploads;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+        onPressed: () => confirmCancelAllUploads(context),
+        child: Text(context.l.cancelAll),
+      );
+}
+
+Future<void> confirmCancelAllUploads(BuildContext context) async {
+  final l = context.l;
+  final vault = context.vault;
+  final partants = vault.uploads.jobs.where((j) => j.state != SafeboxUploadState.completed).toList();
+  if (partants.isEmpty) return;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      content: SizedBox(
+        width: 460,
+        child: Text(
+          [
+            l.cancelAllConfirm(partants.length),
+            if (partants.any((j) => j.backupKey != null)) l.cancelBackupNote,
+          ].join('\n\n'),
+          style: const TextStyle(height: 1.45),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l.cancelAllKeep)),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: Palette.danger),
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l.cancelAll),
+        ),
+      ],
+    ),
+  );
+  if (ok == true) await vault.cancelAllUploads();
 }
 
 String uploadErrorText(BuildContext context, String? code) {
@@ -181,6 +232,12 @@ Future<void> showUploadsDialog(BuildContext context) {
           ),
         ),
         actions: [
+          ListenableBuilder(
+            listenable: uploads,
+            builder: (context, _) => uploads.jobs.any((j) => j.state != SafeboxUploadState.completed)
+                ? TextButton(onPressed: () => confirmCancelAllUploads(context), child: Text(l.cancelAll))
+                : const SizedBox.shrink(),
+          ),
           TextButton(onPressed: uploads.clearFinished, child: Text(l.clearFinished)),
           FilledButton(onPressed: () => Navigator.pop(context), child: Text(l.close)),
         ],
@@ -243,7 +300,7 @@ class _LigneEnvoi extends StatelessWidget {
         if (j.state == SafeboxUploadState.failed)
           IconButton(tooltip: l.retry, onPressed: () => uploads.retry(j.id), icon: const Icon(Icons.refresh)),
         if (j.state != SafeboxUploadState.completed)
-          IconButton(tooltip: l.cancel, onPressed: () => uploads.cancel(j.id), icon: const Icon(Icons.close)),
+          IconButton(tooltip: l.cancel, onPressed: () => context.vault.cancelUploads([j.id]), icon: const Icon(Icons.close)),
       ]),
     );
   }

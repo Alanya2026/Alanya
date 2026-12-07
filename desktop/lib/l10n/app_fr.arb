@@ -775,5 +775,13 @@
   "settingsKeepRunningHint": "La sauvegarde du PC et les envois continuent. Pour quitter vraiment : icône Alanya près de l'horloge › Quitter.",
   "settingsAutostart": "Lancer au démarrage de l'ordinateur",
   "settingsAutostartHint": "Alanya Coffre-fort s'ouvre caché près de l'horloge à l'ouverture de votre session : la sauvegarde du PC tourne sans y penser.",
-  "settingsTrayUnavailable": "L'icône près de l'horloge n'est pas disponible sur ce système : fermer la fenêtre quitte l'application."
+  "settingsTrayUnavailable": "L'icône près de l'horloge n'est pas disponible sur ce système : fermer la fenêtre quitte l'application.",
+  "cancelAll": "Tout annuler",
+  "cancelAllConfirm": "{n, plural, =1{Annuler l'envoi en cours ?} other{Annuler les {n} envois en cours ?}} Ce qui est déjà parti sera perdu.",
+  "cancelAllKeep": "Continuer les envois",
+  "cancelBackupNote": "Ceux de la sauvegarde du PC ne repartiront pas d'eux-mêmes ; « Les renvoyer », dans Sauvegarde du PC, les relancera.",
+  "pcBackupCancelled": "{n, plural, =1{1 fichier de la sauvegarde annulé : il ne repart pas de lui-même.} other{{n} fichiers de la sauvegarde annulés : ils ne repartent pas d'eux-mêmes.}}",
+  "pcBackupResend": "Les renvoyer",
+  "@cancelAllConfirm": {"placeholders": {"n": {"type": "int"}}},
+  "@pcBackupCancelled": {"placeholders": {"n": {"type": "int"}}}
 }

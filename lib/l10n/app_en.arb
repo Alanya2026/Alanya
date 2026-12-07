@@ -4159,5 +4159,12 @@
   "safeboxDesktopTitle": "SafeBox on your computer",
   "safeboxDesktopHint": "Open your SafeBox on Windows or Linux: the download page opens in your browser.",
   "safeboxCompressing": "Compressing… {percent}% · keep Alanya open",
-  "safeboxAlreadyAdding": "{count, plural, =1{“{name}” is already being added.} other{{count} files are already being added.}}"
+  "safeboxAlreadyAdding": "{count, plural, =1{“{name}” is already being added.} other{{count} files are already being added.}}",
+  "safeboxCancelAll": "Cancel all",
+  "safeboxCancelAllConfirm": "{count, plural, =1{Cancel the upload in progress?} other{Cancel the {count} uploads in progress?}} What's already been sent will be lost.",
+  "safeboxCancelAllKeep": "Keep uploading",
+  "safeboxCancelBackupNote": "Automatic backup files won't restart on their own; “Send again” will restart them.",
+  "safeboxCancelBackupNoteOne": "This automatic backup file won't restart on its own; “Send again” will restart it.",
+  "safeboxBackupCancelled": "{count, plural, =1{1 backup file cancelled: it won't restart on its own.} other{{count} backup files cancelled: they won't restart on their own.}}",
+  "safeboxBackupResend": "Send again"
 }

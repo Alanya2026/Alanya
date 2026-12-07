@@ -800,10 +800,20 @@ class SafeboxController extends ChangeNotifier {
       // envoi en attente passerait pour perdu et repartirait en double.
       await uploads.reload();
       final r = await backup.run(_reglages);
-      if (r.stop == SafeboxBackupStop.busy) return r;
+      if (r.stop == SafeboxBackupStop.busy) {
+        // « Les renvoyer » pendant un passage : un autre juste après.
+        if (_repasser) _repasserApres = true;
+        return r;
+      }
+      _repasser = false;
       _dernierPassage = r;
       _restants = (await backup.pending(_reglages)).length;
+      _annulesSauvegarde = await backup.cancelledCount();
       notifyListeners();
+      if (_repasserApres) {
+        _repasserApres = false;
+        unawaited(runBackup());
+      }
       // Ce qui vient d'arriver dans le coffre peut quitter le téléphone.
       unawaited(refreshPhoneRemovable());
       return r;
@@ -823,6 +833,51 @@ class SafeboxController extends ChangeNotifier {
   Future<void> _abandonnerEnvoi(String jobId) async {
     final j = uploads.jobs.where((x) => x.id == jobId).firstOrNull;
     if (j != null && j.state == SafeboxUploadState.failed) await uploads.cancel(jobId);
+  }
+
+  /// Envois de la sauvegarde annulés par l'inscrit : ils ne repartent plus
+  /// d'eux-mêmes (07/12/2026) ; « Les renvoyer » dans les transferts.
+  int _annulesSauvegarde = 0;
+  int get backupCancelled => _annulesSauvegarde;
+  bool _repasser = false;
+  bool _repasserApres = false;
+
+  /// Annule ces envois (la croix d'un envoi, « Tout annuler »). Ceux de la
+  /// sauvegarde automatique ne repartent plus d'eux-mêmes : notés avant
+  /// l'annulation, sinon un passage entre les deux les relancerait.
+  Future<void> cancelUploads(Iterable<String> jobIds) async {
+    final ids = jobIds.toSet();
+    final cles = [
+      for (final j in uploads.jobs)
+        if (ids.contains(j.id) && j.backupKey != null) j.backupKey!,
+    ];
+    if (cles.isNotEmpty) {
+      try {
+        await backup.markCancelled(cles);
+      } catch (e) {
+        debugPrint('[Sauvegarde] annulation non notée : $e');
+      }
+    }
+    await uploads.cancelMany(ids);
+    if (cles.isNotEmpty) {
+      _annulesSauvegarde = await backup.cancelledCount();
+      notifyListeners();
+    }
+  }
+
+  /// « Tout annuler » : tous les envois pas encore arrivés dans le coffre.
+  Future<void> cancelAllUploads() =>
+      cancelUploads([for (final j in uploads.jobs) if (j.state != SafeboxUploadState.completed) j.id]);
+
+  /// « Les renvoyer » : les fichiers de la sauvegarde annulés repartent,
+  /// comme neufs, dans un passage lancé tout de suite (ou juste après celui
+  /// en cours).
+  Future<void> resendCancelledBackup() async {
+    await backup.resendCancelled();
+    _annulesSauvegarde = 0;
+    notifyListeners();
+    _repasser = true;
+    unawaited(runBackup());
   }
 
   /// Où en est la sauvegarde ; null avant le premier passage (11/11/2026).

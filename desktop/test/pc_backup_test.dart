@@ -194,6 +194,26 @@ void main() {
     expect((r.queued, r.alreadySaved, r.skipped), (2, 2, 1));
   });
 
+  // 07/12/2026 : « Tout annuler », même règle que le téléphone.
+  test('envoi annulé par l’inscrit : ne repart pas de lui-même, « Les renvoyer » le relance', () async {
+    ecrire('Images/a.jpg', 'a');
+    ecrire('Images/b.jpg', 'b');
+    await sauvegarde.update(PcBackupSettings(enabled: true, folders: [dossier('Images', {SafeboxFamily.photos})]));
+    await sauvegarde.idle;
+    expect(confies, hasLength(2));
+    await sauvegarde.markCancelled([for (final u in confies) u.item.key]);
+    await sauvegarde.refreshCancelled();
+    expect(sauvegarde.cancelledCount, 2);
+    await sauvegarde.runNow();
+    expect(confies, hasLength(2), reason: 'rien ne repart de lui-même');
+    expect(sauvegarde.cancelledCount, 2);
+    await sauvegarde.resendCancelled();
+    expect(sauvegarde.cancelledCount, 0);
+    await sauvegarde.idle;
+    expect(confies.skip(2).map((u) => u.item.name).toSet(), {'a.jpg', 'b.jpg'});
+    expect(confies, hasLength(4), reason: 'repartis comme neufs');
+  });
+
   test('chaque dossier n’envoie que ses types ; cachés et vides laissés de côté', () async {
     ecrire('Mix/photo.jpg', 'p');
     ecrire('Mix/film.mp4', 'f');

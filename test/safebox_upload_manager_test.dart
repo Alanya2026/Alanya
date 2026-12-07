@@ -364,6 +364,26 @@ void main() {
     expect(File('${dossier.path}/source.bin').existsSync(), isFalse);
   });
 
+  test('« Tout annuler » : tous partent de la liste d\'un coup, le serveur libère ce qui était réservé', () async {
+    serveur.erreursPut.addAll(List.filled(5, _reseau));
+    final m = gestionnaire();
+    await m.enqueue(await travail(possede: true), _cle);
+    await attendreEtat(m, SafeboxUploadState.waitingNetwork);
+    final attente = SafeboxUploadJob(
+      id: 'j2', folderId: 1, name: 'b.bin', mime: null, sourcePath: '/x', sourceSize: 1,
+      sourceModifiedMs: 0, ownsSource: false, plainSize: 10, originalSize: null, compressed: false,
+    )..state = SafeboxUploadState.paused;
+    await m.enqueue(attente, _cle);
+    var notifications = 0;
+    m.addListener(() => notifications += 1);
+    await m.cancelMany(['j1', 'j2', 'inconnu']);
+    expect(m.jobs, isEmpty);
+    expect(notifications, 1, reason: 'une seule mise à jour de l\'écran');
+    expect(serveur.appels.where((a) => a == 'cancel'), hasLength(1), reason: 'j2 n\'avait rien réservé');
+    expect(store.cles, isEmpty);
+    expect(store.gardes, isEmpty);
+  });
+
   test('débit : mesuré sur les dernières secondes, oublié après une pause', () {
     final job = SafeboxUploadJob(
       id: 'v', folderId: 1, name: 'v.mp4', mime: null, sourcePath: '/x', sourceSize: 1,

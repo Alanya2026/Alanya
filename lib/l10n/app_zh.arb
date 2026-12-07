@@ -3078,5 +3078,12 @@
   "safeboxDesktopTitle": "电脑上的保险箱",
   "safeboxDesktopHint": "在 Windows 或 Linux 上打开您的保险箱：下载页面将在浏览器中打开。",
   "safeboxCompressing": "正在压缩… {percent}% · 请保持 Alanya 打开",
-  "safeboxAlreadyAdding": "{count, plural, =1{“{name}” 已在添加中。} other{{count} 个文件已在添加中。}}"
+  "safeboxAlreadyAdding": "{count, plural, =1{“{name}” 已在添加中。} other{{count} 个文件已在添加中。}}",
+  "safeboxCancelAll": "全部取消",
+  "safeboxCancelAllConfirm": "取消{count}个正在进行的上传？已发送的部分将丢失。",
+  "safeboxCancelAllKeep": "继续上传",
+  "safeboxCancelBackupNote": "自动备份的文件不会自行重新开始；点“重新发送”即可重新开始。",
+  "safeboxCancelBackupNoteOne": "此自动备份文件不会自行重新开始；点“重新发送”即可重新开始。",
+  "safeboxBackupCancelled": "已取消{count}个备份文件：它们不会自行重新开始。",
+  "safeboxBackupResend": "重新发送"
 }
