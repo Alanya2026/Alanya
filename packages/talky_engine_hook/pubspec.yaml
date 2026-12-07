@@ -1,0 +1,22 @@
+name: talky_engine_hook
+description: >-
+  Branche les canaux natifs d'Alanya (compression vidéo, dossiers de
+  documents) sur chaque moteur Flutter, y compris celui des tâches de fond
+  (WorkManager), et pas seulement sur celui de l'écran principal.
+version: 1.0.0
+publish_to: none
+
+environment:
+  sdk: ">=3.4.0 <4.0.0"
+  flutter: ">=3.22.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      android:
+        package: com.alanya237.enginehook
+        pluginClass: AlanyaEngineHookPlugin

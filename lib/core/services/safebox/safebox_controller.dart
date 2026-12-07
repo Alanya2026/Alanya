@@ -805,8 +805,9 @@ class SafeboxController extends ChangeNotifier {
     unawaited(runBackup());
   }
 
-  /// Un passage de sauvegarde, si elle est activée.
-  Future<SafeboxBackupReport?> runBackup() async {
+  /// Un passage de sauvegarde, si elle est activée. [stopAt] : voir
+  /// [SafeboxBackupEngine.run] (tâche de fond).
+  Future<SafeboxBackupReport?> runBackup({DateTime? stopAt}) async {
     if (!_reglages.enabled) return null;
     try {
       _acces = await device.access();
@@ -814,7 +815,7 @@ class SafeboxController extends ChangeNotifier {
       // Les envois gardés d'abord (tâche de fond, démarrage) : sans eux, un
       // envoi en attente passerait pour perdu et repartirait en double.
       await uploads.reload();
-      final r = await backup.run(_reglages);
+      final r = await backup.run(_reglages, stopAt: stopAt);
       if (r.stop == SafeboxBackupStop.busy) {
         // « Les renvoyer » pendant un passage : un autre juste après.
         if (_repasser) _repasserApres = true;
@@ -1031,6 +1032,12 @@ class SafeboxController extends ChangeNotifier {
 
   /// Un fichier choisi par la sauvegarde part vers le dossier de son type.
   Future<String?> _envoyerSauvegarde(SafeboxBackupUpload u) async {
+    // Déjà confié, sans que sa fiche ait été écrite (passage de fond coupé
+    // par Android, 07/12/2026) : le même envoi, pas un second.
+    for (final j in uploads.jobs.where((j) => j.backupKey == u.item.key && j.sourceFp == u.fp).toList()) {
+      if (_envoiActif(j)) return j.id;
+      if (j.state == SafeboxUploadState.failed) await uploads.cancel(j.id);
+    }
     final famille = familyOf(u.item.name);
     final racine = _overview?.rootIds[famille.root];
     if (racine == null) return null;

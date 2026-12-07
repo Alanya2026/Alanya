@@ -32,6 +32,13 @@ dependencies:
     sdk: flutter
   alanya_safebox:
     path: packages/alanya_safebox
+  # Branche la compression vidéo et les dossiers de documents sur chaque
+  # moteur Flutter, sauvegarde de fond comprise (07/12/2026). Son nom doit
+  # venir après « app » dans l'ordre alphabétique : Gradle évalue les
+  # sous-projets dans cet ordre, et le plugin Flutter de :app échoue si un
+  # plugin l'a été avant lui.
+  talky_engine_hook:
+    path: packages/talky_engine_hook
   flutter_localizations:
     sdk: flutter
   intl: any

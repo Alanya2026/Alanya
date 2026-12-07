@@ -3,6 +3,7 @@ package com.alanya237.alanya
 import android.app.Application
 import android.content.SharedPreferences
 import android.util.Log
+import com.alanya237.enginehook.AlanyaEngineHookPlugin
 import com.hiennv.flutter_callkit_incoming.CallkitConstants
 import com.hiennv.flutter_callkit_incoming.CallkitEventCallback
 import com.hiennv.flutter_callkit_incoming.CallkitNotificationService
@@ -77,6 +78,19 @@ class TalkyApplication : Application() {
         // Tap sur la notification d'un appel vidéo : l'écran Flutter (avec la
         // caméra) plutôt que l'écran natif du plugin. Voir IncomingVideoRedirect.
         IncomingVideoRedirect.register(this)
+        // Compression vidéo et dossiers de documents du coffre sur CHAQUE
+        // moteur Flutter, y compris celui de la sauvegarde de fond lancé par
+        // WorkManager (07/12/2026) : avant, seulement sur l'écran principal.
+        // Avant tout moteur : Application.onCreate passe en premier.
+        AlanyaEngineHookPlugin.setHook { binding ->
+            val messager = binding.binaryMessenger
+            val video = VideoTranscodeBridge.attach(messager, binding.applicationContext)
+            val documents = SafeboxDocumentFolders(binding.applicationContext, null).also { it.attach(messager) }
+            AutoCloseable {
+                video.dispose()
+                documents.dispose()
+            }
+        }
     }
 
     private fun onActiveCallsChanged() {

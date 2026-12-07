@@ -11,6 +11,11 @@
 //
 //  WorkManager laisse une dizaine de minutes à chaque passage : un gros envoi
 //  reprend au suivant, par blocs (section 04).
+//
+//  Depuis le 07/12/2026, la tâche de fond compresse aussi les vidéos et lit les
+//  dossiers de documents : ces canaux natifs sont branchés sur chaque moteur
+//  Flutter (packages/talky_engine_hook, TalkyApplication), plus seulement sur
+//  l'écran principal.
 
 import 'dart:async';
 import 'dart:io';
@@ -206,7 +211,9 @@ Future<void> runSafeboxBackgroundPass({Duration budget = const Duration(minutes:
     unawaited(c.uploads.resumeAll());
     // WorkManager ne lance ce passage que sur un réseau permis par les réglages.
     unawaited(c.uploads.resumeWaitingWifi());
-    await c.runBackup();
+    // Plus de nouvelle compression dans les 3 dernières minutes : une vidéo
+    // coupée par Android en pleine conversion serait à refaire.
+    await c.runBackup(stopAt: fin.subtract(const Duration(minutes: 3)));
     while (DateTime.now().isBefore(fin)) {
       final actifs = c.uploads.jobs.where((j) =>
           j.state == SafeboxUploadState.queued || j.state == SafeboxUploadState.running);

@@ -35,7 +35,9 @@ class MainActivity : FlutterFragmentActivity() {
     // Dossiers de documents de la sauvegarde automatique du coffre. Créé avec
     // l'activité : son sélecteur de dossier doit être enregistré avant
     // qu'elle démarre.
-    private val safeboxDocuments = SafeboxDocumentFolders(this)
+    // Avec écran (sélecteurs de dossiers et de fichiers) : remplace, sur ce
+    // moteur, celle sans écran que TalkyApplication branche partout.
+    private val safeboxDocuments = SafeboxDocumentFolders(this, this)
 
     private var notificationOpenChannel: MethodChannel? = null
     private var pendingNotificationOpen: Map<String, String>? = null
@@ -270,7 +272,8 @@ class MainActivity : FlutterFragmentActivity() {
         PipBridge.attach(flutterEngine.dartExecutor.binaryMessenger, this)
         TripLocationBridge.attach(flutterEngine.dartExecutor.binaryMessenger, this)
         SecureStorageBridge.attach(flutterEngine.dartExecutor.binaryMessenger, this)
-        VideoTranscodeBridge.attach(flutterEngine.dartExecutor.binaryMessenger, this)
+        // La compression vidéo (VideoTranscodeBridge) est branchée sur chaque
+        // moteur, celui-ci compris, par TalkyApplication (07/12/2026).
 
         notificationOpenChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,

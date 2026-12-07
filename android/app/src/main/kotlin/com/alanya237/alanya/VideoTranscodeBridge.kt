@@ -47,21 +47,49 @@ import java.io.File
  *
  * Transformer exige un thread à Looper : tout se passe sur le thread principal,
  * celui du canal. Le travail lourd, lui, est fait par les codecs matériels.
+ *
+ * Une instance par moteur Flutter (07/12/2026) : l'écran principal et la
+ * sauvegarde de fond (WorkManager) ont chacun leur canal, leurs conversions
+ * et leur avancement (les numéros de conversion repartent de zéro dans chaque
+ * moteur). Branchée sur chaque moteur par AlanyaEngineHookPlugin
+ * (TalkyApplication) ; [dispose] arrête ses conversions quand le moteur
+ * s'arrête.
  */
-object VideoTranscodeBridge {
-    private const val TAG = "VideoTranscode"
-    private const val CHANNEL = "com.alanya237.alanya/video_transcode"
-    private const val PROGRESS_INTERVAL_MS = 400L
+class VideoTranscodeBridge private constructor(private val channel: MethodChannel) {
+    companion object {
+        private const val TAG = "VideoTranscode"
+        private const val CHANNEL = "com.alanya237.alanya/video_transcode"
+        private const val PROGRESS_INTERVAL_MS = 400L
 
-    private val mainHandler = Handler(Looper.getMainLooper())
+        private val mainHandler = Handler(Looper.getMainLooper())
+
+        fun attach(messenger: BinaryMessenger, context: Context): VideoTranscodeBridge {
+            val bridge = VideoTranscodeBridge(MethodChannel(messenger, CHANNEL))
+            bridge.listen(context.applicationContext)
+            return bridge
+        }
+    }
+
     private val running = mutableMapOf<String, Transformer>()
-    private var channel: MethodChannel? = null
 
-    fun attach(messenger: BinaryMessenger, context: Context) {
-        val appCtx = context.applicationContext
-        val ch = MethodChannel(messenger, CHANNEL)
-        channel = ch
-        ch.setMethodCallHandler { call, result ->
+    /** Le moteur s'arrête : ses conversions aussi (sinon elles tourneraient pour rien). */
+    fun dispose() {
+        channel.setMethodCallHandler(null)
+        val enCours = running.values.toList()
+        running.clear()
+        mainHandler.post {
+            for (t in enCours) {
+                try {
+                    t.cancel()
+                } catch (e: Exception) {
+                    Log.w(TAG, "arrêt d'une conversion: ${e.message}")
+                }
+            }
+        }
+    }
+
+    private fun listen(appCtx: Context) {
+        channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "capabilities" -> result.success(capabilities())
                 "probe" -> {
@@ -376,7 +404,7 @@ object VideoTranscodeBridge {
             override fun run() {
                 if (running[id] !== transformer) return
                 if (transformer.getProgress(holder) == Transformer.PROGRESS_STATE_AVAILABLE) {
-                    channel?.invokeMethod(
+                    channel.invokeMethod(
                         "progress",
                         mapOf("id" to id, "progress" to holder.progress / 100.0),
                     )

@@ -763,9 +763,9 @@ class SafeboxBackupEngine {
     // Sans [classify], tout y est document : lus seulement si « Documents » est retenu.
     if (ranger != null ? s.families.isNotEmpty : s.families.contains(SafeboxFamily.documents)) {
       for (final d in s.documentFolders) {
-        // Un dossier illisible (droit retiré, ou tâche de fond : le canal des
-        // documents n'existe qu'avec l'application ouverte) ne doit pas
-        // arrêter la sauvegarde des photos et vidéos (11/11/2026).
+        // Un dossier illisible (droit retiré, canal absent) ne doit pas
+        // arrêter la sauvegarde des photos et vidéos (11/11/2026). Depuis le
+        // 07/12/2026, la tâche de fond les lit aussi (AlanyaEngineHookPlugin).
         try {
           for (final it in await device.documentItems(d, since: s.since)) {
             final f = ranger?.call(it.name) ?? it.family;
@@ -789,8 +789,11 @@ class SafeboxBackupEngine {
     ];
   }
 
-  /// Un passage complet.
-  Future<SafeboxBackupReport> run(SafeboxBackupSettings s) async {
+  /// Un passage complet. [stopAt] : passé cette heure, aucun nouveau fichier
+  /// n'est lu ni compressé (la tâche de fond d'Android a une dizaine de
+  /// minutes ; coupée en pleine compression, elle perdait le travail du lot).
+  /// Le reste attend le passage suivant.
+  Future<SafeboxBackupReport> run(SafeboxBackupSettings s, {DateTime? stopAt}) async {
     if (!s.enabled) {
       progress.value = null;
       return const SafeboxBackupReport(stop: SafeboxBackupStop.disabled);
@@ -830,12 +833,15 @@ class SafeboxBackupEngine {
       // dossier de documents) : une seule fois par passage. L'autre attend
       // le passage suivant, où le serveur le dit déjà dans le coffre.
       final empreintes = <String>{};
+      bool tard() => stopAt != null && DateTime.now().isAfter(stopAt);
       for (var i = 0; i < neufs.length; i += batchSize) {
+        if (tard()) break;
         final lot = neufs.sublist(i, i + batchSize > neufs.length ? neufs.length : i + batchSize);
         // Les empreintes du lot, puis une seule question au serveur. La place
         // de chacun est retenue à l'ouverture et rendue s'il ne part pas.
         final ouverts = <({SafeboxDeviceItem item, File file, String fp, SafeboxQuality q, int poids})>[];
         for (final it in lot) {
+          if (tard()) break;
           vus += 1;
           File? f;
           try {
@@ -931,6 +937,11 @@ class SafeboxBackupEngine {
               // Un autre appareil l'envoie : revu au prochain passage.
               _jeter(o.file, it);
             case SafeboxBackupCheck.unknown:
+              // L'heure est passée : pas de compression qui serait coupée.
+              if (tard()) {
+                _jeter(o.file, it);
+                break;
+              }
               // Une vidéo voulue en Original mais trop grosse passe en HD :
               // connu seulement une fois mesurée.
               if (o.q != SafeboxQuality.original && s.chargingOnly && !enCharge) {

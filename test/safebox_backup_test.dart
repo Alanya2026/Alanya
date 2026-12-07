@@ -366,6 +366,40 @@ void main() {
       expect((await store.load())['g:1']!.state, SafeboxBackupState.saved);
     });
 
+    // 07/12/2026 : la tâche de fond (une dizaine de minutes) ne commence plus
+    // de compression qu'Android couperait.
+    test('heure d\'arrêt : plus rien de neuf n\'est lu ni confié ; le reste au passage suivant', () async {
+      await ajouter('1', 'a.jpg', SafeboxFamily.photos, 1000, graine: 1, modifie: DateTime(2026, 10, 3));
+      await ajouter('2', 'b.jpg', SafeboxFamily.photos, 1000, graine: 2, modifie: DateTime(2026, 10, 2));
+      await ajouter('3', 'c.jpg', SafeboxFamily.photos, 1000, graine: 3, modifie: DateTime(2026, 10, 1));
+      // Déjà passée : rien n'est même ouvert.
+      final r0 = await moteur().run(reglages, stopAt: DateTime.now().subtract(const Duration(seconds: 1)));
+      expect(r0.queued, 0);
+      expect(tel.ouvertures, 0);
+      expect(await moteur().records(), isEmpty);
+      // Atteinte pendant la première compression : la suivante n'est pas lancée.
+      final lent = SafeboxBackupEngine(
+        device: tel,
+        api: srv,
+        enqueue: (u) async {
+          envoyes.add(u);
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+          return 'job${envoyes.length}';
+        },
+        freeSpace: () async => libre,
+        maxFileBytes: () => 1 << 30,
+        charging: () async => true,
+        store: store,
+      );
+      final r1 = await lent.run(reglages, stopAt: DateTime.now().add(const Duration(milliseconds: 200)));
+      expect(r1.queued, 1);
+      expect(envoyes.map((u) => u.item.name), ['a.jpg'], reason: 'les plus récents d\'abord');
+      expect((await store.load()).keys, ['g:1'], reason: 'sa fiche est écrite');
+      // Passage suivant, sans heure d'arrêt : les deux autres.
+      await moteur().run(reglages);
+      expect(envoyes.map((u) => u.item.name), ['a.jpg', 'b.jpg', 'c.jpg']);
+    });
+
     // 07/12/2026 : « Tout annuler », retours d'un testeur.
     test('envoi annulé par l\'inscrit : ne repart pas de lui-même, « Les renvoyer » le relance', () async {
       await ajouter('1', 'a.jpg', SafeboxFamily.photos, 1000, graine: 1);

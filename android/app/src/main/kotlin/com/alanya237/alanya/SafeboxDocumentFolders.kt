@@ -3,6 +3,8 @@ package com.alanya237.alanya
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.content.ContentUris
 import android.os.Environment
 import android.os.StatFs
@@ -44,8 +46,15 @@ import java.util.concurrent.Executors
  *    dans le coffre si l'inscrit le veut (07/11/2026).
  *
  * Les listes et copies tournent hors du fil principal.
+ *
+ * Sans [activity] (07/12/2026) : la sauvegarde de fond (WorkManager), dans un
+ * moteur Flutter sans écran, liste et copie les documents des dossiers déjà
+ * choisis (le droit de lecture gardé vaut pour toute l'application) ; seuls
+ * les sélecteurs (pickFolder, pickFiles) exigent l'écran. Branchée sur chaque
+ * moteur par AlanyaEngineHookPlugin (TalkyApplication) ; MainActivity la
+ * remplace sur le sien par une instance avec écran.
  */
-class SafeboxDocumentFolders(private val activity: FragmentActivity) {
+class SafeboxDocumentFolders(private val context: Context, activity: FragmentActivity?) {
     companion object {
         private const val TAG = "SafeboxDocuments"
         const val CHANNEL = "com.alanya/safebox_documents"
@@ -53,26 +62,43 @@ class SafeboxDocumentFolders(private val activity: FragmentActivity) {
         private const val FICHIERS_MAX = 5000
     }
 
+    // Paresseux : MainActivity crée l'instance avant d'être rattachée à
+    // l'application (applicationContext encore nul à ce moment-là).
+    private val appCtx: Context by lazy { context.applicationContext }
+    private val principal = Handler(Looper.getMainLooper())
     private val travail = Executors.newSingleThreadExecutor()
+    private var canal: MethodChannel? = null
     private var enAttente: MethodChannel.Result? = null
     private var fichiersEnAttente: MethodChannel.Result? = null
 
     // Enregistrés dans onCreate : un lanceur doit l'être avant que l'activité démarre.
-    private val choix: ActivityResultLauncher<Uri?> =
-        activity.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> choisi(uri) }
-    private val choixFichiers: ActivityResultLauncher<Array<String>> =
-        activity.registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> fichiersChoisis(uris) }
+    private val choix: ActivityResultLauncher<Uri?>? =
+        activity?.registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri -> choisi(uri) }
+    private val choixFichiers: ActivityResultLauncher<Array<String>>? =
+        activity?.registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris -> fichiersChoisis(uris) }
+
+    /** Le moteur s'arrête : plus de travail en attente. */
+    fun dispose() {
+        canal?.setMethodCallHandler(null)
+        canal = null
+        travail.shutdownNow()
+    }
 
     fun attach(messenger: BinaryMessenger) {
-        MethodChannel(messenger, CHANNEL).setMethodCallHandler { call, result ->
+        val ch = MethodChannel(messenger, CHANNEL)
+        canal = ch
+        ch.setMethodCallHandler { call, result ->
             when (call.method) {
                 "pickFolder" -> {
-                    if (enAttente != null) {
+                    val lanceur = choix
+                    if (lanceur == null) {
+                        result.error("no_activity", "Choix de dossier impossible sans écran", null)
+                    } else if (enAttente != null) {
                         result.error("busy", "Un choix de dossier est déjà ouvert", null)
                     } else {
                         enAttente = result
                         try {
-                            choix.launch(null)
+                            lanceur.launch(null)
                         } catch (e: Exception) {
                             enAttente = null
                             result.error("pick_failed", e.message, null)
@@ -80,13 +106,16 @@ class SafeboxDocumentFolders(private val activity: FragmentActivity) {
                     }
                 }
                 "pickFiles" -> {
-                    if (fichiersEnAttente != null) {
+                    val lanceur = choixFichiers
+                    if (lanceur == null) {
+                        result.error("no_activity", "Choix de fichiers impossible sans écran", null)
+                    } else if (fichiersEnAttente != null) {
                         result.error("busy", "Un choix de fichiers est déjà ouvert", null)
                     } else {
                         val types = call.argument<List<String>>("mimeTypes")?.takeIf { it.isNotEmpty() } ?: listOf("*/*")
                         fichiersEnAttente = result
                         try {
-                            choixFichiers.launch(types.toTypedArray())
+                            lanceur.launch(types.toTypedArray())
                         } catch (e: Exception) {
                             fichiersEnAttente = null
                             result.error("pick_failed", e.message, null)
@@ -115,7 +144,7 @@ class SafeboxDocumentFolders(private val activity: FragmentActivity) {
                     val uri = call.argument<String>("uri")
                     try {
                         if (uri != null) {
-                            activity.contentResolver.releasePersistableUriPermission(
+                            appCtx.contentResolver.releasePersistableUriPermission(
                                 Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION,
                             )
                         }
@@ -138,14 +167,19 @@ class SafeboxDocumentFolders(private val activity: FragmentActivity) {
     }
 
     private fun enFond(result: MethodChannel.Result, action: () -> Any?) {
-        travail.execute {
-            try {
-                val valeur = action()
-                activity.runOnUiThread { result.success(valeur) }
-            } catch (e: Exception) {
-                Log.w(TAG, "échec : ${e.message}")
-                activity.runOnUiThread { result.error("failed", e.message, null) }
+        try {
+            travail.execute {
+                try {
+                    val valeur = action()
+                    principal.post { result.success(valeur) }
+                } catch (e: Exception) {
+                    Log.w(TAG, "échec : ${e.message}")
+                    principal.post { result.error("failed", e.message, null) }
+                }
             }
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            // Moteur arrêté entre-temps.
+            result.error("stopped", e.message, null)
         }
     }
 
@@ -157,8 +191,8 @@ class SafeboxDocumentFolders(private val activity: FragmentActivity) {
             return
         }
         try {
-            activity.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            result.success(mapOf("uri" to uri.toString(), "name" to nomDuDossier(activity, uri)))
+            appCtx.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            result.success(mapOf("uri" to uri.toString(), "name" to nomDuDossier(appCtx, uri)))
         } catch (e: Exception) {
             result.error("permission_failed", e.message, null)
         }
@@ -178,7 +212,7 @@ class SafeboxDocumentFolders(private val activity: FragmentActivity) {
     private fun decrire(uri: Uri): Map<String, Any?> {
         var nom = uri.lastPathSegment?.substringAfterLast('/') ?: "fichier"
         var taille = -1L
-        activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
+        appCtx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)
             ?.use { c ->
                 if (c.moveToFirst()) {
                     if (!c.isNull(0)) nom = c.getString(0)
@@ -203,7 +237,7 @@ class SafeboxDocumentFolders(private val activity: FragmentActivity) {
     private fun numeroMedia(chemin: String): String? {
         val type = "${MediaStore.Files.FileColumns.MEDIA_TYPE} IN (" +
             "${MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE}, ${MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO})"
-        activity.contentResolver.query(
+        appCtx.contentResolver.query(
             MediaStore.Files.getContentUri("external"),
             arrayOf(MediaStore.MediaColumns._ID),
             "${MediaStore.MediaColumns.DATA} = ? AND $type",
@@ -253,7 +287,7 @@ class SafeboxDocumentFolders(private val activity: FragmentActivity) {
 
     @Suppress("DEPRECATION") // DATA : le seul moyen d'obtenir le chemin d'un média.
     private fun cheminMedia(uri: Uri): String? =
-        activity.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)
+        appCtx.contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)
             ?.use { c -> if (c.moveToFirst() && !c.isNull(0)) c.getString(0) else null }
 
     private fun nomDuDossier(context: Context, arbre: Uri): String {
@@ -276,7 +310,7 @@ class SafeboxDocumentFolders(private val activity: FragmentActivity) {
         fun parcourir(docId: String, profondeur: Int) {
             if (profondeur > PROFONDEUR_MAX || out.size >= FICHIERS_MAX) return
             val enfants = DocumentsContract.buildChildDocumentsUriUsingTree(arbre, docId)
-            activity.contentResolver.query(enfants, colonnes, null, null, null)?.use { c ->
+            appCtx.contentResolver.query(enfants, colonnes, null, null, null)?.use { c ->
                 while (c.moveToNext() && out.size < FICHIERS_MAX) {
                     val id = c.getString(0) ?: continue
                     val nom = c.getString(1) ?: continue
@@ -307,7 +341,7 @@ class SafeboxDocumentFolders(private val activity: FragmentActivity) {
 
     private fun copier(uri: Uri, cible: File): Boolean {
         cible.parentFile?.mkdirs()
-        val entree = activity.contentResolver.openInputStream(uri) ?: return false
+        val entree = appCtx.contentResolver.openInputStream(uri) ?: return false
         entree.use { e -> cible.outputStream().use { s -> e.copyTo(s, 256 * 1024) } }
         return true
     }
