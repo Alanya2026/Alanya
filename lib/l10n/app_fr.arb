@@ -5207,5 +5207,7 @@
   "safeboxBackupCancelled": "{count, plural, =1{1 fichier de la sauvegarde annulé : il ne repart pas de lui-même.} other{{count} fichiers de la sauvegarde annulés : ils ne repartent pas d'eux-mêmes.}}",
   "safeboxBackupResend": "Les renvoyer",
   "@safeboxCancelAllConfirm": {"placeholders": {"count": {"type": "int"}}},
-  "@safeboxBackupCancelled": {"placeholders": {"count": {"type": "int"}}}
+  "@safeboxBackupCancelled": {"placeholders": {"count": {"type": "int"}}},
+  "safeboxBackupChargingOnlyHint": "Les photos et vidéos à mettre en HD ou Compressé attendent que le téléphone soit branché ; celles en Original partent quand même.",
+  "safeboxBackupChargingOnlyAll": "Tout est en HD ou Compressé : application fermée, la sauvegarde ne tourne que téléphone branché."
 }

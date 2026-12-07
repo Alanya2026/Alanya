@@ -548,6 +548,8 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
             value: _r.chargingOnly,
             onChanged: (v) => setState(() => _r = _r.copyWith(chargingOnly: v)),
             title: Text(l10n.safeboxBackupChargingOnly),
+            // Ce que le réglage change, dont la tâche de fond (07/12/2026).
+            subtitle: Text(_r.waitsForCharging ? l10n.safeboxBackupChargingOnlyAll : l10n.safeboxBackupChargingOnlyHint),
           ),
         ]),
         // « Retirer du téléphone après la sauvegarde » (11/11/2026) : décoché

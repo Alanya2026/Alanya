@@ -102,6 +102,13 @@ class SafeboxBackupSettings {
   SafeboxQuality qualityOf(SafeboxFamily f) =>
       f == SafeboxFamily.documents ? SafeboxQuality.original : quality[f] ?? SafeboxQuality.original;
 
+  /// Rien ne peut partir hors de la charge : « Compresser seulement pendant
+  /// la charge » et tous les types retenus en HD ou Compressé. La tâche de
+  /// fond ne se réveille alors que téléphone branché (07/12/2026) ; avant,
+  /// elle tournait toutes les heures pour tout remettre à plus tard.
+  bool get waitsForCharging =>
+      chargingOnly && families.isNotEmpty && families.every((f) => qualityOf(f) != SafeboxQuality.original);
+
   SafeboxBackupSettings copyWith({
     bool? enabled,
     Set<SafeboxFamily>? families,
@@ -832,6 +839,14 @@ class SafeboxBackupEngine {
           vus += 1;
           File? f;
           try {
+            // À compresser, hors de la charge : laissé tel quel, sans le lire
+            // ni calculer son empreinte (07/12/2026 ; avant, chaque passage
+            // sur batterie relisait tout pour le remettre à plus tard).
+            if (s.chargingOnly && !enCharge && s.qualityOf(it.family) != SafeboxQuality.original) {
+              attenteCharge += 1;
+              _publier(checked: vus);
+              continue;
+            }
             final ancien = faits[it.key];
             if (ancien != null && ancien.state == SafeboxBackupState.queued && ancien.jobId != null) {
               await discardJob?.call(ancien.jobId!);
@@ -916,6 +931,8 @@ class SafeboxBackupEngine {
               // Un autre appareil l'envoie : revu au prochain passage.
               _jeter(o.file, it);
             case SafeboxBackupCheck.unknown:
+              // Une vidéo voulue en Original mais trop grosse passe en HD :
+              // connu seulement une fois mesurée.
               if (o.q != SafeboxQuality.original && s.chargingOnly && !enCharge) {
                 attenteCharge += 1;
                 _jeter(o.file, it);

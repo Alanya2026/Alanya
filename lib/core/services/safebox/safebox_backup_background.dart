@@ -1,7 +1,8 @@
 //  La sauvegarde automatique en tâche de fond (lot 10) : WorkManager d'Android
 //  réveille l'application toutes les heures environ (réseau non facturé si
-//  « Seulement en Wi-Fi », batterie pas faible) pour un passage, comme celui
-//  que l'application fait à son ouverture et au retour du Wi-Fi.
+//  « Seulement en Wi-Fi », batterie pas faible, et téléphone branché si tout
+//  est à compresser « seulement pendant la charge ») pour un passage, comme
+//  celui que l'application fait à son ouverture et au retour du Wi-Fi.
 //
 //  L'application ouverte et la tâche de fond n'envoient jamais en même temps :
 //  chacune marque sa présence toutes les minutes ([SafeboxRunLock]). La tâche
@@ -154,6 +155,9 @@ Future<void> scheduleSafeboxBackgroundBackup(SafeboxBackupSettings s) async {
       constraints: Constraints(
         networkType: s.wifiOnly ? NetworkType.unmetered : NetworkType.connected,
         requiresBatteryNotLow: true,
+        // Tout est à compresser et « seulement pendant la charge » : réveillée
+        // seulement téléphone branché (07/12/2026), plus pour rien sur batterie.
+        requiresCharging: s.waitsForCharging,
       ),
       existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
     );

@@ -92,6 +92,9 @@ void main() {
     await tester.pumpAndSettle();
     final interrupteur = find.byKey(const ValueKey('safebox-backup-remove'));
     await tester.scrollUntilVisible(interrupteur, 200, scrollable: find.byType(Scrollable).last);
+    // Entièrement à l'écran, pas sous le bouton du bas.
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -200));
+    await tester.pumpAndSettle();
     expect(tester.widget<SwitchListTile>(interrupteur).value, isFalse);
     expect(find.text(fr.safeboxBackupRemoveWhen), findsNothing);
     await tester.tap(interrupteur);

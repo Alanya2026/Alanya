@@ -9906,4 +9906,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxBackupResend => '重新发送';
+
+  @override
+  String get safeboxBackupChargingOnlyHint =>
+      '需保存为高清或压缩的照片和视频会等到手机充电时再处理；原图照常上传。';
+
+  @override
+  String get safeboxBackupChargingOnlyAll => '所有内容均为高清或压缩：应用关闭时，备份只在手机充电时进行。';
 }

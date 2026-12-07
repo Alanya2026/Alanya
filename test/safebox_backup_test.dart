@@ -54,6 +54,20 @@ void main() {
       final retrait = await SafeboxBackupSettings.load();
       expect([retrait.removeFromPhone, retrait.removeAfterDays], [true, 7]);
     });
+
+    // 07/12/2026 : la tâche de fond ne se réveille que téléphone branché
+    // quand rien ne peut partir sur batterie.
+    test('rien ne part hors de la charge : seulement si tout est en HD ou Compressé', () {
+      const hd = {SafeboxFamily.photos: SafeboxQuality.hd, SafeboxFamily.videos: SafeboxQuality.compressed};
+      const s = SafeboxBackupSettings(families: {SafeboxFamily.photos, SafeboxFamily.videos}, quality: hd);
+      expect(s.waitsForCharging, isTrue);
+      expect(s.copyWith(chargingOnly: false).waitsForCharging, isFalse);
+      expect(s.copyWith(quality: {SafeboxFamily.photos: SafeboxQuality.hd}).waitsForCharging, isFalse,
+          reason: 'les vidéos en Original partent sur batterie');
+      expect(s.copyWith(families: {SafeboxFamily.photos, SafeboxFamily.videos, SafeboxFamily.documents}).waitsForCharging,
+          isFalse, reason: 'les documents partent toujours tels quels');
+      expect(const SafeboxBackupSettings().waitsForCharging, isFalse);
+    });
   });
 
   group('empreinte de l\'original', () {
@@ -202,6 +216,9 @@ void main() {
       expect(r.waitingCharge, 1);
       expect(envoyes, isEmpty);
       expect(await moteur().records(), isEmpty, reason: 'repris au passage suivant');
+      // 07/12/2026 : sur batterie, ni lu ni demandé au serveur.
+      expect(tel.ouvertures, 0);
+      expect(srv.appels, 0);
       enCharge = true;
       expect((await moteur().run(hd)).queued, 1);
 
@@ -647,9 +664,14 @@ class _FauxTelephone implements SafeboxDeviceSource {
   /// Illisibles (dans le cloud, supprimés entre-temps).
   final Set<String> illisibles = {};
 
+  /// Fichiers ouverts (lus) par la sauvegarde.
+  int ouvertures = 0;
+
   @override
-  Future<File?> open(SafeboxDeviceItem item) async =>
-      illisibles.contains(item.key) ? null : _elements.firstWhere((e) => e.item.key == item.key).file;
+  Future<File?> open(SafeboxDeviceItem item) async {
+    ouvertures += 1;
+    return illisibles.contains(item.key) ? null : _elements.firstWhere((e) => e.item.key == item.key).file;
+  }
   @override
   Future<Set<String>> delete(List<SafeboxDeviceItem> items) async => {for (final i in items) i.key};
 

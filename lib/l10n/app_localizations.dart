@@ -17541,6 +17541,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Les renvoyer'**
   String get safeboxBackupResend;
+
+  /// No description provided for @safeboxBackupChargingOnlyHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les photos et vidéos à mettre en HD ou Compressé attendent que le téléphone soit branché ; celles en Original partent quand même.'**
+  String get safeboxBackupChargingOnlyHint;
+
+  /// No description provided for @safeboxBackupChargingOnlyAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout est en HD ou Compressé : application fermée, la sauvegarde ne tourne que téléphone branché.'**
+  String get safeboxBackupChargingOnlyAll;
 }
 
 class _AppLocalizationsDelegate

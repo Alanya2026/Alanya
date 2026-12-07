@@ -10530,4 +10530,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeboxBackupResend => 'Send again';
+
+  @override
+  String get safeboxBackupChargingOnlyHint =>
+      'Photos and videos to save in HD or Compressed wait until the phone is plugged in; Original ones still go.';
+
+  @override
+  String get safeboxBackupChargingOnlyAll =>
+      'Everything is in HD or Compressed: with the app closed, backup only runs while the phone is plugged in.';
 }

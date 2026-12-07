@@ -3085,5 +3085,7 @@
   "safeboxCancelBackupNote": "自动备份的文件不会自行重新开始；点“重新发送”即可重新开始。",
   "safeboxCancelBackupNoteOne": "此自动备份文件不会自行重新开始；点“重新发送”即可重新开始。",
   "safeboxBackupCancelled": "已取消{count}个备份文件：它们不会自行重新开始。",
-  "safeboxBackupResend": "重新发送"
+  "safeboxBackupResend": "重新发送",
+  "safeboxBackupChargingOnlyHint": "需保存为高清或压缩的照片和视频会等到手机充电时再处理；原图照常上传。",
+  "safeboxBackupChargingOnlyAll": "所有内容均为高清或压缩：应用关闭时，备份只在手机充电时进行。"
 }

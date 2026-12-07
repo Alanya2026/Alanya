@@ -350,7 +350,22 @@ class SafeboxController extends ChangeNotifier {
       }
     }, onError: (Object e) => debugPrint('[Sauvegarde] réseau illisible : $e'));
     _minuterie = Timer.periodic(const Duration(minutes: 30), (_) => unawaited(runBackup()));
+    // Branché pendant que l'application est ouverte : ce qui attendait la
+    // charge pour être compressé part tout de suite (07/12/2026), sans
+    // attendre le passage suivant.
+    if (!kIsWeb && Platform.isAndroid) {
+      _batterie = Battery().onBatteryStateChanged.listen((e) {
+        final branche = e == BatteryState.charging || e == BatteryState.full;
+        if (branche && _branche == false && _reglages.chargingOnly && (_dernierPassage?.waitingCharge ?? 0) > 0) {
+          unawaited(runBackup());
+        }
+        _branche = branche;
+      }, onError: (Object e) => debugPrint('[Sauvegarde] état de la batterie illisible : $e'));
+    }
   }
+
+  StreamSubscription<BatteryState>? _batterie;
+  bool? _branche;
 
   static Future<bool> _surWifi() async {
     try {
@@ -1494,6 +1509,7 @@ class SafeboxController extends ChangeNotifier {
   @override
   void dispose() {
     _reseau?.cancel();
+    _batterie?.cancel();
     _minuterie?.cancel();
     _battement?.cancel();
     uploads.removeListener(_surveillerGroupes);

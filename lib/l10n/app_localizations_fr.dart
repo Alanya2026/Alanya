@@ -10646,4 +10646,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safeboxBackupResend => 'Les renvoyer';
+
+  @override
+  String get safeboxBackupChargingOnlyHint =>
+      'Les photos et vidéos à mettre en HD ou Compressé attendent que le téléphone soit branché ; celles en Original partent quand même.';
+
+  @override
+  String get safeboxBackupChargingOnlyAll =>
+      'Tout est en HD ou Compressé : application fermée, la sauvegarde ne tourne que téléphone branché.';
 }
