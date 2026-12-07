@@ -10654,4 +10654,19 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get safeboxBackupChargingOnlyAll =>
       'Tout est en HD ou Compressé : application fermée, la sauvegarde ne tourne que téléphone branché.';
+
+  @override
+  String get safeboxBackgroundNotifText =>
+      'Envois vers le coffre-fort en cours';
+
+  @override
+  String get safeboxBackgroundAllowTitle =>
+      'Continuer les envois application fermée';
+
+  @override
+  String get safeboxBackgroundAllowBody =>
+      'Application fermée, Android ne laisse à la sauvegarde que quelques minutes par heure. Retirez Alanya de l\'optimisation de la batterie pour qu\'elle aille jusqu\'au bout.';
+
+  @override
+  String get safeboxBackgroundAllowAction => 'Autoriser';
 }

@@ -13,6 +13,7 @@ import 'package:battery_plus/battery_plus.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -361,11 +362,28 @@ class SafeboxController extends ChangeNotifier {
         }
         _branche = branche;
       }, onError: (Object e) => debugPrint('[Sauvegarde] état de la batterie illisible : $e'));
+      // L'application passe en arrière-plan pendant des envois : un relais
+      // les reprend si elle est fermée ensuite ; retiré à son retour
+      // (07/12/2026, retours d'un testeur).
+      _cycle = AppLifecycleListener(
+        onHide: () {
+          if (_envoisEnRoute) unawaited(scheduleSafeboxRelay(_reglages));
+        },
+        onShow: () => unawaited(cancelSafeboxRelay()),
+      );
     }
   }
 
   StreamSubscription<BatteryState>? _batterie;
   bool? _branche;
+  AppLifecycleListener? _cycle;
+
+  /// Des envois en route (pas ceux en pause, que l'inscrit a arrêtés).
+  bool get _envoisEnRoute => uploads.jobs.any((j) =>
+      j.state == SafeboxUploadState.queued ||
+      j.state == SafeboxUploadState.running ||
+      j.state == SafeboxUploadState.waitingNetwork ||
+      j.state == SafeboxUploadState.waitingWifi);
 
   static Future<bool> _surWifi() async {
     try {
@@ -1517,6 +1535,7 @@ class SafeboxController extends ChangeNotifier {
   void dispose() {
     _reseau?.cancel();
     _batterie?.cancel();
+    _cycle?.dispose();
     _minuterie?.cancel();
     _battement?.cancel();
     uploads.removeListener(_surveillerGroupes);

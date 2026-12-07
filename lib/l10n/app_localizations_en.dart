@@ -10538,4 +10538,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get safeboxBackupChargingOnlyAll =>
       'Everything is in HD or Compressed: with the app closed, backup only runs while the phone is plugged in.';
+
+  @override
+  String get safeboxBackgroundNotifText => 'Uploading to your SafeBox';
+
+  @override
+  String get safeboxBackgroundAllowTitle =>
+      'Keep uploading when the app is closed';
+
+  @override
+  String get safeboxBackgroundAllowBody =>
+      'When the app is closed, Android only gives the backup a few minutes per hour. Remove Alanya from battery optimization so it can finish.';
+
+  @override
+  String get safeboxBackgroundAllowAction => 'Allow';
 }

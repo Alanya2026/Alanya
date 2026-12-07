@@ -6,12 +6,15 @@
 //  servent de réglages.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/services/safebox/safebox_backup_background.dart';
 import '../../core/services/safebox/safebox_controller.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
@@ -54,6 +57,10 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
   Timer? _attente;
   int _generation = 0;
 
+  /// La sauvegarde de fond peut-elle aller jusqu'au bout des envois ? Null :
+  /// pas encore su (ou pas Android).
+  bool? _fondLong;
+
   SafeboxController get _c => context.read<SafeboxController>();
 
   @override
@@ -63,6 +70,23 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
     _reglages = _r.enabled;
     _qualiteTouchee = _reglages;
     _demarrer();
+    if (Platform.isAndroid) unawaited(_lireFond());
+  }
+
+  Future<void> _lireFond() async {
+    final v = await safeboxBackgroundCanRunLong();
+    if (mounted) setState(() => _fondLong = v);
+  }
+
+  /// « Autoriser » : la boîte d'Android qui retire Alanya de l'optimisation
+  /// de la batterie.
+  Future<void> _autoriserFond() async {
+    try {
+      await Permission.ignoreBatteryOptimizations.request();
+    } catch (e) {
+      debugPrint('[Sauvegarde] optimisation de la batterie : $e');
+    }
+    await _lireFond();
   }
 
   @override
@@ -552,6 +576,28 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
             subtitle: Text(_r.waitsForCharging ? l10n.safeboxBackupChargingOnlyAll : l10n.safeboxBackupChargingOnlyHint),
           ),
         ]),
+        // Envois app fermée (07/12/2026) : Android ne laisse la sauvegarde de
+        // fond aller jusqu'au bout que si Alanya est retirée de
+        // l'optimisation de la batterie (Android 12 et plus).
+        if (_fondLong == false) ...[
+          AppSpacing.vGapMd,
+          _Groupe(children: [
+            ListTile(
+              key: const ValueKey('safebox-backup-background'),
+              leading: const Icon(Icons.battery_alert_outlined),
+              title: Text(l10n.safeboxBackgroundAllowTitle),
+              subtitle: Text(l10n.safeboxBackgroundAllowBody),
+              isThreeLine: true,
+            ),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm),
+                child: FilledButton.tonal(onPressed: _autoriserFond, child: Text(l10n.safeboxBackgroundAllowAction)),
+              ),
+            ),
+          ]),
+        ],
         // « Retirer du téléphone après la sauvegarde » (11/11/2026) : décoché
         // par défaut. Depuis le 07/12/2026, aussi en HD ou Compressé : dit
         // sous le réglage.

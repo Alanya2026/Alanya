@@ -3087,5 +3087,9 @@
   "safeboxBackupCancelled": "已取消{count}个备份文件：它们不会自行重新开始。",
   "safeboxBackupResend": "重新发送",
   "safeboxBackupChargingOnlyHint": "需保存为高清或压缩的照片和视频会等到手机充电时再处理；原图照常上传。",
-  "safeboxBackupChargingOnlyAll": "所有内容均为高清或压缩：应用关闭时，备份只在手机充电时进行。"
+  "safeboxBackupChargingOnlyAll": "所有内容均为高清或压缩：应用关闭时，备份只在手机充电时进行。",
+  "safeboxBackgroundNotifText": "正在上传到保险箱",
+  "safeboxBackgroundAllowTitle": "应用关闭时继续上传",
+  "safeboxBackgroundAllowBody": "应用关闭时，Android 每小时只给备份几分钟时间。将 Alanya 从电池优化中移除，备份才能完成。",
+  "safeboxBackgroundAllowAction": "允许"
 }

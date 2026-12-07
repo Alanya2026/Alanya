@@ -5209,5 +5209,9 @@
   "@safeboxCancelAllConfirm": {"placeholders": {"count": {"type": "int"}}},
   "@safeboxBackupCancelled": {"placeholders": {"count": {"type": "int"}}},
   "safeboxBackupChargingOnlyHint": "Les photos et vidéos à mettre en HD ou Compressé attendent que le téléphone soit branché ; celles en Original partent quand même.",
-  "safeboxBackupChargingOnlyAll": "Tout est en HD ou Compressé : application fermée, la sauvegarde ne tourne que téléphone branché."
+  "safeboxBackupChargingOnlyAll": "Tout est en HD ou Compressé : application fermée, la sauvegarde ne tourne que téléphone branché.",
+  "safeboxBackgroundNotifText": "Envois vers le coffre-fort en cours",
+  "safeboxBackgroundAllowTitle": "Continuer les envois application fermée",
+  "safeboxBackgroundAllowBody": "Application fermée, Android ne laisse à la sauvegarde que quelques minutes par heure. Retirez Alanya de l'optimisation de la batterie pour qu'elle aille jusqu'au bout.",
+  "safeboxBackgroundAllowAction": "Autoriser"
 }

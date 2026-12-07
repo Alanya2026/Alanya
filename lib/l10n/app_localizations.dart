@@ -17553,6 +17553,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Tout est en HD ou Compressé : application fermée, la sauvegarde ne tourne que téléphone branché.'**
   String get safeboxBackupChargingOnlyAll;
+
+  /// No description provided for @safeboxBackgroundNotifText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envois vers le coffre-fort en cours'**
+  String get safeboxBackgroundNotifText;
+
+  /// No description provided for @safeboxBackgroundAllowTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer les envois application fermée'**
+  String get safeboxBackgroundAllowTitle;
+
+  /// No description provided for @safeboxBackgroundAllowBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Application fermée, Android ne laisse à la sauvegarde que quelques minutes par heure. Retirez Alanya de l\'optimisation de la batterie pour qu\'elle aille jusqu\'au bout.'**
+  String get safeboxBackgroundAllowBody;
+
+  /// No description provided for @safeboxBackgroundAllowAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Autoriser'**
+  String get safeboxBackgroundAllowAction;
 }
 
 class _AppLocalizationsDelegate

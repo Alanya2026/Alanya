@@ -10,7 +10,10 @@
 //  fin d'un passage de fond avant de reprendre les envois.
 //
 //  WorkManager laisse une dizaine de minutes à chaque passage : un gros envoi
-//  reprend au suivant, par blocs (section 04).
+//  reprend au suivant, par blocs (section 04). Depuis le 07/12/2026, quand
+//  Android le permet, les envois en route sont confiés à une « suite » en
+//  service de premier plan, qui va jusqu'au bout ; et un relais reprend les
+//  envois quelques minutes après la fermeture de l'application.
 //
 //  Depuis le 07/12/2026, la tâche de fond compresse aussi les vidéos et lit les
 //  dossiers de documents : ces canaux natifs sont branchés sur chaque moteur
@@ -22,18 +25,79 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:alanya_safebox/alanya_safebox.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../../../talky_api_client.dart';
+import '../../theme/locale_controller.dart';
 import '../local_notification_helper.dart' show kNotificationIcon;
 import 'safebox_controller.dart';
 import 'safebox_foreground.dart';
 
 const String kSafeboxBackupTask = 'alanya.coffre.sauvegarde';
+
+/// Relais (07/12/2026) : l'application passe en arrière-plan pendant des
+/// envois ; si elle est fermée, cette tâche reprend les envois dans les
+/// minutes qui suivent, au lieu d'attendre le passage horaire.
+const String kSafeboxRelayTask = 'alanya.coffre.relais';
+
+/// Délai du relais : plus que la fraîcheur de la présence de l'application
+/// ([SafeboxRunLock.fresh]), pour qu'une application fermée ne passe plus
+/// pour ouverte.
+const Duration kSafeboxRelayDelay = Duration(minutes: 3);
+
+/// La suite (07/12/2026) : un passage de fond (horaire ou relais) qui laisse
+/// des envois en route la confie, quand Android le permet
+/// ([safeboxBackgroundCanRunLong]), à cette tâche en service de premier plan,
+/// qui va jusqu'au bout. Seule elle montre la notification du service : pas
+/// d'apparition toutes les heures quand il n'y a rien à envoyer.
+const String kSafeboxLongTask = 'alanya.coffre.suite';
+
+/// Qui lance le passage de fond.
+enum SafeboxBackgroundMode { periodic, relay, long }
+
+/// La tâche de fond peut-elle tourner jusqu'au bout des envois (07/12/2026) ?
+/// Elle passe alors en service de premier plan (notification), sans la
+/// limite d'une dizaine de minutes. Depuis Android 12, Android ne le permet
+/// à une application fermée que si l'inscrit l'a retirée de l'optimisation
+/// de la batterie ; avant Android 12, toujours. Sinon, WorkManager la laisse
+/// en tâche ordinaire (environ 10 minutes) : rien ne casse.
+Future<bool> safeboxBackgroundCanRunLong() async {
+  if (kIsWeb || !Platform.isAndroid) return false;
+  try {
+    final sdk = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
+    if (sdk < 31) return true;
+    return await Permission.ignoreBatteryOptimizations.isGranted;
+  } catch (e) {
+    debugPrint('[Sauvegarde] durée de la tâche de fond inconnue : $e');
+    return false;
+  }
+}
+
+/// Le service de premier plan de la tâche de fond : même canal et même
+/// numéro que [SafeboxBackgroundNotice], qui y met ensuite l'avancement.
+ForegroundServiceConfig _premierPlanDeFond() {
+  final l10n = resolveL10n();
+  return ForegroundServiceConfig(
+    notificationTitle: l10n.safeboxBackupTitle,
+    notificationText: l10n.safeboxBackgroundNotifText,
+    notificationChannelId: SafeboxBackgroundNotice.channelId,
+    notificationChannelName: l10n.safeboxNotifChannel,
+    notificationId: SafeboxBackgroundNotice.notificationId,
+    foregroundServiceType: ForegroundServiceType.dataSync,
+  );
+}
+
+Constraints _contraintes(SafeboxBackupSettings s, {bool charge = false}) => Constraints(
+      networkType: s.wifiOnly ? NetworkType.unmetered : NetworkType.connected,
+      requiresBatteryNotLow: true,
+      requiresCharging: charge,
+    );
 
 /// Qui envoie en ce moment : l'application ouverte ou la tâche de fond.
 class SafeboxRunLock {
@@ -68,10 +132,15 @@ class SafeboxRunLock {
 /// (`alanya_safebox`, discret). Retirée à la fin du passage ; si Android
 /// coupe le passage, elle s'efface seule au bout de 12 minutes.
 class SafeboxBackgroundNotice extends SafeboxForeground {
-  SafeboxBackgroundNotice({FlutterLocalNotificationsPlugin? plugin})
+  /// [longRun] : la tâche tourne en service de premier plan, dont c'est la
+  /// notification ; elle ne s'efface pas d'elle-même au bout de 12 minutes.
+  SafeboxBackgroundNotice({FlutterLocalNotificationsPlugin? plugin, this.longRun = false})
       : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
-  static const int _id = 7311;
+  static const int notificationId = 7311;
+  static const String channelId = 'alanya_safebox';
+  static const int _id = notificationId;
+  final bool longRun;
   final FlutterLocalNotificationsPlugin _plugin;
   bool _pret = false;
   bool _affichee = false;
@@ -98,7 +167,7 @@ class SafeboxBackgroundNotice extends SafeboxForeground {
         text,
         NotificationDetails(
           android: AndroidNotificationDetails(
-            'alanya_safebox',
+            channelId,
             channelName,
             importance: Importance.low,
             priority: Priority.low,
@@ -113,7 +182,7 @@ class SafeboxBackgroundNotice extends SafeboxForeground {
             maxProgress: 100,
             progress: percent.clamp(0, 100),
             indeterminate: percent < 0,
-            timeoutAfter: const Duration(minutes: 12).inMilliseconds,
+            timeoutAfter: longRun ? null : const Duration(minutes: 12).inMilliseconds,
           ),
         ),
       );
@@ -157,13 +226,9 @@ Future<void> scheduleSafeboxBackgroundBackup(SafeboxBackupSettings s) async {
       kSafeboxBackupTask,
       kSafeboxBackupTask,
       frequency: const Duration(hours: 1),
-      constraints: Constraints(
-        networkType: s.wifiOnly ? NetworkType.unmetered : NetworkType.connected,
-        requiresBatteryNotLow: true,
-        // Tout est à compresser et « seulement pendant la charge » : réveillée
-        // seulement téléphone branché (07/12/2026), plus pour rien sur batterie.
-        requiresCharging: s.waitsForCharging,
-      ),
+      // Tout est à compresser et « seulement pendant la charge » : réveillée
+      // seulement téléphone branché (07/12/2026), plus pour rien sur batterie.
+      constraints: _contraintes(s, charge: s.waitsForCharging),
       existingWorkPolicy: ExistingPeriodicWorkPolicy.update,
     );
   } catch (e) {
@@ -171,14 +236,76 @@ Future<void> scheduleSafeboxBackgroundBackup(SafeboxBackupSettings s) async {
   }
 }
 
+/// Le relais : programmé quand l'application passe en arrière-plan pendant
+/// des envois ([kSafeboxRelayDelay] plus tard), retiré quand elle revient.
+Future<void> scheduleSafeboxRelay(SafeboxBackupSettings s) async {
+  if (kIsWeb || !Platform.isAndroid) return;
+  try {
+    await Workmanager().registerOneOffTask(
+      kSafeboxRelayTask,
+      kSafeboxRelayTask,
+      initialDelay: kSafeboxRelayDelay,
+      constraints: _toutReseau,
+      existingWorkPolicy: ExistingWorkPolicy.keep,
+    );
+  } catch (e) {
+    debugPrint('[Sauvegarde] relais impossible : $e');
+  }
+}
+
+/// Tout réseau : les envois « seulement en Wi-Fi » attendent le Wi-Fi
+/// d'eux-mêmes, les autres (ajouts à la main) partent.
+final Constraints _toutReseau = Constraints(networkType: NetworkType.connected, requiresBatteryNotLow: true);
+
+/// Confie les envois en route à la suite, en service de premier plan.
+Future<void> _programmerSuite() async {
+  try {
+    await Workmanager().registerOneOffTask(
+      kSafeboxLongTask,
+      kSafeboxLongTask,
+      constraints: _toutReseau,
+      // Déjà programmée ou en cours : elle s'en charge.
+      existingWorkPolicy: ExistingWorkPolicy.keep,
+      foregroundServiceConfig: _premierPlanDeFond(),
+    );
+  } catch (e) {
+    debugPrint('[Sauvegarde] suite impossible : $e');
+  }
+}
+
+Future<void> cancelSafeboxRelay() async {
+  if (kIsWeb || !Platform.isAndroid) return;
+  try {
+    await Workmanager().cancelByUniqueName(kSafeboxRelayTask);
+  } catch (e) {
+    debugPrint('[Sauvegarde] retrait du relais : $e');
+  }
+}
+
+/// Des envois attendent-ils (en file, en cours, en attente du réseau) ?
+Future<bool> safeboxUploadsPending(SafeboxJobStore store) async {
+  final jobs = await store.loadJobs();
+  return jobs.any((j) =>
+      j.state == SafeboxUploadState.queued ||
+      j.state == SafeboxUploadState.running ||
+      j.state == SafeboxUploadState.waitingNetwork ||
+      j.state == SafeboxUploadState.waitingWifi);
+}
+
 @pragma('vm:entry-point')
 void safeboxBackupDispatcher() {
   Workmanager().executeTask((task, _) async {
-    if (task != kSafeboxBackupTask) return true;
+    final mode = switch (task) {
+      kSafeboxBackupTask => SafeboxBackgroundMode.periodic,
+      kSafeboxRelayTask => SafeboxBackgroundMode.relay,
+      kSafeboxLongTask => SafeboxBackgroundMode.long,
+      _ => null,
+    };
+    if (mode == null) return true;
     WidgetsFlutterBinding.ensureInitialized();
     DartPluginRegistrant.ensureInitialized();
     try {
-      await runSafeboxBackgroundPass();
+      await runSafeboxBackgroundPass(mode: mode);
     } catch (e) {
       debugPrint('[Sauvegarde] passage de fond interrompu : $e');
     }
@@ -188,10 +315,33 @@ void safeboxBackupDispatcher() {
 
 /// Un passage de fond : la session de l'application, un passage de
 /// sauvegarde, puis les envois jusqu'à la fin du temps accordé.
-Future<void> runSafeboxBackgroundPass({Duration budget = const Duration(minutes: 9)}) async {
+///
+/// - [SafeboxBackgroundMode.periodic] (toutes les heures) et
+///   [SafeboxBackgroundMode.relay] (après la fermeture de l'application) :
+///   environ 9 minutes. Des envois encore en route et Android qui le permet :
+///   ils sont confiés aussitôt à la suite (07/12/2026).
+/// - [SafeboxBackgroundMode.long] (la suite) : en service de premier plan,
+///   jusqu'au bout des envois, 5 heures au plus (Android 15 en accorde 6 par
+///   jour).
+///
+/// Le relais, l'application encore ouverte (en arrière-plan) avec des envois
+/// en route, se reprogramme, pour prendre la suite si elle est fermée ensuite.
+Future<void> runSafeboxBackgroundPass({Duration? budget, SafeboxBackgroundMode mode = SafeboxBackgroundMode.periodic}) async {
   final reglages = await SafeboxBackupSettings.load();
-  if (!reglages.enabled) return;
-  if (await SafeboxRunLock.held(SafeboxRunLock.app)) return;
+  // Le relais et la suite finissent aussi les ajouts à la main.
+  if (!reglages.enabled && mode == SafeboxBackgroundMode.periodic) return;
+  if (await SafeboxRunLock.held(SafeboxRunLock.app)) {
+    if (mode == SafeboxBackgroundMode.relay && await safeboxUploadsPending(PrefsSafeboxJobStore())) {
+      await scheduleSafeboxRelay(reglages);
+    }
+    return;
+  }
+  // Un autre passage de fond tourne déjà : jamais deux envois du même fichier.
+  if (await SafeboxRunLock.held(SafeboxRunLock.background)) return;
+  final peutLong = await safeboxBackgroundCanRunLong();
+  final long = mode == SafeboxBackgroundMode.long && peutLong;
+  budget ??= long ? const Duration(hours: 5) : const Duration(minutes: 9);
+  var suite = false;
   final api = TalkyApiClient();
   // Renouveler la session ici ne gêne pas l'application : le serveur ne
   // retire pas l'ancien jeton de renouvellement.
@@ -201,7 +351,7 @@ Future<void> runSafeboxBackgroundPass({Duration budget = const Duration(minutes:
   final battement = Timer.periodic(const Duration(minutes: 1), (_) {
     unawaited(SafeboxRunLock.beat(SafeboxRunLock.background));
   });
-  final avis = SafeboxBackgroundNotice();
+  final avis = SafeboxBackgroundNotice(longRun: long);
   final c = SafeboxController(api: api, foreground: avis);
   try {
     await c.loadBackupSettings();
@@ -212,9 +362,15 @@ Future<void> runSafeboxBackgroundPass({Duration budget = const Duration(minutes:
     // WorkManager ne lance ce passage que sur un réseau permis par les réglages.
     unawaited(c.uploads.resumeWaitingWifi());
     // Plus de nouvelle compression dans les 3 dernières minutes : une vidéo
-    // coupée par Android en pleine conversion serait à refaire.
-    await c.runBackup(stopAt: fin.subtract(const Duration(minutes: 3)));
-    while (DateTime.now().isBefore(fin)) {
+    // coupée par Android en pleine conversion serait à refaire. Le relais ne
+    // fait que reprendre les envois (la sauvegarde désactivée entre-temps
+    // n'empêche pas de finir ce que l'inscrit a lancé).
+    if (reglages.enabled) await c.runBackup(stopAt: fin.subtract(const Duration(minutes: 3)));
+    // Android le permet : la suite va jusqu'au bout, en service de premier
+    // plan, plutôt que quelques minutes ici.
+    suite = !long && peutLong && c.uploads.jobs.any((j) =>
+        j.state == SafeboxUploadState.queued || j.state == SafeboxUploadState.running);
+    while (!suite && DateTime.now().isBefore(fin)) {
       final actifs = c.uploads.jobs.where((j) =>
           j.state == SafeboxUploadState.queued || j.state == SafeboxUploadState.running);
       if (actifs.isEmpty) break;
@@ -231,4 +387,7 @@ Future<void> runSafeboxBackgroundPass({Duration budget = const Duration(minutes:
     // Retirée avant que le processus s'arrête (dispose ne l'attend pas).
     await avis.stop();
   }
+  // Après la levée de la présence : la suite ne doit pas croire qu'un autre
+  // passage tourne encore.
+  if (suite) await _programmerSuite();
 }

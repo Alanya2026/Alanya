@@ -9913,4 +9913,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxBackupChargingOnlyAll => '所有内容均为高清或压缩：应用关闭时，备份只在手机充电时进行。';
+
+  @override
+  String get safeboxBackgroundNotifText => '正在上传到保险箱';
+
+  @override
+  String get safeboxBackgroundAllowTitle => '应用关闭时继续上传';
+
+  @override
+  String get safeboxBackgroundAllowBody =>
+      '应用关闭时，Android 每小时只给备份几分钟时间。将 Alanya 从电池优化中移除，备份才能完成。';
+
+  @override
+  String get safeboxBackgroundAllowAction => '允许';
 }

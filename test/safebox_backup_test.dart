@@ -639,7 +639,44 @@ void main() {
       expect(await SafeboxRunLock.held(SafeboxRunLock.app), isFalse);
       expect(await SafeboxRunLock.held(SafeboxRunLock.background), isFalse);
     });
+
+    // 07/12/2026 : le relais se reprogramme tant que des envois sont en route.
+    test('envois en route : en file, en cours, en attente du réseau ; pas ceux en pause, finis ou en échec', () async {
+      SafeboxUploadJob job(String id, SafeboxUploadState etat) => SafeboxUploadJob(
+            id: id, folderId: 1, name: '$id.jpg', mime: null, sourcePath: '/x', sourceSize: 1,
+            sourceModifiedMs: 0, ownsSource: false, plainSize: 1, originalSize: null, compressed: false,
+          )..state = etat;
+      final arretes = _Envois([
+        job('p', SafeboxUploadState.paused),
+        job('f', SafeboxUploadState.failed),
+        job('c', SafeboxUploadState.completed),
+      ]);
+      expect(await safeboxUploadsPending(arretes), isFalse);
+      for (final etat in [
+        SafeboxUploadState.queued,
+        SafeboxUploadState.running,
+        SafeboxUploadState.waitingNetwork,
+        SafeboxUploadState.waitingWifi,
+      ]) {
+        expect(await safeboxUploadsPending(_Envois([...arretes.jobs, job('r', etat)])), isTrue, reason: etat.name);
+      }
+    });
   });
+}
+
+class _Envois implements SafeboxJobStore {
+  _Envois(this.jobs);
+  final List<SafeboxUploadJob> jobs;
+  @override
+  Future<List<SafeboxUploadJob>> loadJobs() async => jobs;
+  @override
+  Future<void> saveJobs(List<SafeboxUploadJob> j) async {}
+  @override
+  Future<Uint8List?> loadKey(String jobId) async => null;
+  @override
+  Future<void> saveKey(String jobId, Uint8List key) async {}
+  @override
+  Future<void> deleteKey(String jobId) async {}
 }
 
 class _FauxTelephone implements SafeboxDeviceSource {
