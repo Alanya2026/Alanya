@@ -8996,7 +8996,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxBackupRemoveHint =>
-      '在 SafeBox 中以原始质量保存的照片和视频会移入手机回收站，30 天内可恢复（Android 11 及以上）。打开 SafeBox 时 Android 会请您确认。';
+      '已备份的照片和视频会移入手机回收站，30 天内可恢复（Android 11 及以上）。打开 SafeBox 时 Android 会请您确认。';
 
   @override
   String get safeboxBackupRemoveWhen => '何时移除';
@@ -9010,8 +9010,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxBackupRemoveNow => '立即';
 
   @override
-  String get safeboxBackupRemoveOriginalOnly =>
-      '您的照片或视频以高清或压缩格式备份：这些会保留在手机上。只有以原始质量保存的才会被移除。';
+  String get safeboxBackupRemoveLighter =>
+      '您的照片或视频以高清或压缩格式备份：从手机移除后，只会保留这一版本，不如原件清晰。';
+
+  @override
+  String safeboxBackupRemoveAskBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '这 $count 张照片和视频已备份：将移入手机回收站（30 天内可恢复）。',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get safeboxBackupScanning => '正在查找手机上的文件…';
@@ -9021,7 +9031,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String safeboxFreePhoneBody(int photos, int videos, String size) {
-    return '$photos 张照片和 $videos 个视频已以原始质量存入保险箱。从手机移除可释放 $size。';
+    return '$photos 张照片和 $videos 个视频已存入保险箱。从手机移除可释放 $size。';
+  }
+
+  @override
+  String safeboxFreePhoneLighter(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '其中 $count 个以高清或压缩格式保存在 SafeBox 中，不如原件清晰。',
+    );
+    return '$_temp0';
   }
 
   @override

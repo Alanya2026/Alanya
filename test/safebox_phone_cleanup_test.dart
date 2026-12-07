@@ -230,6 +230,49 @@ void main() {
     expect((await c.removeFromPhone(c.phoneRemovable)).length, 2);
     expect(c.phoneRemovable, isEmpty);
   });
+
+  // 07/12/2026 : aussi en HD ou Compressé, l'application le dit d'abord.
+  test('après la sauvegarde : en HD aussi, prévenu avant la fenêtre d\'Android', () async {
+    SharedPreferences.setMockInitialValues({
+      'safebox_backup_settings_v1': jsonEncode(const SafeboxBackupSettings(
+        enabled: true, galleryFolders: {'camera'}, removeFromPhone: true, removeAfterDays: 0,
+      ).toJson()),
+    });
+    final tel = _TelephoneGalerie();
+    final store = _Fiches()
+      ..faits = {
+        'g:1': SafeboxBackupRecord(state: SafeboxBackupState.saved, size: 5000, modifiedMs: tel.date.millisecondsSinceEpoch,
+            fp: 'fp1', quality: SafeboxQuality.original),
+        'g:2': SafeboxBackupRecord(state: SafeboxBackupState.saved, size: 7000, modifiedMs: tel.date.millisecondsSinceEpoch,
+            fp: 'fp2', quality: SafeboxQuality.hd),
+      };
+    final serveur = MockClient((req) async {
+      if (req.url.path.endsWith('/backup/check')) {
+        final fps = (jsonDecode(req.body) as Map)['fps'] as List;
+        return http.Response(jsonEncode({'results': {for (final f in fps) f: {'state': 'saved', 'original': f == 'fp1'}}}), 200,
+            headers: {'content-type': 'application/json'});
+      }
+      return http.Response('{}', 404);
+    });
+    final c = SafeboxController(api: TalkyApiClient(client: serveur), deviceSource: tel, backupStore: store);
+    addTearDown(c.dispose);
+    await c.loadBackupSettings();
+    final demandes = <(int, int)>[];
+    // « Garder sur le téléphone » : rien ne part, la carte les garde et les signale.
+    expect(await c.proposeRemovalFromPhone(confirmLighter: (n, alleges) async {
+      demandes.add((n, alleges));
+      return false;
+    }), 0);
+    expect(demandes, [(2, 1)], reason: '2 proposées, dont 1 en HD');
+    expect(tel.appels, isEmpty, reason: 'pas de fenêtre d\'Android');
+    expect(c.phoneRemovable.length, 2);
+    expect(c.phoneRemovableLighter, 1);
+    expect(await c.proposeRemovalFromPhone(confirmLighter: (_, _) async => true), isNull, reason: 'pas redemandé d\'office');
+    // Depuis la carte : les deux partent, HD comprise.
+    expect((await c.removeFromPhone(c.phoneRemovable)).length, 2);
+    expect(tel.appels.single, unorderedEquals(['1', '2']));
+    expect(c.phoneRemovableLighter, 0);
+  });
 }
 
 class _TelephoneGalerie implements SafeboxDeviceSource {

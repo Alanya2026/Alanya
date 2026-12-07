@@ -9566,7 +9566,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safeboxBackupRemoveHint =>
-      'Les photos et vidéos gardées en Original dans le coffre vont dans la corbeille du téléphone, récupérables 30 jours (Android 11 et plus). Android vous demande de confirmer à l\'ouverture du coffre.';
+      'Les photos et vidéos sauvegardées vont dans la corbeille du téléphone, récupérables 30 jours (Android 11 et plus). Android vous demande de confirmer à l\'ouverture du coffre.';
 
   @override
   String get safeboxBackupRemoveWhen => 'Quand les retirer';
@@ -9586,8 +9586,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get safeboxBackupRemoveNow => 'Tout de suite';
 
   @override
-  String get safeboxBackupRemoveOriginalOnly =>
-      'Vos photos ou vidéos partent en HD ou Compressé : celles-là restent sur le téléphone. Seules celles gardées en Original le quittent.';
+  String get safeboxBackupRemoveLighter =>
+      'Vos photos ou vidéos sont sauvegardées en HD ou Compressé : une fois retirées du téléphone, il ne vous restera que cette version, moins nette que l\'original.';
+
+  @override
+  String safeboxBackupRemoveAskBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Ces $count photos et vidéos sont sauvegardées : elles vont aller dans la corbeille du téléphone (récupérables 30 jours).',
+      one:
+          'Cette photo ou vidéo est sauvegardée : elle va aller dans la corbeille du téléphone (récupérable 30 jours).',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get safeboxBackupScanning => 'Recherche des fichiers du téléphone…';
@@ -9597,7 +9610,20 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String safeboxFreePhoneBody(int photos, int videos, String size) {
-    return '$photos photos et $videos vidéos sont déjà dans le coffre en qualité Original. Les retirer du téléphone libère $size.';
+    return '$photos photos et $videos vidéos sont déjà dans le coffre. Les retirer du téléphone libère $size.';
+  }
+
+  @override
+  String safeboxFreePhoneLighter(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count sont gardées dans le coffre en HD ou Compressé, moins nettes que l\'original.',
+      one:
+          'Une est gardée dans le coffre en HD ou Compressé, moins nette que l\'original.',
+    );
+    return '$_temp0';
   }
 
   @override

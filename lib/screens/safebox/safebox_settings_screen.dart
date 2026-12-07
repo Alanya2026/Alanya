@@ -119,6 +119,26 @@ Future<bool> askSafeboxPhoneCleanup(BuildContext context, {required int count, r
   return oui ?? false;
 }
 
+/// « Retirer du téléphone après la sauvegarde », à l'ouverture du coffre :
+/// [lighter] des [count] photos et vidéos n'ont dans le coffre qu'une version
+/// plus légère (HD, Compressé). Dit avant la fenêtre d'Android (07/12/2026) ;
+/// rend vrai pour les retirer.
+Future<bool> askSafeboxBackupRemoval(BuildContext context, {required int count, required int lighter}) async {
+  final l10n = context.l10n;
+  final oui = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l10n.safeboxCleanupAskTitle),
+      content: Text('${l10n.safeboxBackupRemoveAskBody(count)}\n\n${l10n.safeboxFreePhoneLighter(lighter)}'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.safeboxCleanupKeep)),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.safeboxCleanupDelete)),
+      ],
+    ),
+  );
+  return oui ?? false;
+}
+
 /// Des photos ou vidéos choisies ne peuvent pas quitter le téléphone (prises
 /// hors de la galerie : Google Photos, un autre service, un dossier de
 /// fichiers ; ou accès aux photos limité) : l'inscrit le sait avant l'envoi,

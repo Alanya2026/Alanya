@@ -100,7 +100,10 @@ class _SafeboxHomeScreenState extends State<SafeboxHomeScreen> with WidgetsBindi
     if (n != null && n > 0 && mounted) safeboxSnack(context, context.l10n.safeboxCleanupDone(n));
     // « Retirer du téléphone après la sauvegarde » : ce qui n'a jamais été proposé.
     if (!mounted || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
-    final m = await _c.proposeRemovalFromPhone();
+    final m = await _c.proposeRemovalFromPhone(
+      confirmLighter: (n, alleges) async =>
+          mounted && await askSafeboxBackupRemoval(context, count: n, lighter: alleges),
+    );
     if (m != null && m > 0 && mounted) safeboxSnack(context, context.l10n.safeboxFreePhoneDone(m));
   }
 
@@ -474,8 +477,9 @@ class _LigneSauvegarde extends StatelessWidget {
   }
 }
 
-/// « Libérer la mémoire du téléphone » : les photos et vidéos sauvegardées en
-/// Original qui peuvent quitter le téléphone ([SafeboxController.phoneRemovable]).
+/// « Libérer la mémoire du téléphone » : les photos et vidéos sauvegardées qui
+/// peuvent quitter le téléphone ([SafeboxController.phoneRemovable]) ; celles
+/// gardées en HD ou Compressé sont signalées (07/12/2026).
 /// Avec « Retirer du téléphone après la sauvegarde », elle garde aussi celles
 /// refusées dans la confirmation d'Android, sans la redemander d'office
 /// (11/11/2026). Android demande lui-même la confirmation.
@@ -511,6 +515,7 @@ class _CarteMemoireState extends State<_CarteMemoire> {
     final photos = liste.where((i) => i.family == SafeboxFamily.photos).length;
     final videos = liste.where((i) => i.family == SafeboxFamily.videos).length;
     final taille = liste.fold<int>(0, (s, i) => s + (i.size > 0 ? i.size : 0));
+    final alleges = context.select<SafeboxController, int>((c) => c.phoneRemovableLighter);
     return _Carte(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -524,6 +529,11 @@ class _CarteMemoireState extends State<_CarteMemoire> {
           ),
           AppSpacing.vGapSm,
           Text(l10n.safeboxFreePhoneBody(photos, videos, formatBytes(taille, l10n)), style: context.text.bodySmall),
+          if (alleges > 0) ...[
+            AppSpacing.vGapXs,
+            Text(l10n.safeboxFreePhoneLighter(alleges),
+                style: context.text.bodySmall?.copyWith(color: context.semantic.warning)),
+          ],
           AppSpacing.vGapSm,
           Align(
             alignment: Alignment.centerRight,

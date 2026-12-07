@@ -855,13 +855,20 @@ class SafeboxController extends ChangeNotifier {
   // ── Retirer du téléphone ce qui est sauvegardé (11/11/2026) ─────────────
 
   List<SafeboxDeviceItem> _retirables = const [];
+  Set<String> _retirablesAlleges = const {};
   bool _retraitEnCours = false;
 
-  /// Photos et vidéos sauvegardées en Original qui peuvent quitter le
-  /// téléphone : avec « Retirer du téléphone après la sauvegarde », celles
-  /// plus vieilles que le délai choisi ; sans lui, toutes, seulement quand la
-  /// mémoire du téléphone est presque pleine. Vérifiées auprès du serveur.
+  /// Photos et vidéos sauvegardées (Original, HD ou Compressé depuis le
+  /// 07/12/2026) qui peuvent quitter le téléphone : avec « Retirer du
+  /// téléphone après la sauvegarde », celles plus vieilles que le délai
+  /// choisi ; sans lui, toutes, seulement quand la mémoire du téléphone est
+  /// presque pleine. Vérifiées auprès du serveur.
   List<SafeboxDeviceItem> get phoneRemovable => _retirables;
+
+  /// Combien de [phoneRemovable] n'ont dans le coffre qu'une version plus
+  /// légère que l'original (HD, Compressé, ou qualité inconnue) : dit à
+  /// l'inscrit avant qu'elles quittent le téléphone.
+  int get phoneRemovableLighter => _retirables.where((it) => _retirablesAlleges.contains(it.key)).length;
 
   /// Presque pleine : moins de 2 Gio ou moins de 15 % libres.
   static bool phoneAlmostFull(({int free, int total}) m) => m.free < 2 * (1 << 30) || m.free < m.total * 0.15;
@@ -869,6 +876,7 @@ class SafeboxController extends ChangeNotifier {
   Future<void> refreshPhoneRemovable() async {
     final s = _reglages;
     var liste = const <SafeboxDeviceItem>[];
+    var alleges = const <String>{};
     try {
       if (s.enabled && s.removeFromPhone) {
         liste = await backup.confirmInVault(await backup.freeable(s, olderThanDays: s.removeAfterDays));
@@ -876,11 +884,14 @@ class SafeboxController extends ChangeNotifier {
         final m = await device.storage();
         if (m != null && phoneAlmostFull(m)) liste = await backup.confirmInVault(await backup.freeable(s));
       }
+      alleges = await backup.lighterKeys(liste);
     } catch (e) {
       // Serveur injoignable : rien n'est proposé (jamais sans vérification).
       debugPrint('[Sauvegarde] fichiers à retirer du téléphone : $e');
+      liste = const [];
     }
     _retirables = liste;
+    _retirablesAlleges = alleges;
     notifyListeners();
   }
 
@@ -908,7 +919,13 @@ class SafeboxController extends ChangeNotifier {
   /// proposés. Refusés, ils ne sont plus redemandés d'office : la carte de
   /// l'accueil les garde (décision du 11/11/2026). Rend le nombre retiré, ou
   /// null s'il n'y avait rien à proposer.
-  Future<int?> proposeRemovalFromPhone() async {
+  ///
+  /// [confirmLighter] : certains n'ont dans le coffre qu'une version plus
+  /// légère (HD, Compressé) ; l'application le dit avant la fenêtre
+  /// d'Android (décision du 07/12/2026). Reçoit le nombre proposé et le
+  /// nombre allégé ; faux, rien ne part (la carte les garde, comme un refus
+  /// dans la fenêtre d'Android).
+  Future<int?> proposeRemovalFromPhone({Future<bool> Function(int count, int lighter)? confirmLighter}) async {
     final s = _reglages;
     if (!s.enabled || !s.removeFromPhone || _retraitEnCours) return null;
     await refreshPhoneRemovable();
@@ -919,6 +936,8 @@ class SafeboxController extends ChangeNotifier {
     // Gardés : ceux encore sur le téléphone et retenus (la liste ne grossit pas sans fin).
     final retenus = {for (final it in _retirables) it.key};
     await prefs.setStringList(_clePropose, [...deja.where(retenus.contains), ...nouveaux.map((it) => it.key)]);
+    final alleges = nouveaux.where((it) => _retirablesAlleges.contains(it.key)).length;
+    if (alleges > 0 && confirmLighter != null && !await confirmLighter(nouveaux.length, alleges)) return 0;
     return (await removeFromPhone(nouveaux)).length;
   }
 

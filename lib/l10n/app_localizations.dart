@@ -16105,7 +16105,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxBackupRemoveHint.
   ///
   /// In fr, this message translates to:
-  /// **'Les photos et vidéos gardées en Original dans le coffre vont dans la corbeille du téléphone, récupérables 30 jours (Android 11 et plus). Android vous demande de confirmer à l\'ouverture du coffre.'**
+  /// **'Les photos et vidéos sauvegardées vont dans la corbeille du téléphone, récupérables 30 jours (Android 11 et plus). Android vous demande de confirmer à l\'ouverture du coffre.'**
   String get safeboxBackupRemoveHint;
 
   /// No description provided for @safeboxBackupRemoveWhen.
@@ -16126,11 +16126,17 @@ abstract class AppLocalizations {
   /// **'Tout de suite'**
   String get safeboxBackupRemoveNow;
 
-  /// No description provided for @safeboxBackupRemoveOriginalOnly.
+  /// No description provided for @safeboxBackupRemoveLighter.
   ///
   /// In fr, this message translates to:
-  /// **'Vos photos ou vidéos partent en HD ou Compressé : celles-là restent sur le téléphone. Seules celles gardées en Original le quittent.'**
-  String get safeboxBackupRemoveOriginalOnly;
+  /// **'Vos photos ou vidéos sont sauvegardées en HD ou Compressé : une fois retirées du téléphone, il ne vous restera que cette version, moins nette que l\'original.'**
+  String get safeboxBackupRemoveLighter;
+
+  /// No description provided for @safeboxBackupRemoveAskBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Cette photo ou vidéo est sauvegardée : elle va aller dans la corbeille du téléphone (récupérable 30 jours).} other{Ces {count} photos et vidéos sont sauvegardées : elles vont aller dans la corbeille du téléphone (récupérables 30 jours).}}'**
+  String safeboxBackupRemoveAskBody(int count);
 
   /// No description provided for @safeboxBackupScanning.
   ///
@@ -16147,8 +16153,14 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxFreePhoneBody.
   ///
   /// In fr, this message translates to:
-  /// **'{photos} photos et {videos} vidéos sont déjà dans le coffre en qualité Original. Les retirer du téléphone libère {size}.'**
+  /// **'{photos} photos et {videos} vidéos sont déjà dans le coffre. Les retirer du téléphone libère {size}.'**
   String safeboxFreePhoneBody(int photos, int videos, String size);
+
+  /// No description provided for @safeboxFreePhoneLighter.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Une est gardée dans le coffre en HD ou Compressé, moins nette que l\'original.} other{{count} sont gardées dans le coffre en HD ou Compressé, moins nettes que l\'original.}}'**
+  String safeboxFreePhoneLighter(int count);
 
   /// No description provided for @safeboxFreePhoneAction.
   ///

@@ -253,17 +253,22 @@ void main() {
       expect(envoyes, isEmpty);
     });
 
-    test('« Libérer la mémoire » : seulement ce qui est dans le coffre en Original', () async {
+    // 07/12/2026 : aussi en HD ou Compressé (avant : Original seulement),
+    // signalés à l'inscrit.
+    test('« Libérer la mémoire » : ce qui est arrivé dans le coffre, en Original comme en HD', () async {
       await ajouter('1', 'orig.jpg', SafeboxFamily.photos, 1000, graine: 1);
       await ajouter('2', 'hd.mp4', SafeboxFamily.videos, 1000, graine: 2);
       final m = moteur();
       await m.run(reglages.copyWith(quality: {SafeboxFamily.videos: SafeboxQuality.hd}));
       expect(await m.freeable(reglages), isEmpty, reason: 'pas encore arrivés');
       await m.markSaved('g:1');
-      await m.markSaved('g:2');
       final liberables = await m.freeable(reglages);
-      expect(liberables.map((i) => i.key), ['g:1']);
-      expect(await m.free(liberables), {'g:1'});
+      expect(liberables.map((i) => i.key), ['g:1'], reason: 'la vidéo HD est encore en route');
+      await m.markSaved('g:2');
+      final tous = await m.freeable(reglages);
+      expect(tous.map((i) => i.key), unorderedEquals(['g:1', 'g:2']));
+      expect(await m.lighterKeys(tous), {'g:2'}, reason: 'la HD est signalée');
+      expect(await m.free(tous), unorderedEquals(['g:1', 'g:2']));
     });
 
     // 11/11/2026 : un passage enregistrait sa copie de la liste par-dessus
@@ -392,8 +397,9 @@ void main() {
       expect(envoyes.map((u) => u.item.name), ['a.jpg', 'cloud.jpg']);
     });
 
-    // 11/11/2026 : retirer du téléphone ce qui est sauvegardé.
-    test('à retirer : en Original, plus vieux que le délai, et encore dans le coffre', () async {
+    // 11/11/2026 : retirer du téléphone ce qui est sauvegardé. 07/12/2026 :
+    // en HD aussi, signalé.
+    test('à retirer : plus vieux que le délai, encore dans le coffre, HD signalée', () async {
       final maintenant = DateTime(2026, 11, 11);
       await ajouter('1', 'vieille.jpg', SafeboxFamily.photos, 1000, graine: 1, modifie: DateTime(2026, 9, 1));
       await ajouter('2', 'recente.jpg', SafeboxFamily.photos, 1000, graine: 2, modifie: DateTime(2026, 11, 9));
@@ -417,20 +423,23 @@ void main() {
       expect(faits['g:4']!.quality, isNull);
 
       final candidats = await m.freeable(reglages, olderThanDays: 30, now: maintenant);
-      expect(candidats.map((i) => i.key), unorderedEquals(['g:1', 'g:4', 'g:5']),
-          reason: 'la récente reste, la HD reste, l\'inconnue attend le serveur');
+      expect(candidats.map((i) => i.key), unorderedEquals(['g:1', 'g:3', 'g:4', 'g:5']),
+          reason: 'la récente reste ; la HD et l\'inconnue partent aussi');
       expect(candidats.firstWhere((i) => i.key == 'g:1').size, 1000, reason: 'taille de la fiche');
-      expect((await m.freeable(reglages, now: maintenant)).length, 4, reason: 'tout de suite : la récente aussi');
+      expect((await m.freeable(reglages, now: maintenant)).length, 5, reason: 'tout de suite : la récente aussi');
 
-      // Juste avant : mise à la corbeille du coffre entre-temps, qualité toujours inconnue.
+      // Juste avant : mise à la corbeille du coffre entre-temps.
       srv.etats[await fp('corbeille-coffre.jpg')] = SafeboxBackupCheck.skip;
-      expect((await m.confirmInVault(candidats)).map((i) => i.key), ['g:1']);
+      final surs = await m.confirmInVault(candidats);
+      expect(surs.map((i) => i.key), unorderedEquals(['g:1', 'g:3', 'g:4']));
       expect(srv.liens.last, isFalse, reason: 'vérifier sans rien ajouter au coffre');
       expect((await m.records())['g:5']!.state, SafeboxBackupState.skip);
+      expect(await m.lighterKeys(surs), {'g:3', 'g:4'}, reason: 'HD, et qualité inconnue : signalées');
       // Le serveur apprend la qualité de l'inconnue : notée.
       srv.originaux[await fp('ancienne-appli.jpg')] = true;
-      expect((await m.confirmInVault(candidats)).map((i) => i.key), unorderedEquals(['g:1', 'g:4']));
+      expect((await m.confirmInVault(candidats)).map((i) => i.key), unorderedEquals(['g:1', 'g:3', 'g:4']));
       expect((await m.records())['g:4']!.quality, SafeboxQuality.original);
+      expect(await m.lighterKeys(surs), {'g:3'});
       // Vers la corbeille du téléphone.
       expect(await m.free([candidats.first]), {'g:1'});
     });

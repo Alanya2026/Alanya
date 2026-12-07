@@ -88,8 +88,10 @@ class SafeboxBackupSettings {
   final bool chargingOnly;
 
   /// « Retirer du téléphone après la sauvegarde » (11/11/2026), décochée par
-  /// défaut : les photos et vidéos gardées en Original dans le coffre vont à
-  /// la corbeille du téléphone, après une confirmation d'Android par lot.
+  /// défaut : les photos et vidéos sauvegardées vont à la corbeille du
+  /// téléphone, après une confirmation d'Android par lot. Depuis le
+  /// 07/12/2026, aussi celles gardées en HD ou Compressé (l'inscrit en est
+  /// prévenu) ; avant, en Original seulement.
   final bool removeFromPhone;
 
   /// Seulement celles plus vieilles que ce nombre de jours (30, 7) ; 0 : dès
@@ -938,9 +940,12 @@ class SafeboxBackupEngine {
       });
 
   /// Les photos et vidéos de la galerie qui peuvent quitter le téléphone :
-  /// arrivées dans le coffre, pas en HD ni Compressé (retirer un original
-  /// gardé en HD ferait perdre la qualité d'origine), plus vieilles que
-  /// [olderThanDays] jours. Mesurées d'après leur fiche.
+  /// arrivées dans le coffre, plus vieilles que [olderThanDays] jours.
+  /// Mesurées d'après leur fiche.
+  ///
+  /// En Original, HD ou Compressé (décision du 07/12/2026, qui remplace
+  /// « Original seulement » du 11/11) : l'inscrit est prévenu que la version
+  /// du coffre est moins nette ([lighterKeys]).
   ///
   /// Liste locale : [confirmInVault] la vérifie auprès du serveur juste
   /// avant de retirer quoi que ce soit.
@@ -953,16 +958,27 @@ class SafeboxBackupEngine {
       if (olderThanDays > 0 && it.modified.isAfter(limite)) continue;
       final r = faits[it.key];
       if (r == null || r.state != SafeboxBackupState.saved || !r.matches(it)) continue;
-      // Qualité inconnue (fiche d'avant le 11/11/2026) : le serveur tranchera.
-      if (r.quality != null && r.quality != SafeboxQuality.original) continue;
       out.add(it.size >= 0 ? it : it.withSize(r.size));
     }
     return out;
   }
 
+  /// Ceux de [items] dont la copie du coffre n'est pas l'original (HD,
+  /// Compressé), ou dont la qualité reste inconnue : l'inscrit en est
+  /// prévenu avant qu'ils quittent le téléphone.
+  Future<Set<String>> lighterKeys(List<SafeboxDeviceItem> items) async {
+    if (items.isEmpty) return const {};
+    final faits = await _store.load();
+    return {
+      for (final it in items)
+        if (faits[it.key]?.quality != SafeboxQuality.original) it.key,
+    };
+  }
+
   /// Juste avant de retirer : seulement ceux que le coffre a encore (pas mis
-  /// à la corbeille du coffre entre-temps) et en Original. Ce que le serveur
-  /// apprend est noté dans les fiches. Serveur injoignable : rien.
+  /// à la corbeille du coffre entre-temps), quelle que soit leur qualité. Ce
+  /// que le serveur apprend est noté dans les fiches. Serveur injoignable :
+  /// rien.
   Future<List<SafeboxDeviceItem>> confirmInVault(List<SafeboxDeviceItem> items) async {
     if (items.isEmpty) return const [];
     final faits = await _store.load();
@@ -988,7 +1004,7 @@ class SafeboxBackupEngine {
             null => r.quality,
           };
           if (q != r.quality) changes[e.value.key] = r.copyWith(quality: q);
-          if (q == SafeboxQuality.original) ok.add(e.value);
+          ok.add(e.value);
         case SafeboxBackupCheck.skip:
           // Supprimé du coffre par l'inscrit : l'original du téléphone reste.
           changes[e.value.key] = r.copyWith(state: SafeboxBackupState.skip);

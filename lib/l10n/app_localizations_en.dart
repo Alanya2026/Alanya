@@ -9458,7 +9458,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeboxBackupRemoveHint =>
-      'Photos and videos kept in Original in SafeBox go to the phone\'s trash, recoverable for 30 days (Android 11 and later). Android asks you to confirm when you open SafeBox.';
+      'Backed-up photos and videos go to the phone\'s trash, recoverable for 30 days (Android 11 and later). Android asks you to confirm when you open SafeBox.';
 
   @override
   String get safeboxBackupRemoveWhen => 'When to remove them';
@@ -9478,8 +9478,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safeboxBackupRemoveNow => 'Right away';
 
   @override
-  String get safeboxBackupRemoveOriginalOnly =>
-      'Your photos or videos are backed up in HD or Compressed: those stay on the phone. Only those kept in Original are removed.';
+  String get safeboxBackupRemoveLighter =>
+      'Your photos or videos are backed up in HD or Compressed: once removed from the phone, only that version remains, less sharp than the original.';
+
+  @override
+  String safeboxBackupRemoveAskBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'These $count photos and videos are backed up: they will go to the phone\'s trash (recoverable for 30 days).',
+      one:
+          'This photo or video is backed up: it will go to the phone\'s trash (recoverable for 30 days).',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get safeboxBackupScanning => 'Looking for files on your phone…';
@@ -9489,7 +9502,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String safeboxFreePhoneBody(int photos, int videos, String size) {
-    return '$photos photos and $videos videos are already in SafeBox in Original quality. Removing them from your phone frees $size.';
+    return '$photos photos and $videos videos are already in SafeBox. Removing them from your phone frees $size.';
+  }
+
+  @override
+  String safeboxFreePhoneLighter(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count are kept in SafeBox in HD or Compressed, less sharp than the original.',
+      one:
+          'One is kept in SafeBox in HD or Compressed, less sharp than the original.',
+    );
+    return '$_temp0';
   }
 
   @override

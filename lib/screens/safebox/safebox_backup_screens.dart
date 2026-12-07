@@ -530,7 +530,8 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
           ),
         ]),
         // « Retirer du téléphone après la sauvegarde » (11/11/2026) : décoché
-        // par défaut, photos et vidéos gardées en Original seulement.
+        // par défaut. Depuis le 07/12/2026, aussi en HD ou Compressé : dit
+        // sous le réglage.
         if (_r.families.contains(SafeboxFamily.photos) || _r.families.contains(SafeboxFamily.videos)) ...[
           AppSpacing.vGapMd,
           _Groupe(children: [
@@ -562,7 +563,7 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
                     if ([SafeboxFamily.photos, SafeboxFamily.videos]
                         .any((f) => _r.families.contains(f) && _r.qualityOf(f) != SafeboxQuality.original)) ...[
                       AppSpacing.vGapSm,
-                      Text(l10n.safeboxBackupRemoveOriginalOnly,
+                      Text(l10n.safeboxBackupRemoveLighter,
                           style: context.text.bodySmall?.copyWith(color: context.semantic.warning)),
                     ],
                   ],
