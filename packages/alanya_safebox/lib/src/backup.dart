@@ -943,13 +943,17 @@ class SafeboxBackupEngine {
   /// arrivées dans le coffre, plus vieilles que [olderThanDays] jours.
   /// Mesurées d'après leur fiche.
   ///
-  /// En Original, HD ou Compressé (décision du 07/12/2026, qui remplace
-  /// « Original seulement » du 11/11) : l'inscrit est prévenu que la version
-  /// du coffre est moins nette ([lighterKeys]).
+  /// [originalOnly] : seulement ceux gardés en Original (retirer un original
+  /// gardé en HD ferait perdre la qualité d'origine) ; c'est la règle de
+  /// l'ordinateur (application de bureau). Le téléphone passe faux : en
+  /// Original, HD ou Compressé (décision du 07/12/2026, qui y remplace
+  /// « Original seulement » du 11/11), l'inscrit étant prévenu que la
+  /// version du coffre est moins nette ([lighterKeys]).
   ///
   /// Liste locale : [confirmInVault] la vérifie auprès du serveur juste
   /// avant de retirer quoi que ce soit.
-  Future<List<SafeboxDeviceItem>> freeable(SafeboxBackupSettings s, {int olderThanDays = 0, DateTime? now}) async {
+  Future<List<SafeboxDeviceItem>> freeable(SafeboxBackupSettings s,
+      {int olderThanDays = 0, DateTime? now, bool originalOnly = true}) async {
     final faits = await _store.load();
     final limite = (now ?? DateTime.now()).subtract(Duration(days: olderThanDays));
     final out = <SafeboxDeviceItem>[];
@@ -958,6 +962,8 @@ class SafeboxBackupEngine {
       if (olderThanDays > 0 && it.modified.isAfter(limite)) continue;
       final r = faits[it.key];
       if (r == null || r.state != SafeboxBackupState.saved || !r.matches(it)) continue;
+      // Qualité inconnue (fiche d'avant le 11/11/2026) : le serveur tranchera.
+      if (originalOnly && r.quality != null && r.quality != SafeboxQuality.original) continue;
       out.add(it.size >= 0 ? it : it.withSize(r.size));
     }
     return out;
@@ -976,10 +982,10 @@ class SafeboxBackupEngine {
   }
 
   /// Juste avant de retirer : seulement ceux que le coffre a encore (pas mis
-  /// à la corbeille du coffre entre-temps), quelle que soit leur qualité. Ce
-  /// que le serveur apprend est noté dans les fiches. Serveur injoignable :
-  /// rien.
-  Future<List<SafeboxDeviceItem>> confirmInVault(List<SafeboxDeviceItem> items) async {
+  /// à la corbeille du coffre entre-temps), et en Original avec
+  /// [originalOnly] (voir [freeable]). Ce que le serveur apprend est noté
+  /// dans les fiches. Serveur injoignable : rien.
+  Future<List<SafeboxDeviceItem>> confirmInVault(List<SafeboxDeviceItem> items, {bool originalOnly = true}) async {
     if (items.isEmpty) return const [];
     final faits = await _store.load();
     final parFp = <String, SafeboxDeviceItem>{
@@ -1004,7 +1010,7 @@ class SafeboxBackupEngine {
             null => r.quality,
           };
           if (q != r.quality) changes[e.value.key] = r.copyWith(quality: q);
-          ok.add(e.value);
+          if (!originalOnly || q == SafeboxQuality.original) ok.add(e.value);
         case SafeboxBackupCheck.skip:
           // Supprimé du coffre par l'inscrit : l'original du téléphone reste.
           changes[e.value.key] = r.copyWith(state: SafeboxBackupState.skip);
