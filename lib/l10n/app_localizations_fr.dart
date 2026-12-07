@@ -9526,9 +9526,13 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String safeboxBackupDocsAlways(String size) {
-    return 'Documents : toujours tels quels · $size';
+  String safeboxBackupDocsInclude(String size) {
+    return 'Sauvegarder les documents · $size';
   }
+
+  @override
+  String get safeboxBackupDocsNeverCompressed =>
+      'Ils partent toujours tels quels, jamais compressés. Désactivez-les si la place manque : seuls les photos, vidéos et audios seront sauvegardés.';
 
   @override
   String get safeboxBackupWifiOnly => 'Seulement en Wi-Fi';

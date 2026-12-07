@@ -108,6 +108,46 @@ void main() {
     c.dispose();
   });
 
+  // 07/12/2026 (retours d'un testeur) : les documents, jamais compressés,
+  // s'écartent depuis l'écran de l'estimation.
+  testWidgets('documents trop lourds : écartés depuis l\'estimation, Original présélectionné de nouveau', (tester) async {
+    final tel = _Telephone(SafeboxMediaAccess.full, documents: [
+      SafeboxDeviceItem(key: 'd:1', name: 'archive.zip', family: SafeboxFamily.documents, size: 12 * go, modified: DateTime(2026)),
+    ]);
+    final c = await monter(tester, tel);
+    final ajouter = find.text(fr.safeboxBackupAddFolder);
+    await tester.scrollUntilVisible(ajouter, 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(ajouter);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    await tester.tap(find.text(fr.safeboxBackupContinue));
+    await tester.pumpAndSettle();
+    final debut = fr.safeboxBackupOverflows('').split(' ').first;
+    expect(find.textContaining(debut), findsOneWidget, reason: '12 Go de documents ne tiennent pas dans 9 Go');
+    expect(find.textContaining(fr.safeboxBackupHdPreselected('').split(':').first), findsOneWidget);
+    final interrupteur = find.byKey(const ValueKey('safebox-backup-documents'));
+    await tester.scrollUntilVisible(interrupteur, 200, scrollable: find.byType(Scrollable).last);
+    expect(tester.widget<SwitchListTile>(interrupteur).value, isTrue);
+    expect(find.text(fr.safeboxBackupDocsNeverCompressed), findsOneWidget);
+    await tester.tap(interrupteur);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(interrupteur).value, isFalse);
+    // Le total, en haut de l'écran : recalculé sans les documents.
+    final tient = find.textContaining(fr.safeboxBackupFits('').split(' ').first);
+    await tester.scrollUntilVisible(tient, -200, scrollable: find.byType(Scrollable).last);
+    expect(tient, findsOneWidget);
+    expect(find.textContaining(debut), findsNothing);
+    expect(find.textContaining(fr.safeboxBackupHdPreselected('').split(':').first), findsNothing);
+    await tester.tap(find.text(fr.safeboxBackupEnable));
+    await tester.pumpAndSettle();
+    final r = c.backupSettings;
+    expect(r.families.contains(SafeboxFamily.documents), isFalse);
+    expect(r.documentFolders.length, 1, reason: 'le dossier reste choisi, prêt à être rallumé');
+    expect(r.qualityOf(SafeboxFamily.photos), SafeboxQuality.original, reason: 'sans les documents, tout tient');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
+
   testWidgets('sans autorisation : l\'écran la demande d\'abord', (tester) async {
     final tel = _Telephone(SafeboxMediaAccess.denied);
     final c = await monter(tester, tel);
@@ -123,8 +163,11 @@ void main() {
 }
 
 class _Telephone implements SafeboxDeviceSource {
-  _Telephone(this.acces);
+  _Telephone(this.acces, {this.documents = const []});
   SafeboxMediaAccess acces;
+
+  /// Le contenu du dossier de documents que l'inscrit choisit (aucun si vide).
+  final List<SafeboxDeviceItem> documents;
 
   @override
   Future<SafeboxMediaAccess> access() async => acces;
@@ -153,9 +196,10 @@ class _Telephone implements SafeboxDeviceSource {
       ];
 
   @override
-  Future<SafeboxDocumentFolder?> pickDocumentFolder() async => null;
+  Future<SafeboxDocumentFolder?> pickDocumentFolder() async =>
+      documents.isEmpty ? null : const SafeboxDocumentFolder(uri: 'content://docs', name: 'Docs');
   @override
-  Future<List<SafeboxDeviceItem>> documentItems(SafeboxDocumentFolder folder, {DateTime? since}) async => const [];
+  Future<List<SafeboxDeviceItem>> documentItems(SafeboxDocumentFolder folder, {DateTime? since}) async => documents;
   @override
   Future<File?> open(SafeboxDeviceItem item) async => null;
   @override

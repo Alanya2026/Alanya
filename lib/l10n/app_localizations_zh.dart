@@ -8960,9 +8960,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String safeboxBackupDocsAlways(String size) {
-    return '文档：始终保持原样 · $size';
+  String safeboxBackupDocsInclude(String size) {
+    return '备份文档 · $size';
   }
+
+  @override
+  String get safeboxBackupDocsNeverCompressed =>
+      '文档始终按原样上传，从不压缩。空间不足时可关闭：只备份照片、视频和音频。';
 
   @override
   String get safeboxBackupWifiOnly => '仅限 Wi-Fi';

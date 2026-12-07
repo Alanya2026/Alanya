@@ -16036,11 +16036,17 @@ abstract class AppLocalizations {
   /// **'HD est présélectionné : en Original, votre sélection ({size}) dépasse votre espace libre.'**
   String safeboxBackupHdPreselected(String size);
 
-  /// No description provided for @safeboxBackupDocsAlways.
+  /// No description provided for @safeboxBackupDocsInclude.
   ///
   /// In fr, this message translates to:
-  /// **'Documents : toujours tels quels · {size}'**
-  String safeboxBackupDocsAlways(String size);
+  /// **'Sauvegarder les documents · {size}'**
+  String safeboxBackupDocsInclude(String size);
+
+  /// No description provided for @safeboxBackupDocsNeverCompressed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ils partent toujours tels quels, jamais compressés. Désactivez-les si la place manque : seuls les photos, vidéos et audios seront sauvegardés.'**
+  String get safeboxBackupDocsNeverCompressed;
 
   /// No description provided for @safeboxBackupWifiOnly.
   ///

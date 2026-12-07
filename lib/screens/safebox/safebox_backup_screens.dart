@@ -158,15 +158,19 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
   }
 
   void _versQualite() {
-    final e = _retenue;
-    if (!_qualiteTouchee && e != null) {
-      // Présélection du 24/10/2026 : Original si tout tient, sinon HD.
-      final q = safeboxBackupPreselect(e, _libre);
-      _r = _r.copyWith(quality: {
-        for (final f in const [SafeboxFamily.photos, SafeboxFamily.videos, SafeboxFamily.audios]) f: q,
-      });
-    }
+    _preselectionner();
     setState(() => _etape = 2);
+  }
+
+  /// Présélection du 24/10/2026 : Original si tout tient, sinon HD. Tant que
+  /// l'inscrit n'a pas choisi lui-même un format (jamais dans les réglages).
+  void _preselectionner() {
+    final e = _retenue;
+    if (_qualiteTouchee || e == null) return;
+    final q = safeboxBackupPreselect(e, _libre);
+    _r = _r.copyWith(quality: {
+      for (final f in const [SafeboxFamily.photos, SafeboxFamily.videos, SafeboxFamily.audios]) f: q,
+    });
   }
 
   Future<void> _ajouterDossier() async {
@@ -511,10 +515,27 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
               }),
             ),
           ],
-        if (_r.families.contains(SafeboxFamily.documents)) ...[
-          AppSpacing.vGapMd,
-          Text(l10n.safeboxBackupDocsAlways(formatBytes(est?.bytesOf(SafeboxFamily.documents, SafeboxQuality.original) ?? 0, l10n)),
-              style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+        // Les documents partent toujours tels quels : un interrupteur ici, à
+        // côté de leur poids, pour les écarter quand la place manque (retours
+        // d'un testeur, 07/12/2026 ; avant, seulement à l'étape précédente).
+        if (_r.families.contains(SafeboxFamily.documents) || _r.documentFolders.isNotEmpty) ...[
+          _Titre('${SafeboxController.rootLabel(SafeboxFamily.documents.root, l10n)} · '
+              '${_estimation?.countOf(SafeboxFamily.documents) ?? 0}'),
+          _Groupe(children: [
+            SwitchListTile(
+              key: const ValueKey('safebox-backup-documents'),
+              value: _r.families.contains(SafeboxFamily.documents),
+              onChanged: (v) => setState(() {
+                final familles = {..._r.families};
+                v ? familles.add(SafeboxFamily.documents) : familles.remove(SafeboxFamily.documents);
+                _r = _r.copyWith(families: familles);
+                _preselectionner();
+              }),
+              title: Text(l10n.safeboxBackupDocsInclude(
+                  formatBytes(_estimation?.bytesOf(SafeboxFamily.documents, SafeboxQuality.original) ?? 0, l10n))),
+              subtitle: Text(l10n.safeboxBackupDocsNeverCompressed),
+            ),
+          ]),
         ],
         AppSpacing.vGapMd,
         _Groupe(children: [
