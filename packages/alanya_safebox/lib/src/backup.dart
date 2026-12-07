@@ -260,6 +260,20 @@ class SafeboxDeviceItem {
         durationMs: durationMs,
       );
 
+  /// Le même fichier, rangé dans un autre type (un film trouvé dans un
+  /// dossier de documents est une vidéo).
+  SafeboxDeviceItem withFamily(SafeboxFamily f) => SafeboxDeviceItem(
+        key: key,
+        name: name,
+        family: f,
+        size: size,
+        modified: modified,
+        folder: folder,
+        width: width,
+        height: height,
+        durationMs: durationMs,
+      );
+
   SafeboxMediaFacts get facts =>
       SafeboxMediaFacts(sizeBytes: size, width: width, height: height, durationMs: durationMs);
 }
@@ -622,6 +636,7 @@ class SafeboxBackupEngine {
     required this.charging,
     this.jobAlive,
     this.discardJob,
+    this.classify,
     SafeboxBackupStore? store,
     this.batchSize = 100,
   }) : _store = store ?? PrefsSafeboxBackupStore();
@@ -650,6 +665,12 @@ class SafeboxBackupEngine {
   /// Retire un envoi en échec avant de relancer son fichier (sa réservation
   /// côté serveur avec) : pas de doublon si l'inscrit le relançait aussi.
   final Future<void> Function(String jobId)? discardJob;
+
+  /// Le type d'un fichier d'après son nom, comme le serveur le range (ses
+  /// listes d'extensions). Sert aux fichiers des dossiers de documents : un
+  /// film .mkv y est une vidéo, compressée comme les autres (07/12/2026).
+  /// Null : tout y reste « documents » (tests, anciens appels).
+  final SafeboxFamily Function(String name)? classify;
   final SafeboxBackupStore _store;
   final int batchSize;
 
@@ -708,6 +729,12 @@ class SafeboxBackupEngine {
 
   /// Les fichiers du téléphone retenus par ces réglages ; mesurés avec
   /// [withSizes] (estimations, « Libérer la mémoire »).
+  ///
+  /// Un dossier de documents peut contenir des photos, des vidéos, de la
+  /// musique : chacune est rangée dans son type ([classify]) et suit le
+  /// réglage de ce type (format, interrupteur). « Documents » ne retient plus
+  /// que les vrais documents (07/12/2026 ; avant, tout le dossier partait
+  /// tel quel, films compris).
   Future<List<SafeboxDeviceItem>> selection(SafeboxBackupSettings s, {bool withSizes = false}) async {
     final out = <SafeboxDeviceItem>[];
     final galerie = s.families.difference({SafeboxFamily.documents});
@@ -719,13 +746,18 @@ class SafeboxBackupEngine {
         withSizes: withSizes,
       ));
     }
-    if (s.families.contains(SafeboxFamily.documents)) {
+    final ranger = classify;
+    // Sans [classify], tout y est document : lus seulement si « Documents » est retenu.
+    if (ranger != null ? s.families.isNotEmpty : s.families.contains(SafeboxFamily.documents)) {
       for (final d in s.documentFolders) {
         // Un dossier illisible (droit retiré, ou tâche de fond : le canal des
         // documents n'existe qu'avec l'application ouverte) ne doit pas
         // arrêter la sauvegarde des photos et vidéos (11/11/2026).
         try {
-          out.addAll(await device.documentItems(d, since: s.since));
+          for (final it in await device.documentItems(d, since: s.since)) {
+            final f = ranger?.call(it.name) ?? it.family;
+            if (s.families.contains(f)) out.add(f == it.family ? it : it.withFamily(f));
+          }
         } catch (e) {
           debugPrint('[Sauvegarde] dossier ${d.name} illisible : $e');
         }
@@ -774,6 +806,10 @@ class SafeboxBackupEngine {
       var dejaLa = 0, sautes = 0, partis = 0, attenteCharge = 0, sansPlace = 0;
       var libre = await freeSpace();
       final enCharge = await charging();
+      // Un même contenu à deux endroits (un film dans la galerie et dans un
+      // dossier de documents) : une seule fois par passage. L'autre attend
+      // le passage suivant, où le serveur le dit déjà dans le coffre.
+      final empreintes = <String>{};
       for (var i = 0; i < neufs.length; i += batchSize) {
         final lot = neufs.sublist(i, i + batchSize > neufs.length ? neufs.length : i + batchSize);
         // Les empreintes du lot, puis une seule question au serveur. La place
@@ -811,7 +847,12 @@ class SafeboxBackupEngine {
               _jeter(f, mesure);
               continue;
             }
-            ouverts.add((item: mesure, file: f, fp: await safeboxSourceFingerprint(f.path), q: q, poids: poids));
+            final empreinte = await safeboxSourceFingerprint(f.path);
+            if (!empreintes.add(empreinte)) {
+              _jeter(f, mesure);
+              continue;
+            }
+            ouverts.add((item: mesure, file: f, fp: empreinte, q: q, poids: poids));
             if (libre != null) libre -= poids;
           } catch (e) {
             debugPrint('[Sauvegarde] ${it.name} illisible : $e');

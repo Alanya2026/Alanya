@@ -186,6 +186,8 @@ class SafeboxController extends ChangeNotifier {
       charging: _enCharge,
       jobAlive: _envoiEnRoute,
       discardJob: _abandonnerEnvoi,
+      // Un film d'un dossier de documents est une vidéo (07/12/2026).
+      classify: familyOf,
       store: backupStore,
     );
     _abonnementPartages = uploads.completedJobs.listen((e) {

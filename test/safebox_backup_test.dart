@@ -444,6 +444,56 @@ void main() {
       expect(await m.free([candidats.first]), {'g:1'});
     });
 
+    // 07/12/2026 (retours d'un testeur) : un dossier de documents contenait
+    // des films .mkv, envoyés tels quels comme des documents.
+    test('dossier de documents : un film y est une vidéo, un PDF reste document, un doublon part une fois', () async {
+      const films = SafeboxDocumentFolder(uri: 'content://films', name: 'Films');
+      Future<void> document(String nom, int taille, int graine) async =>
+          tel.ajouter(SafeboxDeviceItem(key: 'd:${films.uri}/$nom', name: nom, family: SafeboxFamily.documents, size: taille,
+              modified: DateTime(2026, 10, 1)), await fichier(nom, taille, graine: graine), films.uri);
+      await document('film.mkv', 3000, 7);
+      await document('rapport.pdf', 2000, 8);
+      // Le même contenu dans la galerie et dans le dossier de documents.
+      await ajouter('1', 'v.mp4', SafeboxFamily.videos, 5000, graine: 9);
+      await document('copie.mp4', 5000, 9);
+      SafeboxFamily ranger(String nom) => switch (nom.split('.').last) {
+            'mkv' || 'mp4' => SafeboxFamily.videos,
+            'jpg' => SafeboxFamily.photos,
+            _ => SafeboxFamily.documents,
+          };
+      final m = SafeboxBackupEngine(
+        device: tel,
+        api: srv,
+        enqueue: (u) async {
+          envoyes.add(u);
+          return 'job${envoyes.length}';
+        },
+        freeSpace: () async => libre,
+        maxFileBytes: () => 1 << 30,
+        charging: () async => enCharge,
+        classify: ranger,
+        store: store,
+      );
+      final s = reglages.copyWith(documentFolders: const [films], quality: {SafeboxFamily.videos: SafeboxQuality.hd});
+
+      final r = await m.run(s);
+      final parNom = {for (final u in envoyes) u.item.name: u};
+      expect(parNom['film.mkv']!.item.family, SafeboxFamily.videos);
+      expect(parNom['film.mkv']!.quality, SafeboxQuality.hd, reason: 'compressé comme les autres vidéos');
+      expect(parNom['rapport.pdf']!.item.family, SafeboxFamily.documents);
+      expect(parNom['rapport.pdf']!.quality, SafeboxQuality.original);
+      expect(envoyes.where((u) => u.item.name == 'v.mp4' || u.item.name == 'copie.mp4').length, 1,
+          reason: 'même contenu : une seule fois');
+      expect(r.queued, 3);
+
+      // « Documents » éteint : le film reste retenu, comme vidéo ; le PDF non.
+      final sansDocs = await m.selection(s.copyWith(families: {SafeboxFamily.photos, SafeboxFamily.videos}));
+      expect(sansDocs.map((i) => i.name), unorderedEquals(['v.mp4', 'film.mkv', 'copie.mp4']));
+      // Vidéos éteintes : le film n'est pas retenu non plus.
+      final docsSeuls = await m.selection(s.copyWith(families: {SafeboxFamily.documents}));
+      expect(docsSeuls.map((i) => i.name), ['rapport.pdf']);
+    });
+
     test('dossier de documents illisible : les photos partent quand même', () async {
       await ajouter('1', 'a.jpg', SafeboxFamily.photos, 1000);
       tel.erreurDocuments = MissingPluginException('tâche de fond');
@@ -519,7 +569,7 @@ class _FauxTelephone implements SafeboxDeviceSource {
   @override
   Future<List<SafeboxDeviceItem>> documentItems(SafeboxDocumentFolder folder, {DateTime? since}) async {
     if (erreurDocuments != null) throw erreurDocuments!;
-    return const [];
+    return [for (final e in _elements) if (e.folder == folder.uri) e.item];
   }
   /// Illisibles (dans le cloud, supprimés entre-temps).
   final Set<String> illisibles = {};
