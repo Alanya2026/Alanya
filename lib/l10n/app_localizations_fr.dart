@@ -10560,4 +10560,20 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get safeboxDesktopHint =>
       'Ouvrez votre coffre sur Windows ou Linux : la page de téléchargement s\'ouvre dans le navigateur.';
+
+  @override
+  String safeboxCompressing(int percent) {
+    return 'Compression… $percent % · gardez Alanya ouvert';
+  }
+
+  @override
+  String safeboxAlreadyAdding(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fichiers sont déjà en cours d\'ajout.',
+      one: '« $name » est déjà en cours d\'ajout.',
+    );
+    return '$_temp0';
+  }
 }

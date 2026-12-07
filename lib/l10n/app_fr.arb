@@ -5189,5 +5189,9 @@
   "@safeboxCompressNothingToGain": {"description": "Feuille de compression : le fichier est déjà sous les réglages des discussions (vidéo reçue par WhatsApp, image réduite…)."},
   "safeboxDesktopTitle": "Coffre-fort sur ordinateur",
   "safeboxDesktopHint": "Ouvrez votre coffre sur Windows ou Linux : la page de téléchargement s'ouvre dans le navigateur.",
-  "@safeboxDesktopHint": {"description": "Réglages du coffre : lien vers alanya237.com/coffre (application de bureau)."}
+  "@safeboxDesktopHint": {"description": "Réglages du coffre : lien vers alanya237.com/coffre (application de bureau)."},
+  "safeboxCompressing": "Compression… {percent} % · gardez Alanya ouvert",
+  "safeboxAlreadyAdding": "{count, plural, =1{« {name} » est déjà en cours d'ajout.} other{{count} fichiers sont déjà en cours d'ajout.}}",
+  "@safeboxCompressing": {"placeholders": {"percent": {"type": "int"}}},
+  "@safeboxAlreadyAdding": {"placeholders": {"count": {"type": "int"}, "name": {"type": "String"}}}
 }

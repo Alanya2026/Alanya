@@ -40,6 +40,19 @@ const FlutterSecureStorage kSafeboxSecureStorage = FlutterSecureStorage(
   iOptions: kSecureStorageIosOptions,
 );
 
+/// Un fichier en préparation (compression, aperçu) avant de partir : montré
+/// dans son dossier, pour que l'inscrit ne le relance pas (14/11/2026 : un
+/// film de 1 h 30 se compresse en plusieurs dizaines de minutes, et rien ne
+/// s'affichait).
+class SafeboxPreparation {
+  SafeboxPreparation({required this.name, required this.folderId});
+  final String name;
+  final int folderId;
+
+  /// Avancement de la compression (0 à 1) ; null tant qu'on ne le sait pas.
+  double? progress;
+}
+
 /// Un fichier choisi par l'inscrit, pas encore préparé.
 class SafeboxPick {
   const SafeboxPick({
@@ -120,8 +133,11 @@ class SafeboxQualityEstimate {
     return o <= 0 ? 0 : ((o - t) * 100 / o).round().clamp(0, 100);
   }
 
-  /// Moins de 5 % de gain : rien qui vaille une perte de qualité.
-  bool nothingToGain(SafeboxQuality q) => q != SafeboxQuality.original && gainPercent(q) < 5;
+  /// Moins de 20 % de gain : rien qui vaille une perte de qualité, ni une
+  /// compression longue (un film de 1 h 30 se compresse presque en temps
+  /// réel). 5 % avant le 14/11/2026 : un film de Telegram déjà très léger
+  /// proposait « Compressé · −19 % » pour 100 Mo gagnés sur 541.
+  bool nothingToGain(SafeboxQuality q) => q != SafeboxQuality.original && gainPercent(q) < 20;
 }
 
 class SafeboxController extends ChangeNotifier {
@@ -522,6 +538,29 @@ class SafeboxController extends ChangeNotifier {
     );
   }
 
+  /// Fichiers en préparation, par fichier d'origine ([preparationKey]).
+  final Map<String, SafeboxPreparation> _preparations = {};
+
+  List<SafeboxPreparation> get preparations => List.unmodifiable(_preparations.values);
+
+  /// Même fichier choisi deux fois : même nom et même taille (une copie faite
+  /// au choix change de chemin à chaque fois).
+  static String preparationKey(SafeboxPick p) => '${p.name}|${p.size}';
+
+  /// Ceux de [picks] déjà en route vers le coffre : en préparation, ou partis
+  /// tels quels et pas encore arrivés. Les rajouter les compresserait et les
+  /// enverrait une seconde fois.
+  List<SafeboxPick> alreadyInProgress(List<SafeboxPick> picks) => [
+        for (final p in picks)
+          if (_preparations.containsKey(preparationKey(p)) ||
+              uploads.jobs.any((j) =>
+                  j.name == p.name &&
+                  j.sourceSize == p.size &&
+                  j.state != SafeboxUploadState.completed &&
+                  j.state != SafeboxUploadState.failed))
+            p,
+      ];
+
   /// Prépare chaque fichier (compression dans le format [quality], aperçu
   /// chiffré) et le confie au gestionnaire d'envoi. Les fichiers partent un
   /// par un.
@@ -626,8 +665,22 @@ class SafeboxController extends ChangeNotifier {
       var nom = pick.name;
       var possede = false;
       final famille = familyOf(pick.name);
-      final c = await prep.compress(pick.path, pick.name, famille, quality,
-          hevc: hevc, onFailure: (_) => onCompressionFailed?.call());
+      final cle0 = preparationKey(pick);
+      final enPrep = _preparations[cle0] = SafeboxPreparation(name: pick.name, folderId: folder.id);
+      notifyListeners();
+      final SafeboxCompressed? c;
+      try {
+        c = await prep.compress(pick.path, pick.name, famille, quality,
+            hevc: hevc,
+            onFailure: (_) => onCompressionFailed?.call(),
+            onProgress: (v) {
+              enPrep.progress = v;
+              notifyListeners();
+            });
+      } finally {
+        _preparations.remove(cle0);
+        notifyListeners();
+      }
       if (c != null) {
         chemin = c.path;
         nom = c.name;

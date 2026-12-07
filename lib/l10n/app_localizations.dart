@@ -17469,6 +17469,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ouvrez votre coffre sur Windows ou Linux : la page de téléchargement s\'ouvre dans le navigateur.'**
   String get safeboxDesktopHint;
+
+  /// No description provided for @safeboxCompressing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compression… {percent} % · gardez Alanya ouvert'**
+  String safeboxCompressing(int percent);
+
+  /// No description provided for @safeboxAlreadyAdding.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{« {name} » est déjà en cours d\'ajout.} other{{count} fichiers sont déjà en cours d\'ajout.}}'**
+  String safeboxAlreadyAdding(int count, String name);
 }
 
 class _AppLocalizationsDelegate

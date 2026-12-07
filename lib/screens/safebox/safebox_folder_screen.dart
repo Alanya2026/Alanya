@@ -277,6 +277,13 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
       };
       safeboxSnack(context, '${r.pick.name} : $message', error: true);
     }
+    // Déjà en route (compression longue, envoi en cours) : pas une seconde fois.
+    final deja = _c.alreadyInProgress(tri.ok);
+    if (deja.isNotEmpty) {
+      safeboxSnack(context, l10n.safeboxAlreadyAdding(deja.length, deja.first.name));
+      forgetSafeboxPickCopies(deja);
+      tri.ok.removeWhere(deja.contains);
+    }
     if (tri.ok.isEmpty) return;
 
     // Original, HD ou Compressé (décision du 24/10/2026), espace compris.
@@ -1217,6 +1224,11 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                   slivers: [
                     if (_onglets != null) SliverToBoxAdapter(child: _enTeteMesEnvois(l10n)),
                     if (filtres != null) SliverToBoxAdapter(child: filtres),
+                    // Le build écoute le contrôleur : l'avancement se rafraîchit.
+                    SliverList.list(children: [
+                      for (final p in _c.preparations)
+                        if (p.folderId == widget.folderId) _LignePreparation(preparation: p),
+                    ]),
                     if (envois.isNotEmpty)
                       SliverList.list(children: [for (final j in envois) _LigneEnvoiDossier(job: j)]),
                     // Les sous-dossiers se sélectionnent comme les fichiers : appui
@@ -1378,6 +1390,24 @@ class _Vide extends StatelessWidget {
           ],
         ),
       );
+}
+
+/// Un fichier en préparation (compression) : il n'est pas encore dans la
+/// liste des envois, mais l'inscrit voit qu'il avance.
+class _LignePreparation extends StatelessWidget {
+  const _LignePreparation({required this.preparation});
+  final SafeboxPreparation preparation;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final p = preparation.progress;
+    return ListTile(
+      leading: SizedBox(width: 32, height: 32, child: CircularProgressIndicator(value: p, strokeWidth: 3)),
+      title: Text(preparation.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(p == null ? l10n.safeboxPreparing : l10n.safeboxCompressing((p * 100).floor())),
+    );
+  }
 }
 
 class _LigneEnvoiDossier extends StatelessWidget {

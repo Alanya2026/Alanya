@@ -56,6 +56,23 @@ class SafeboxMediaPrep {
   final Directory workDir;
 
   static const _video = MethodChannel('com.alanya237.alanya/video_transcode');
+
+  /// Avancement des conversions en cours (0 à 1), par identifiant : le pont
+  /// natif l'envoie toutes les secondes environ (« progress »).
+  static final Map<String, void Function(double)> _suivis = {};
+  static bool _ecoute = false;
+
+  static void _ecouter() {
+    if (_ecoute) return;
+    _ecoute = true;
+    _video.setMethodCallHandler((call) async {
+      if (call.method != 'progress' || call.arguments is! Map) return null;
+      final m = call.arguments as Map;
+      final p = m['progress'];
+      if (p is num) _suivis['${m['id']}']?.call(p.toDouble().clamp(0.0, 1.0));
+      return null;
+    });
+  }
   static int _seq = 0;
 
   /// La compression a-t-elle un sens pour ce fichier, sur ce téléphone ?
@@ -124,8 +141,9 @@ class SafeboxMediaPrep {
   /// (Original, rien à gagner, ou échec). [hevc] : la vidéo peut partir en H.265.
   /// [onFailure] : la compression a échoué (l'original part) — à dire à
   /// l'inscrit, qui avait choisi un format plus léger.
+  /// [onProgress] : avancement de la conversion (0 à 1), pour l'écran.
   Future<SafeboxCompressed?> compress(String path, String name, SafeboxFamily family, SafeboxQuality quality,
-      {required bool hevc, void Function(Object error)? onFailure}) async {
+      {required bool hevc, void Function(Object error)? onFailure, void Function(double progress)? onProgress}) async {
     if (quality == SafeboxQuality.original || !canCompress(family, name)) return null;
     await workDir.create(recursive: true);
     try {
@@ -141,10 +159,12 @@ class SafeboxMediaPrep {
             debugPrint('[Coffre] vidéo déjà légère, gardée telle quelle : $name');
             return null;
           }
-          c = Platform.isAndroid ? await _videoTranscode(path, name, profil) : await _videoIos(path, name, quality);
+          c = Platform.isAndroid
+              ? await _videoTranscode(path, name, profil, onProgress: onProgress)
+              : await _videoIos(path, name, quality);
         case SafeboxFamily.audios:
           if (safeboxEstimateAudioBytes(f, quality) >= taille) return null;
-          c = await _audio(path, name, safeboxAudioBitrate(quality)!);
+          c = await _audio(path, name, safeboxAudioBitrate(quality)!, onProgress: onProgress);
         case SafeboxFamily.documents:
           return null;
       }
@@ -200,9 +220,12 @@ class SafeboxMediaPrep {
     return r == null ? null : SafeboxCompressed(path: r.path, name: '$base.jpg');
   }
 
-  Future<SafeboxCompressed?> _videoTranscode(String path, String name, SafeboxVideoProfile profil) async {
+  Future<SafeboxCompressed?> _videoTranscode(String path, String name, SafeboxVideoProfile profil,
+      {void Function(double)? onProgress}) async {
     final id = 'coffre_${DateTime.now().microsecondsSinceEpoch}_${_seq++}';
     final sortie = p.join(workDir.path, '$id.mp4');
+    _ecouter();
+    if (onProgress != null) _suivis[id] = onProgress;
     final raw = await _video.invokeMethod<Map<dynamic, dynamic>>('transcode', {
       'id': id,
       'input': path,
@@ -213,7 +236,7 @@ class SafeboxMediaPrep {
       'maxShortSide': profil.shortSide,
       'maxFrameRate': kSafeboxVideoMaxFrameRate,
       'iFrameIntervalSeconds': kSafeboxVideoIFrameIntervalSeconds,
-    });
+    }).whenComplete(() => _suivis.remove(id));
     if (raw == null) return null;
     final produit = (raw['path'] as String?) ?? sortie;
     return SafeboxCompressed(path: produit, name: '${p.basenameWithoutExtension(name)}.mp4');
@@ -240,15 +263,17 @@ class SafeboxMediaPrep {
 
   /// Musique → AAC au débit du format, dans un .m4a, par le pont Media3
   /// (Android ; il déduit les pistes : un son seul passe).
-  Future<SafeboxCompressed?> _audio(String path, String name, int bitrate) async {
+  Future<SafeboxCompressed?> _audio(String path, String name, int bitrate, {void Function(double)? onProgress}) async {
     final id = 'coffre_${DateTime.now().microsecondsSinceEpoch}_${_seq++}';
     final sortie = p.join(workDir.path, '$id.m4a');
+    _ecouter();
+    if (onProgress != null) _suivis[id] = onProgress;
     final raw = await _video.invokeMethod<Map<dynamic, dynamic>>('transcode', {
       'id': id,
       'input': path,
       'output': sortie,
       'audioBitrate': bitrate,
-    });
+    }).whenComplete(() => _suivis.remove(id));
     if (raw == null) return null;
     return SafeboxCompressed(path: (raw['path'] as String?) ?? sortie, name: '${p.basenameWithoutExtension(name)}.m4a');
   }

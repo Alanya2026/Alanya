@@ -9841,4 +9841,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxDesktopHint => '在 Windows 或 Linux 上打开您的保险箱：下载页面将在浏览器中打开。';
+
+  @override
+  String safeboxCompressing(int percent) {
+    return '正在压缩… $percent% · 请保持 Alanya 打开';
+  }
+
+  @override
+  String safeboxAlreadyAdding(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个文件已在添加中。',
+      one: '“$name” 已在添加中。',
+    );
+    return '$_temp0';
+  }
 }

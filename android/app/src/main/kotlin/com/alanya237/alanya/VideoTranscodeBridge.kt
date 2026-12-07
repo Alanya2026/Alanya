@@ -187,6 +187,12 @@ object VideoTranscodeBridge {
         val maxShortSide = (args["maxShortSide"] as? Number)?.toInt() ?: 720
         val maxFrameRate = (args["maxFrameRate"] as? Number)?.toFloat() ?: 30f
         val iFrameSeconds = (args["iFrameIntervalSeconds"] as? Number)?.toFloat() ?: 3f
+        // Réglages imposés à l'encodeur, relâchés un à un si aucun encodeur du
+        // téléphone ne les accepte (14/11/2026, Galaxy S10, film .mkv de
+        // Telegram : ERROR_CODE_ENCODING_FORMAT_UNSUPPORTED sans encodeur
+        // retenu, en H.265 comme en H.264). Voir onError.
+        val cbr = args["cbr"] as? Boolean ?: true
+        val fixProfile = args["fixProfile"] as? Boolean ?: true
 
         val facts = try { probe(input) } catch (_: Exception) { emptyMap<String, Any?>() }
         val effects = mutableListOf<Effect>()
@@ -237,7 +243,9 @@ object VideoTranscodeBridge {
                                 // (« VQApply: raise bitrate … to floor » dans logcat,
                                 // mesuré sur un Galaxy S10). Le CBR y échappe : la
                                 // consigne est tenue, le HEVC garde son avantage.
-                                .setBitrateMode(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
+                                .apply {
+                                    if (cbr) setBitrateMode(MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
+                                }
                                 .setiFrameIntervalSeconds(iFrameSeconds)
                                 // Profil et niveau fixés : sinon Media3 reprend ceux de la
                                 // vidéo d'origine (« avc1.64001E », niveau 3.0, trop bas
@@ -245,6 +253,7 @@ object VideoTranscodeBridge {
                                 // l'encodeur refuse (ERROR_CODE_ENCODING_FORMAT_UNSUPPORTED,
                                 // Galaxy S10, 31/10/2026). Le niveau 4.1 couvre le 1080p.
                                 .apply {
+                                    if (!fixProfile) return@apply
                                     if (videoMime == MimeTypes.VIDEO_H265) {
                                         setEncodingProfileLevel(
                                             MediaCodecInfo.CodecProfileLevel.HEVCProfileMain,
@@ -290,20 +299,42 @@ object VideoTranscodeBridge {
                         exportResult: ExportResult,
                         exportException: ExportException,
                     ) {
-                        Log.w(TAG, "conversion échouée (${exportException.errorCodeName}): ${exportException.message}")
-                        // L'encodeur H.265 refuse : un second essai en H.264, que
-                        // tous les téléphones savent faire.
-                        if (videoMime == MimeTypes.VIDEO_H265 && !answered) {
-                            running.remove(id)
-                            File(output).delete()
-                            answered = true
-                            val enH264 = mutableMapOf<Any?, Any?>()
-                            args?.forEach { (k, v) -> enH264[k] = v }
-                            enH264["videoMime"] = MimeTypes.VIDEO_H264
-                            mainHandler.post { transcode(context, enH264, result) }
-                            return
+                        // La cause complète (pile comprise) : le résumé seul ne dit
+                        // pas quel réglage l'encodeur refuse.
+                        Log.w(
+                            TAG,
+                            "conversion échouée (${exportException.errorCodeName}) [$videoMime, cbr=$cbr, profil=$fixProfile]: " +
+                                "${exportException.message} ; cause : ${exportException.cause}",
+                            exportException,
+                        )
+                        if (answered) return
+                        // Prochain essai, du plus proche au plus permissif : si
+                        // c'est l'encodeur qui refuse, débit variable, puis profil
+                        // et niveau laissés à l'encodeur ; enfin H.264, que tous
+                        // les téléphones savent faire. Le résultat n'est gardé que
+                        // s'il est plus léger que l'original (côté Dart).
+                        val encodeur = exportException.errorCode == ExportException.ERROR_CODE_ENCODING_FORMAT_UNSUPPORTED ||
+                            exportException.errorCode == ExportException.ERROR_CODE_ENCODER_INIT_FAILED ||
+                            exportException.errorCode == ExportException.ERROR_CODE_ENCODING_FAILED
+                        val suivant = mutableMapOf<Any?, Any?>().also { m -> args?.forEach { (k, v) -> m[k] = v } }
+                        when {
+                            encodeur && cbr -> suivant["cbr"] = false
+                            encodeur && fixProfile -> suivant["fixProfile"] = false
+                            videoMime == MimeTypes.VIDEO_H265 -> {
+                                suivant["videoMime"] = MimeTypes.VIDEO_H264
+                                suivant["cbr"] = true
+                                suivant["fixProfile"] = true
+                            }
+                            else -> {
+                                finish { result.error("transcode_failed", exportException.errorCodeName, null) }
+                                return
+                            }
                         }
-                        finish { result.error("transcode_failed", exportException.errorCodeName, null) }
+                        Log.i(TAG, "nouvel essai : ${suivant["videoMime"]}, cbr=${suivant["cbr"]}, profil=${suivant["fixProfile"]}")
+                        running.remove(id)
+                        File(output).delete()
+                        answered = true
+                        mainHandler.post { transcode(context, suivant, result) }
                     }
                 })
                 .build()
