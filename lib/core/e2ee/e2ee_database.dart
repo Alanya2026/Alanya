@@ -39,14 +39,18 @@ class E2eeDatabase extends GeneratedDatabase {
 
   /// Ouvre la base de cet appareil, en arrière-plan.
   factory E2eeDatabase.appareil() => E2eeDatabase(
-        LazyDatabase(() async => NativeDatabase.createInBackground(await e2eeDatabaseFile())),
+        LazyDatabase(() async => NativeDatabase.createInBackground(
+              await e2eeDatabaseFile(),
+              // Dès l'ouverture, avant les migrations : voir `beforeOpen`.
+              setup: (db) => db.execute('PRAGMA busy_timeout = 5000'),
+            )),
       );
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -66,6 +70,12 @@ class E2eeDatabase extends GeneratedDatabase {
           // Écritures fréquentes et petites (une session par message) :
           // le journal WAL évite de réécrire la page entière à chacune.
           await customStatement('PRAGMA journal_mode = WAL');
+          // Deux connexions sur ce fichier sur Android : l'app et l'isolate
+          // des notifications (e2ee_notification.dart). Le verrou de
+          // processus les fait passer l'une après l'autre ; ce délai couvre
+          // ce qu'il ne couvre pas (lectures hors verrou, fin d'une
+          // transaction de l'autre connexion), au lieu d'un SQLITE_BUSY.
+          await customStatement('PRAGMA busy_timeout = 5000');
         },
       );
 
@@ -134,6 +144,18 @@ class E2eeDatabase extends GeneratedDatabase {
     'CREATE TABLE IF NOT EXISTS e2ee_cles_medias ('
         ' url TEXT NOT NULL PRIMARY KEY,'
         ' valeur BLOB NOT NULL)',
+    // Messages déjà déchiffrés ici (v6), pour ne JAMAIS ouvrir deux fois une
+    // même enveloppe : une clé de message Signal ne sert qu'une fois. Le
+    // premier qui ouvre (app ou isolate des notifications) range la charge ;
+    // l'autre la relit. `empreinte` : SHA-256 de l'enveloppe — une
+    // modification arrive avec une enveloppe neuve et se rouvre. `charge` :
+    // scellée par le coffre (adresse `lu/<msgID>`), jamais en clair.
+    'CREATE TABLE IF NOT EXISTS e2ee_lus ('
+        ' msg_id INTEGER NOT NULL,'
+        ' empreinte TEXT NOT NULL,'
+        ' charge BLOB NOT NULL,'
+        ' le INTEGER NOT NULL,'
+        ' PRIMARY KEY (msg_id, empreinte))',
   ];
 
   // ── Accès élémentaires ─────────────────────────────────────────────────
@@ -168,6 +190,7 @@ class E2eeDatabase extends GeneratedDatabase {
   /// ouverte survit sur Linux comme sur Android jusqu'à sa fermeture.
   Future<void> toutEffacer() => transaction(() async {
         for (final table in const [
+          'e2ee_lus',
           'e2ee_cles_reactions',
           'e2ee_cles_medias',
           'e2ee_conversations',

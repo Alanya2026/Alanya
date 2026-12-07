@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../firebase_options.dart';
 import '../../models/qr_models.dart';
 import '../../talky_api_client.dart';
+import '../e2ee/e2ee_notification.dart';
 import '../theme/locale_controller.dart';
 import 'callkit_service.dart';
 import 'local_notification_helper.dart';
@@ -138,6 +139,15 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       await _handleMessageReadSync(Map<String, dynamic>.from(data));
     } else {
       await _showBackgroundNotification(message);
+      // Message chiffré : le service natif a posé « 🔒 Message chiffré » ;
+      // l'ouvrir ici remplace ce libellé par le vrai texte. Android
+      // seulement — sur iOS, l'alerte vient du serveur telle quelle.
+      if (type == 'message' &&
+          data['enc']?.toString() == '1' &&
+          data['silent']?.toString() != '1' &&
+          _androidNativeMessagesHandlePush) {
+        await traiterNotificationChiffree(Map<String, dynamic>.from(data));
+      }
     }
   } catch (e, st) {
     debugPrint('[Push] background handler error: $e\n$st');

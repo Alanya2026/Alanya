@@ -47,6 +47,8 @@ import '../video_codec_policy.dart';
 import '../video_upload_compressor.dart';
 import '../../e2ee/e2ee_affichage.dart';
 import '../../e2ee/e2ee_charge.dart';
+import '../../e2ee/e2ee_notification.dart' show apercuNotificationE2ee;
+import 'package:alanya_notif_bridge/alanya_notif_bridge.dart';
 import '../../e2ee/e2ee_service.dart';
 
 /// Facade messaging : sync, envoi, outbox, accusés, handlers socket.
@@ -2054,6 +2056,7 @@ class ChatRepository {
       final auteur = int.tryParse('${json['senderID'] ?? ''}') ?? 0;
       if (convDuMessage > 0 && auteur != 0 && auteur != _myId) {
         unawaited(demanderRenvoisEnAttente(convDuMessage));
+        _poserTexteNotification(json, charge);
       }
       final citation = await _citationDe(charge);
       final media = charge.media;
@@ -2083,6 +2086,34 @@ class ChatRepository {
       if (lu != null) return (json: {...json, 'content': connu}, acquitter: false);
       return (json: {...json, 'content': e2eeLibelleAttente(resolveL10n())}, acquitter: false);
     }
+  }
+
+  /// Pose le vrai texte dans la notification de ce message (Android), à la
+  /// place du libellé neutre « 🔒 Message chiffré ».
+  ///
+  /// L'isolate des notifications le fait aussi quand il ouvre le message ;
+  /// ici, c'est l'app qui l'a ouvert la première (socket encore connectée,
+  /// app en arrière-plan ou sur un autre écran). Sans effet si la
+  /// notification n'est plus là ; idempotent.
+  ///
+  /// Seulement pour un message récent : la synchronisation d'un historique
+  /// ne doit pas déclencher un appel par message.
+  void _poserTexteNotification(Map<String, dynamic> json, ChargeE2ee charge) {
+    if (kIsWeb || !Platform.isAndroid) return;
+    final msgID = _toInt(json['msgID']);
+    final conv = _toInt(json['conversationID']);
+    if (msgID <= 0 || conv <= 0) return;
+    final envoye = _parseDate(json['sendAt']);
+    if (envoye != null && DateTime.now().difference(envoye) > const Duration(minutes: 10)) return;
+    final vueUnique = json['isViewOnce'] == true || '${json['isViewOnce']}' == '1';
+    final texte = apercuNotificationE2ee(
+      charge,
+      type: _toInt(json['type']),
+      vueUnique: vueUnique,
+      nomFichier: json['mediaName']?.toString(),
+    );
+    if (texte == null) return;
+    unawaited(AlanyaNotifBridge.remplacerTexte(conversationId: conv, msgID: msgID, texte: texte));
   }
 
   /// Ce message a-t-il déjà été lu ici ? `texte` : son texte, `null` pour

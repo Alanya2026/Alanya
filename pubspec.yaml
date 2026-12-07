@@ -32,6 +32,10 @@ dependencies:
     sdk: flutter
   alanya_safebox:
     path: packages/alanya_safebox
+  # Pont vers les notifications natives, présent aussi dans le moteur des
+  # notifications en arrière-plan (texte des messages chiffrés).
+  alanya_notif_bridge:
+    path: packages/alanya_notif_bridge
   flutter_localizations:
     sdk: flutter
   intl: any
