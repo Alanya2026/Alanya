@@ -10562,6 +10562,34 @@ class AppLocalizationsFr extends AppLocalizations {
       'Commentaire trop long : 200 caractères et 5 minutes d\'audio au plus.';
 
   @override
+  String safeboxEgressFileLimit(String when) {
+    return 'Ce fichier a été très téléchargé aujourd\'hui. Réessayez $when.';
+  }
+
+  @override
+  String safeboxEgressSenderLimit(String when) {
+    return 'Les partages de cet expéditeur ont atteint leur limite du jour. Réessayez $when.';
+  }
+
+  @override
+  String safeboxEgressPersonalLimit(String when) {
+    return 'Vous avez beaucoup téléchargé depuis le coffre aujourd\'hui. Réessayez $when.';
+  }
+
+  @override
+  String safeboxEgressRetryToday(String time) {
+    return 'à $time';
+  }
+
+  @override
+  String safeboxEgressRetryTomorrow(String time) {
+    return 'demain à $time';
+  }
+
+  @override
+  String get safeboxEgressRetryLater => 'plus tard';
+
+  @override
   String get safeboxNoteUnavailable =>
       'Les commentaires sont réservés aux photos.';
 

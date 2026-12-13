@@ -6,6 +6,8 @@
 //  En tête (07/11/2026), ce qui a été envoyé : les photos et vidéos s'ouvrent
 //  dans la visionneuse, comme chez les destinataires.
 
+import 'dart:async';
+
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -81,8 +83,9 @@ class _SafeboxShareTrackingScreenState extends State<SafeboxShareTrackingScreen>
         files: [for (final e in medias) e.asFile()],
         initialIndex: i < 0 ? 0 : i,
         showNotes: false,
-        download: (f) => _c.downloads.fetchShareItem(parId[f.id]!),
+        download: (f) => _c.openReceivedItem(parId[f.id]!),
       );
+      unawaited(_c.releaseReceivedCopies());
     } catch (e) {
       if (mounted) safeboxShowError(context, e);
     }

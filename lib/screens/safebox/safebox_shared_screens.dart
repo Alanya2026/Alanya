@@ -162,8 +162,9 @@ class _SafeboxSharedFileScreenState extends State<SafeboxSharedFileScreen> {
       files: [element.asFile()],
       initialIndex: 0,
       showNotes: false,
-      download: (_) => _c.downloads.fetchShareItem(element),
+      download: (_) => _c.openReceivedItem(element),
     );
+    unawaited(_c.releaseReceivedCopies());
     if (mounted) await _charger();
   }
 
@@ -454,7 +455,7 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
         files: [for (final x in medias) x.asFile()],
         initialIndex: medias.indexWhere((x) => x.localId == e.localId),
         showNotes: false,
-        download: (f) => _c.downloads.fetchShareItem(parId[f.id]!),
+        download: (f) => _c.openReceivedItem(parId[f.id]!),
         footerBuilder: (_, f) => _ActionsRecu(
           key: ValueKey(f.id),
           shareId: widget.shareId,
@@ -468,6 +469,7 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
         for (final id in publies) {
           unawaited(_c.downloads.evict(id));
         }
+        unawaited(_c.releaseReceivedCopies());
         if (mounted) _charger(refresh: true);
       }));
       return;

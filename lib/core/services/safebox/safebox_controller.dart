@@ -1415,8 +1415,21 @@ class SafeboxController extends ChangeNotifier {
   /// Le téléchargement groupé (galerie, ZIP) prend aussi les éléments reçus.
   Future<File> _pourExport(SafeboxFile f) {
     final element = f.id < 0 ? _elementsRecus[f.id] : null;
-    return element != null ? downloads.fetchShareItem(element) : downloads.fetch(f);
+    return element != null ? openReceivedItem(element) : downloads.fetch(f);
   }
+
+  /// Un élément reçu à lire dans l'application : la copie privée, sinon celle
+  /// de Téléchargements, et seulement en dernier MEGA. Chaque retéléchargement
+  /// coûte de la sortie de données et entame le budget du fichier (13/12/2026).
+  Future<File> openReceivedItem(SafeboxShareItem item) async {
+    final prive = await downloads.cached(item.asFile());
+    if (prive != null) return prive;
+    final local = await received.readable(-item.localId, name: item.name, size: item.asFile().plainBytes);
+    return local ?? await downloads.fetchShareItem(item);
+  }
+
+  /// En quittant la visionneuse : les copies faites depuis Téléchargements.
+  Future<void> releaseReceivedCopies() => received.releaseReadableCopies();
 
   /// Télécharge un fichier reçu (compte un téléchargement), puis relit la carte.
   Future<File> downloadShare(SafeboxShareInfo info) => _telechargerElement(info.asItem());

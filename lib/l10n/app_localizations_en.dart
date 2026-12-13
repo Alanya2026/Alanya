@@ -10447,6 +10447,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Comment too long: 200 characters and 5 minutes of audio at most.';
 
   @override
+  String safeboxEgressFileLimit(String when) {
+    return 'This file has been downloaded a lot today. Try again $when.';
+  }
+
+  @override
+  String safeboxEgressSenderLimit(String when) {
+    return 'This sender\'s shares have reached today\'s limit. Try again $when.';
+  }
+
+  @override
+  String safeboxEgressPersonalLimit(String when) {
+    return 'You\'ve downloaded a lot from your SafeBox today. Try again $when.';
+  }
+
+  @override
+  String safeboxEgressRetryToday(String time) {
+    return 'at $time';
+  }
+
+  @override
+  String safeboxEgressRetryTomorrow(String time) {
+    return 'tomorrow at $time';
+  }
+
+  @override
+  String get safeboxEgressRetryLater => 'later';
+
+  @override
   String get safeboxNoteUnavailable =>
       'Comments are only available for photos.';
 

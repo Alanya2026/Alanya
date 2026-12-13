@@ -187,6 +187,22 @@ class MainActivity : FlutterFragmentActivity() {
                             }
                         }
                     }
+                    // Copie un fichier reçu, déjà dans Téléchargements, vers un
+                    // fichier de l'application (visionneuse du coffre) : rien n'est
+                    // retéléchargé chez MEGA. Hors du fil principal : 1 Go prend
+                    // quelques secondes.
+                    "copyDownloaded" -> {
+                        val location = call.argument<String>("location")
+                        val dest = call.argument<String>("dest")
+                        if (location == null || dest == null) {
+                            result.success(false)
+                        } else {
+                            Thread {
+                                val ok = copyDownloaded(location, dest)
+                                runOnUiThread { result.success(ok) }
+                            }.start()
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -387,6 +403,25 @@ class MainActivity : FlutterFragmentActivity() {
             contentResolver.query(Uri.parse(location), arrayOf(MediaStore.MediaColumns._ID), null, null, null)
                 ?.use { it.count > 0 } ?: false
         } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun copyDownloaded(location: String, destPath: String): Boolean {
+        val dest = File(destPath)
+        val temp = File("$destPath.part")
+        return try {
+            dest.parentFile?.mkdirs()
+            val input = if (location.startsWith("content://")) {
+                contentResolver.openInputStream(Uri.parse(location))
+            } else {
+                FileInputStream(File(location))
+            }
+            input?.use { ins -> temp.outputStream().use { ins.copyTo(it, 1 shl 20) } } ?: return false
+            temp.renameTo(dest)
+        } catch (e: Exception) {
+            Log.w("MainActivity", "copyDownloaded impossible: ${e.message}")
+            temp.delete()
             false
         }
     }

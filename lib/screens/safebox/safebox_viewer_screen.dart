@@ -23,6 +23,8 @@ import 'package:open_filex/open_filex.dart';
 import 'package:provider/provider.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../core/errors/app_error.dart';
+import '../../core/errors/error_presenter.dart';
 import '../../core/services/safebox/safebox_controller.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
@@ -478,10 +480,26 @@ class _PageMediaState extends State<_PageMedia> {
           _Apercu(file: _f),
           Center(
             child: _erreur != null
-                ? FilledButton.tonal(
-                    style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
-                    onPressed: _telecharger,
-                    child: Text(l10n.safeboxRetry),
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // La raison d'abord : devant une limite du jour
+                        // (budget de sortie), réessayer tout de suite ne sert à rien.
+                        Text(
+                          presenterErreur(l10n, _erreur, domaine: ErrorDomain.media, avecDiagnostic: false),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.white),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.tonal(
+                          style: FilledButton.styleFrom(minimumSize: const Size(0, 48)),
+                          onPressed: _telecharger,
+                          child: Text(l10n.safeboxRetry),
+                        ),
+                      ],
+                    ),
                   )
                 : _telechargement || local != null
                     ? SizedBox(width: 160, child: LinearProgressIndicator(value: progres))

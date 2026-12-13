@@ -17440,6 +17440,42 @@ abstract class AppLocalizations {
   /// **'Commentaire trop long : 200 caractères et 5 minutes d\'audio au plus.'**
   String get safeboxNoteTooLong;
 
+  /// Coffre-fort : budget de sortie du fichier atteint sur 24 h. {when} vient de safeboxEgressRetry*.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce fichier a été très téléchargé aujourd\'hui. Réessayez {when}.'**
+  String safeboxEgressFileLimit(String when);
+
+  /// Coffre-fort : budget de sortie de l'expéditeur atteint sur 24 h.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les partages de cet expéditeur ont atteint leur limite du jour. Réessayez {when}.'**
+  String safeboxEgressSenderLimit(String when);
+
+  /// Coffre-fort : budget personnel de téléchargement atteint sur 24 h (ses fichiers et les partages reçus).
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez beaucoup téléchargé depuis le coffre aujourd\'hui. Réessayez {when}.'**
+  String safeboxEgressPersonalLimit(String when);
+
+  /// No description provided for @safeboxEgressRetryToday.
+  ///
+  /// In fr, this message translates to:
+  /// **'à {time}'**
+  String safeboxEgressRetryToday(String time);
+
+  /// No description provided for @safeboxEgressRetryTomorrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'demain à {time}'**
+  String safeboxEgressRetryTomorrow(String time);
+
+  /// No description provided for @safeboxEgressRetryLater.
+  ///
+  /// In fr, this message translates to:
+  /// **'plus tard'**
+  String get safeboxEgressRetryLater;
+
   /// No description provided for @safeboxNoteUnavailable.
   ///
   /// In fr, this message translates to:

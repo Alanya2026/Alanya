@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../../talky_api_client.dart' show TalkyException;
+
 import '../../l10n/app_localizations.dart';
 import '../theme/locale_controller.dart';
 import '../utils/app_log.dart';
@@ -35,7 +37,8 @@ String presenterErreur(
     AppLog.w('Erreur', '${domaine.name} · ${err.diagnostic}');
   }
 
-  final texte = _messagePourCode(l10n, err.code) ??
+  final texte = _messageAvecDetails(l10n, err) ??
+      _messagePourCode(l10n, err.code) ??
       _messagePourDomaineEtNature(l10n, domaine, err.kind) ??
       _messagePourNature(l10n, err.kind) ??
       _messagePourDomaine(l10n, domaine);
@@ -61,6 +64,40 @@ String presenterErreurGlobale(
         domaine: domaine, journaliser: journaliser);
 
 // ── 1. Le code du serveur ───────────────────────────────────────────
+
+/// Codes dont la phrase dépend des précisions jointes par le serveur.
+///
+/// Budget de sortie du coffre (13/12/2026) : le serveur joint `retryAt`
+/// (ISO), l'heure où le téléchargement repassera.
+String? _messageAvecDetails(AppLocalizations l10n, AppError err) {
+  final code = err.code;
+  if (code != 'SAFEBOX_FILE_EGRESS_LIMIT'
+      && code != 'SAFEBOX_SENDER_EGRESS_LIMIT'
+      && code != 'SAFEBOX_PERSONAL_EGRESS_LIMIT') {
+    return null;
+  }
+  final cause = err.cause;
+  final details = cause is TalkyException ? cause.details : null;
+  final quand = safeboxRetryWhen(l10n, details == null ? null : details['retryAt']);
+  return switch (code) {
+    'SAFEBOX_FILE_EGRESS_LIMIT' => l10n.safeboxEgressFileLimit(quand),
+    'SAFEBOX_SENDER_EGRESS_LIMIT' => l10n.safeboxEgressSenderLimit(quand),
+    _ => l10n.safeboxEgressPersonalLimit(quand),
+  };
+}
+
+/// « à 14:05 », « demain à 14:05 », ou « plus tard » sans heure lisible.
+@visibleForTesting
+String safeboxRetryWhen(AppLocalizations l10n, Object? retryAt, {DateTime? now}) {
+  final t = retryAt is String ? DateTime.tryParse(retryAt)?.toLocal() : null;
+  if (t == null) return l10n.safeboxEgressRetryLater;
+  final n = now ?? DateTime.now();
+  // Comme DateFormat.Hm (24 h dans les trois langues), sans dépendre des
+  // données de langue d'intl, absentes d'un service lancé hors écran.
+  final heure = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  final memeJour = t.year == n.year && t.month == n.month && t.day == n.day;
+  return memeJour || t.isBefore(n) ? l10n.safeboxEgressRetryToday(heure) : l10n.safeboxEgressRetryTomorrow(heure);
+}
 
 /// Codes machine que l'application sait nommer.
 ///

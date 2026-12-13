@@ -9841,6 +9841,34 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxNoteTooLong => '评论过长：文字最多 200 个字符，音频最长 5 分钟。';
 
   @override
+  String safeboxEgressFileLimit(String when) {
+    return '该文件今天的下载量已达上限，请$when再试。';
+  }
+
+  @override
+  String safeboxEgressSenderLimit(String when) {
+    return '该发送者今天的分享已达下载上限，请$when再试。';
+  }
+
+  @override
+  String safeboxEgressPersonalLimit(String when) {
+    return '您今天从保险箱下载的内容过多，请$when再试。';
+  }
+
+  @override
+  String safeboxEgressRetryToday(String time) {
+    return '在 $time';
+  }
+
+  @override
+  String safeboxEgressRetryTomorrow(String time) {
+    return '明天 $time';
+  }
+
+  @override
+  String get safeboxEgressRetryLater => '稍后';
+
+  @override
   String get safeboxNoteUnavailable => '仅照片可以添加评论。';
 
   @override

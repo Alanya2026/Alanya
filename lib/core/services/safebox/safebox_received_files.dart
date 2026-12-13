@@ -29,9 +29,13 @@ class SafeboxReceivedFiles {
     SafeboxPublish? publish,
     Future<bool> Function(String location)? exists,
     Future<bool> Function(String location, String mime)? open,
+    Future<bool> Function(String location, String dest)? copy,
+    Future<Directory> Function()? cacheDir,
   })  : _publier = publish ?? _publierSurLeTelephone,
         _existe = exists ?? _existeSurLeTelephone,
-        _ouvrir = open ?? _ouvrirSurLeTelephone;
+        _ouvrir = open ?? _ouvrirSurLeTelephone,
+        _copier = copy ?? _copierSurLeTelephone,
+        _cacheDir = cacheDir ?? _dossierDesCopies;
 
   static const _cle = 'safebox_received_locations_v1';
   static const _max = 500;
@@ -40,6 +44,8 @@ class SafeboxReceivedFiles {
   final SafeboxPublish _publier;
   final Future<bool> Function(String) _existe;
   final Future<bool> Function(String, String) _ouvrir;
+  final Future<bool> Function(String, String) _copier;
+  final Future<Directory> Function() _cacheDir;
 
   /// Même rangement que les médias reçus dans les discussions.
   static String subdirFor(SafeboxFamily family) => switch (family) {
@@ -101,6 +107,38 @@ class SafeboxReceivedFiles {
 
   Future<bool> open(String location, String? mime) => _ouvrir(location, mime ?? 'application/octet-stream');
 
+  /// Un fichier que l'application peut lire (visionneuse, ZIP) pour un
+  /// fichier reçu déjà dans Téléchargements : son chemin, ou, pour une adresse
+  /// `content://`, une copie dans le cache, faite sur le téléphone sans
+  /// réseau (13/12/2026 : rouvrir un fichier reçu ne le retélécharge plus chez
+  /// MEGA). Null si le fichier n'y est plus ou ne se lit pas.
+  Future<File?> readable(int shareId, {required String name, required int size}) async {
+    final loc = await location(shareId);
+    if (loc == null) return null;
+    if (!loc.startsWith('content://')) {
+      final f = File(loc);
+      return await f.exists() ? f : null;
+    }
+    final base = await _cacheDir();
+    final f = File(p.join(base.path, '$shareId', safeboxLocalName(name)));
+    if (await f.exists() && await f.length() == size) return f;
+    try {
+      if (!await _copier(loc, f.path)) return null;
+    } catch (e) {
+      debugPrint('[Coffre] relecture depuis Téléchargements impossible : $e');
+      return null;
+    }
+    return await f.exists() ? f : null;
+  }
+
+  /// Efface les copies de [readable] (en quittant la visionneuse).
+  Future<void> releaseReadableCopies() async {
+    try {
+      final d = await _cacheDir();
+      if (await d.exists()) await d.delete(recursive: true);
+    } catch (_) {}
+  }
+
   /// Copie un fichier dans Téléchargements/[subdir] ; rend son emplacement,
   /// ou null. Sert aussi aux téléchargements depuis le coffre (lot 8).
   static Future<String?> saveToDownloads(String path, String name, String mime, String subdir) =>
@@ -132,6 +170,14 @@ class SafeboxReceivedFiles {
       return cible.path;
     }
     return null;
+  }
+
+  static Future<Directory> _dossierDesCopies() async =>
+      Directory(p.join((await getTemporaryDirectory()).path, 'coffre_recus'));
+
+  static Future<bool> _copierSurLeTelephone(String location, String dest) async {
+    if (!Platform.isAndroid) return false;
+    return await _channel.invokeMethod<bool>('copyDownloaded', {'location': location, 'dest': dest}) ?? false;
   }
 
   static Future<bool> _existeSurLeTelephone(String location) async {
