@@ -157,8 +157,9 @@ extension E2eeGroupes on E2eeService {
 
   /// L'identité publique d'un appareil membre. D'abord celle que cet appareil
   /// connaît déjà (session à deux, base des identités distantes) ; sinon celle
-  /// de l'état du groupe donné par le serveur, retenue pour la suite comme une
-  /// première rencontre.
+  /// de l'état du groupe donné par le serveur ; sans réseau du groupe
+  /// (isolate des notifications, serveur injoignable), la dernière que cet
+  /// état a donnée, gardée en base.
   Future<Uint8List?> _identiteMembre(int conversationID, int alanyaID, int appareilId) async {
     final moi = await _moi();
     if (moi != null && moi.alanyaID == alanyaID && moi.appareilId == appareilId) {
@@ -166,21 +167,54 @@ extension E2eeGroupes on E2eeService {
     }
     final connue = await _store.getIdentity(SignalProtocolAddress('$alanyaID', appareilId));
     if (connue != null) return connue.serialize();
-    for (var essai = 0; essai < 2; essai++) {
-      var etat = _etatsGroupes[conversationID];
-      if (etat == null || essai == 1) {
-        etat = await _gp.etat(conversationID);
-        _etatsGroupes[conversationID] = etat;
-      }
-      for (final a in (etat['appareils'] as List? ?? const [])) {
+    Uint8List? dans(Map<String, dynamic>? etat) {
+      for (final a in (etat?['appareils'] as List? ?? const [])) {
         if (a is! Map) continue;
         if ((a['alanyaID'] as num?)?.toInt() == alanyaID && (a['appareilId'] as num?)?.toInt() == appareilId) {
           final k = a['identityKey'] as String?;
           if (k != null) return base64Decode(k);
         }
       }
+      return null;
     }
-    return null;
+
+    final enMemoire = dans(_etatsGroupes[conversationID]);
+    if (enMemoire != null) return enMemoire;
+    if (_groupes != null) {
+      try {
+        final frais = dans(await _noterEtat(conversationID, await _gp.etat(conversationID)));
+        if (frais != null) return frais;
+      } catch (e) {
+        debugPrint('[E2EE] état du groupe $conversationID injoignable : $e');
+      }
+    }
+    final rows = await _db.customSelect(
+      'SELECT identity_key FROM e2ee_identites_groupe WHERE nom = ? AND appareil = ?',
+      variables: [Variable.withString('$alanyaID'), Variable.withInt(appareilId)],
+    ).get();
+    return rows.isEmpty ? null : rows.first.read<Uint8List>('identity_key');
+  }
+
+  /// Garde l'état du groupe en mémoire, et en base les identités de ses
+  /// appareils (pour l'isolate des notifications). Rend [etat].
+  Future<Map<String, dynamic>> _noterEtat(int conversationID, Map<String, dynamic> etat) async {
+    _etatsGroupes[conversationID] = etat;
+    for (final a in (etat['appareils'] as List? ?? const [])) {
+      if (a is! Map) continue;
+      final alanyaID = (a['alanyaID'] as num?)?.toInt();
+      final appareilId = (a['appareilId'] as num?)?.toInt();
+      final k = a['identityKey'] as String?;
+      if (alanyaID == null || appareilId == null || k == null) continue;
+      try {
+        await _db.customStatement(
+          'INSERT OR REPLACE INTO e2ee_identites_groupe (nom, appareil, identity_key) VALUES (?, ?, ?)',
+          ['$alanyaID', appareilId, base64Decode(k)],
+        );
+      } on FormatException {
+        // Clé mal formée : ignorée.
+      }
+    }
+    return etat;
   }
 
   // ── Chiffrer, déchiffrer ────────────────────────────────────────────────
@@ -319,8 +353,7 @@ extension E2eeGroupes on E2eeService {
   Future<int> _distribuer(int conversationID, {bool tous = false}) async {
     final me = await _moi();
     if (me == null) return 0;
-    final etat = await _gp.etat(conversationID);
-    _etatsGroupes[conversationID] = etat;
+    final etat = await _noterEtat(conversationID, await _gp.etat(conversationID));
     final courante = (etat['cleVersion'] as num?)?.toInt() ?? 0;
     if (courante < 1) return 0;
     await noterVersionGroupe(conversationID, courante);
@@ -377,9 +410,7 @@ extension E2eeGroupes on E2eeService {
 
   /// État du groupe vu du serveur (version, rôle, activable ?).
   Future<Map<String, dynamic>> etatGroupe(int conversationID) async {
-    final e = await _gp.etat(conversationID);
-    _etatsGroupes[conversationID] = e;
-    return e;
+    return _noterEtat(conversationID, await _gp.etat(conversationID));
   }
 
   /// Chiffre le groupe (administrateur) : le serveur crée la version 1, cet
@@ -395,7 +426,7 @@ extension E2eeGroupes on E2eeService {
       }
       rethrow;
     }
-    _etatsGroupes[conversationID] = r;
+    await _noterEtat(conversationID, r);
     await executer(() async {
       if (r['cree'] == true && await _cleGroupe(conversationID, 1) == null) {
         await _rangerTrousseau(conversationID, [

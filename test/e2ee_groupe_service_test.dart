@@ -1,14 +1,21 @@
 // Groupes chiffrés de bout en bout, à travers E2eeService : activation par un
 // administrateur, boîtes, envoi, lecture, modification, exclusion et nouvelle
 // clé. Faux serveur sans HTTP : il éprouve le protocole, pas le contrat.
-import 'dart:convert';
+@Timeout(Duration(minutes: 2))
+library;
 
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talky_flutter/core/e2ee/e2ee_charge.dart';
 import 'package:talky_flutter/core/e2ee/e2ee_coffre.dart';
 import 'package:talky_flutter/core/e2ee/e2ee_database.dart';
+import 'package:talky_flutter/core/e2ee/e2ee_notification.dart';
 import 'package:talky_flutter/core/e2ee/e2ee_service.dart';
+import 'package:talky_flutter/core/theme/locale_controller.dart';
 
 import 'fakes/faux_serveur_e2ee.dart';
 
@@ -120,6 +127,12 @@ Map<String, dynamic> livrer(EnvoiChiffre e, {required int emetteur, required int
     };
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() {
+    driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
+    LocaleController(); // previewForMedia lit l'instance
+  });
+
   late FauxServeur s;
   late FauxGroupe g;
   late E2eeService admin, bob, carol;
@@ -220,5 +233,82 @@ void main() {
     expect(await bob.distribuerTrousseau(conv), 0);
     expect(g.boites, isEmpty);
     expect(jsonEncode(g.cleVersion), '1');
+  });
+
+  group('Notifications (isolate des notifications)', () {
+    late Directory dossier;
+    late CleDuCoffreMemoire cleBob;
+    late E2eeDatabase dbApp, dbFond;
+    late E2eeService bobApp;
+
+    E2eeDatabase ouvrir() => E2eeDatabase(NativeDatabase(
+          File('${dossier.path}/alanya_e2ee.sqlite'),
+          setup: (db) => db.execute('PRAGMA busy_timeout = 5000'),
+        ));
+
+    setUp(() async {
+      dossier = Directory.systemTemp.createTempSync('e2ee_notif_groupe_');
+      cleBob = CleDuCoffreMemoire();
+      dbApp = ouvrir();
+      bobApp = E2eeService(db: dbApp, cleDuCoffre: cleBob, api: s.port(2, 22), groupes: g.port(2, 22));
+      expect(await bobApp.synchroniser(2), SynchroE2ee.publie);
+      dbFond = ouvrir();
+    });
+
+    tearDown(() async {
+      await dbFond.close();
+      await dbApp.close();
+      dossier.deleteSync(recursive: true);
+    });
+
+    Future<String?> pousser(E2eeService fond, Map<String, dynamic> ligne) {
+      final msgID = ligne['msgID'] as int;
+      return NotificationChiffree(
+        service: fond,
+        api: s.port(2, 22),
+        relectures: 0,
+        ligneHistorique: (c, m) async => c == conv && m == msgID ? ligne : null,
+        remplacer: (c, m, t) async => true,
+      ).traiter({'msgID': '$msgID', 'conversationId': '$conv', 'clientId': ligne['clientId'], 'enc': '1'});
+    }
+
+    test('ligne lue par l’historique, ouverte sans le réseau du groupe', () async {
+      await admin.activerGroupe(conv);
+      // L'app a lu un premier message : la clé et l'identité de l'auteur
+      // (apprise par l'état du groupe) sont en base.
+      final premier = await admin.chiffrer(conversationID: conv, moi: 1, charge: const ChargeE2ee(id: 'n1', conv: conv, texte: 'un'));
+      expect((await bobApp.dechiffrer(livrer(premier!, emetteur: 1, appareil: 11, clientId: 'n1', msgID: 501))).texte, 'un');
+
+      final fond = E2eeService.arrierePlan(db: dbFond, cleDuCoffre: cleBob, api: s.port(2, 22));
+      final second = await admin.chiffrer(conversationID: conv, moi: 1, charge: const ChargeE2ee(id: 'n2', conv: conv, texte: 'deux'));
+      final ligne = {...livrer(second!, emetteur: 1, appareil: 11, clientId: 'n2', msgID: 502), 'type': 0};
+      expect(await pousser(fond, ligne), 'deux');
+      // L'app relit ensuite le même message sans peine.
+      expect((await bobApp.dechiffrer(ligne)).texte, 'deux');
+    });
+
+    test('clé tournée pendant que l’app dort : la boîte est relevée depuis la notification', () async {
+      await admin.activerGroupe(conv);
+      expect(await bobApp.releverBoites(), 1);
+      await admin.tournerCleGroupe(conv);
+      expect(g.cleVersion, 2);
+
+      final fond = E2eeService.arrierePlan(
+        db: dbFond,
+        cleDuCoffre: cleBob,
+        api: s.port(2, 22),
+        groupes: g.port(2, 22),
+      );
+      final envoi = await admin.chiffrer(conversationID: conv, moi: 1, charge: const ChargeE2ee(id: 'n3', conv: conv, texte: 'v2'));
+      expect(envoi!.body['cleVersion'], '2');
+      final ligne = {...livrer(envoi, emetteur: 1, appareil: 11, clientId: 'n3', msgID: 503), 'type': 0};
+      expect(await pousser(fond, ligne), 'v2');
+    });
+
+    test('une ligne à deux déjà livrée n’est pas rouverte par l’historique', () async {
+      final fond = E2eeService.arrierePlan(db: dbFond, cleDuCoffre: cleBob, api: s.port(2, 22));
+      final ligne = {'msgID': 504, 'conversationID': conv, 'senderID': 1, 'clientId': 'n4', 'body': {'ct': 'x', 'nonce': 'y', 'senderAppareilId': 11}, 'envelope': {'wrappedKey': 'z', 'envType': 1}};
+      expect(await pousser(fond, ligne), isNull);
+    });
   });
 }

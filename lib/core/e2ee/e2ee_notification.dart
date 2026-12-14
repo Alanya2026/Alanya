@@ -65,10 +65,12 @@ Future<void> traiterNotificationChiffree(Map<String, dynamic> data) async {
       db: base,
       cleDuCoffre: CleDuCoffreLectureSeule(),
       api: api,
+      groupes: E2eeGroupeArrierePlan(api),
     );
     await NotificationChiffree(
       service: service,
       api: api,
+      ligneHistorique: api.ligneHistorique,
       remplacer: (conv, msgID, texte) =>
           AlanyaNotifBridge.remplacerTexte(conversationId: conv, msgID: msgID, texte: texte),
     ).traiter(data);
@@ -96,6 +98,7 @@ class NotificationChiffree {
     required this.service,
     required this.api,
     required this.remplacer,
+    this.ligneHistorique,
     this.relectures = 3,
     this.intervalleRelecture = const Duration(seconds: 1),
   });
@@ -103,6 +106,11 @@ class NotificationChiffree {
   final E2eeService service;
   final E2eeApiPort api;
   final Future<bool> Function(int conversationId, int msgID, String texte) remplacer;
+
+  /// La ligne d'un message lue dans l'historique de sa conversation. Un
+  /// message de GROUPE n'a pas d'enveloppe, donc rien « en attente » : son
+  /// corps chiffré se lit là, et se rouvre autant de fois qu'il faut.
+  final Future<Map<String, dynamic>?> Function(int conversationId, int msgID)? ligneHistorique;
 
   /// Le message n'est plus en attente pour cet appareil : l'app l'a ouvert
   /// et accusé. On relit alors `e2ee_lus`, le temps qu'elle ait fini.
@@ -129,7 +137,7 @@ class NotificationChiffree {
     if (deja != null) {
       texte = _apercuRange(deja);
     } else {
-      final ligne = await _ligneEnAttente(msgID);
+      final ligne = await _ligneEnAttente(msgID) ?? await _ligneDeGroupe(conv, msgID);
       if (ligne != null) {
         final charge = await service.dechiffrer(ligne);
         final vueUnique = ligne['isViewOnce'] == true || '${ligne['isViewOnce']}' == '1';
@@ -163,6 +171,16 @@ class NotificationChiffree {
         vueUnique: r.lu.vueUnique,
         nomFichier: r.lu.nomFichier,
       );
+
+  /// La ligne d'historique, seulement si c'est un message de groupe : une
+  /// ligne à deux déjà livrée porte une enveloppe consommée, à ne pas rouvrir.
+  Future<Map<String, dynamic>?> _ligneDeGroupe(int conv, int msgID) async {
+    final lire = ligneHistorique;
+    if (lire == null) return null;
+    final ligne = await lire(conv, msgID);
+    final body = ligne?['body'];
+    return body is Map && body['cleVersion'] != null ? ligne : null;
+  }
 
   Future<Map<String, dynamic>?> _ligneEnAttente(int msgID) async {
     final page = await api.enAttente(apres: msgID - 1);
@@ -259,10 +277,10 @@ class E2eeApiArrierePlan implements E2eeApiPort {
 
   String get _base => apiBase.endsWith('/') ? apiBase.substring(0, apiBase.length - 1) : apiBase;
 
-  @override
-  Future<Map<String, dynamic>> enAttente({int apres = 0}) async {
+  /// Un GET authentifié (une seule reprise après rafraîchissement du jeton).
+  Future<Object?> _lire(String chemin) async {
     Future<http.Response> demander() => _client.get(
-          Uri.parse('$_base/e2ee/en-attente?apres=$apres'),
+          Uri.parse('$_base$chemin'),
           headers: {'Authorization': 'Bearer $_jeton'},
         ).timeout(delai);
 
@@ -271,12 +289,40 @@ class E2eeApiArrierePlan implements E2eeApiPort {
       reponse = await demander();
     }
     if (reponse.statusCode != 200) {
-      throw http.ClientException('en-attente → HTTP ${reponse.statusCode}');
+      throw http.ClientException('${chemin.split('?').first} → HTTP ${reponse.statusCode}');
     }
-    final corps = jsonDecode(reponse.body);
-    if (corps is! Map) throw const FormatException('en-attente : réponse inattendue');
+    return jsonDecode(reponse.body);
+  }
+
+  Future<Map<String, dynamic>> _lireObjet(String chemin) async {
+    final corps = await _lire(chemin);
+    if (corps is! Map) throw FormatException('${chemin.split('?').first} : réponse inattendue');
     return Map<String, dynamic>.from(corps);
   }
+
+  @override
+  Future<Map<String, dynamic>> enAttente({int apres = 0}) => _lireObjet('/e2ee/en-attente?apres=$apres');
+
+  /// La ligne [msgID] de l'historique de [conv] (`GET /conversations/:id/
+  /// messages`, le plus récent avant msgID + 1), corps chiffré compris ;
+  /// `null` si elle n'y est pas (supprimée, historique masqué…).
+  Future<Map<String, dynamic>?> ligneHistorique(int conv, int msgID) async {
+    final page = await _lire('/conversations/$conv/messages?limit=1&before=${msgID + 1}');
+    for (final m in (page is List ? page : const [])) {
+      if (m is! Map) continue;
+      final ligne = Map<String, dynamic>.from(m);
+      final id = (ligne['msgID'] as num?)?.toInt() ?? int.tryParse('${ligne['msgID']}');
+      if (id == msgID) return ligne;
+    }
+    return null;
+  }
+
+  /// Boîtes de cet appareil (`GET /e2ee/boites`).
+  Future<Map<String, dynamic>> boitesGroupe({int? conversationID}) =>
+      _lireObjet('/e2ee/boites${conversationID == null ? '' : '?conversationID=$conversationID'}');
+
+  /// État d'un groupe chiffré (`GET /e2ee/groupes/:id`).
+  Future<Map<String, dynamic>> etatGroupe(int conversationID) => _lireObjet('/e2ee/groupes/$conversationID');
 
   Future<bool> _rafraichir() async {
     _rafraichi = true;
@@ -317,4 +363,26 @@ class E2eeApiArrierePlan implements E2eeApiPort {
   Future<Map<String, dynamic>> resceller(Map<String, dynamic> payload) async => _nonPermis();
   @override
   void demanderRenvoi(List<int> msgIDs) => _nonPermis();
+}
+
+/// Les groupes, vus de l'isolate des notifications : LIRE seulement (boîtes
+/// de cet appareil, état du groupe) ; activer, tourner ou déposer y est
+/// interdit.
+class E2eeGroupeArrierePlan implements E2eeGroupePort {
+  E2eeGroupeArrierePlan(this._api);
+  final E2eeApiArrierePlan _api;
+
+  Never _nonPermis() => throw UnsupportedError('E2EE : non disponible dans l\'isolate des notifications');
+
+  @override
+  Future<Map<String, dynamic>> etat(int conversationID) => _api.etatGroupe(conversationID);
+  @override
+  Future<Map<String, dynamic>> boites({int? conversationID}) => _api.boitesGroupe(conversationID: conversationID);
+  @override
+  Future<Map<String, dynamic>> activer(int conversationID) async => _nonPermis();
+  @override
+  Future<Map<String, dynamic>> nouvelleVersion(int conversationID, {required int attendue, required String motif}) async =>
+      _nonPermis();
+  @override
+  Future<Map<String, dynamic>> deposer(int conversationID, List<Map<String, Object>> boites) async => _nonPermis();
 }
