@@ -46,7 +46,7 @@ class E2eeDatabase extends GeneratedDatabase {
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -134,6 +134,18 @@ class E2eeDatabase extends GeneratedDatabase {
     'CREATE TABLE IF NOT EXISTS e2ee_cles_medias ('
         ' url TEXT NOT NULL PRIMARY KEY,'
         ' valeur BLOB NOT NULL)',
+    // Groupes chiffrés par trousseau (v7 ; la v6 est prise par feat/notif-e2ee) :
+    // version courante connue, et clés de chaque version, scellées par le
+    // coffre (adresse `groupes/<conv>/<n>`).
+    'CREATE TABLE IF NOT EXISTS e2ee_groupes ('
+        ' conv INTEGER NOT NULL PRIMARY KEY,'
+        ' version INTEGER NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS e2ee_cles_groupe ('
+        ' conv INTEGER NOT NULL,'
+        ' n INTEGER NOT NULL,'
+        ' valeur BLOB NOT NULL,'
+        ' le INTEGER NOT NULL,'
+        ' PRIMARY KEY (conv, n))',
   ];
 
   // ── Accès élémentaires ─────────────────────────────────────────────────
@@ -170,6 +182,8 @@ class E2eeDatabase extends GeneratedDatabase {
         for (final table in const [
           'e2ee_cles_reactions',
           'e2ee_cles_medias',
+          'e2ee_cles_groupe',
+          'e2ee_groupes',
           'e2ee_conversations',
           'e2ee_alertes_cles',
           'e2ee_verifications',

@@ -18,16 +18,22 @@ import 'e2ee_charge.dart';
 import 'e2ee_code_securite.dart';
 import 'e2ee_coffre.dart';
 import 'e2ee_database.dart';
+import 'e2ee_groupe.dart';
 import 'e2ee_store.dart';
+
+part 'e2ee_service_groupe.dart';
 
 /// Ce que cette version de l'application sait déchiffrer.
 ///
 /// 1 : elle déchiffre le texte (et les légendes, fiches de contact et de
 /// position, qui voyagent comme du texte). 2 : elle ouvre aussi les fichiers
 /// chiffrés (format AEM1, `e2ee_fichier.dart`). 0 voulait dire « clés
-/// seulement » ; 3 viendra avec les groupes — et à chaque montée, l'appareil
-/// republie son bundle.
-const int kE2eeCapacite = 2;
+/// seulement ». 3 : elle lit les groupes chiffrés (trousseau,
+/// `e2ee_groupe.dart`). À chaque montée, l'appareil republie son bundle.
+const int kE2eeCapacite = 3;
+
+/// Capacité à partir de laquelle un appareil lit les groupes chiffrés.
+const int kE2eeCapaciteGroupes = 3;
 
 /// Capacité à partir de laquelle un appareil ouvre les fichiers chiffrés.
 const int kE2eeCapaciteFichiers = 2;
@@ -221,10 +227,12 @@ class E2eeService {
     required E2eeDatabase db,
     required CleDuCoffreStore cleDuCoffre,
     required E2eeApiPort api,
+    E2eeGroupePort? groupes,
     DateTime Function()? horloge,
   })  : _db = db,
         _coffre = CoffreE2ee(cleDuCoffre),
         _api = api,
+        _groupes = groupes,
         _horloge = horloge ?? DateTime.now {
     _store = AlanyaSignalStore(_db, _coffre, horloge: _horloge, surAlerte: _noterAlerte);
   }
@@ -246,6 +254,7 @@ class E2eeService {
       db: E2eeDatabase.appareil(),
       cleDuCoffre: CleDuCoffreSecureStorage(),
       api: E2eeApiClient(api),
+      groupes: E2eeGroupeClient(api),
     );
     unawaited(service.prechargerEtat());
     return _instance = service;
@@ -254,7 +263,16 @@ class E2eeService {
   final E2eeDatabase _db;
   final CoffreE2ee _coffre;
   final E2eeApiPort _api;
+  final E2eeGroupePort? _groupes;
   final DateTime Function() _horloge;
+
+  /// Groupes chiffrés : version courante connue, état serveur en mémoire.
+  final Map<int, int> _versionsGroupes = {};
+  final Map<int, Map<String, dynamic>> _etatsGroupes = {};
+
+  /// Monte d'un cran quand des clés de groupe arrivent : les écrans relisent
+  /// les messages restés « en attente de la clé du groupe ».
+  final ValueNotifier<int> groupesMisAJour = ValueNotifier(0);
   late final AlanyaSignalStore _store;
   final VerrouSequentiel _verrou = VerrouSequentiel();
   Future<SynchroE2ee>? _synchroEnCours;
@@ -636,6 +654,17 @@ class E2eeService {
       await noterConversationChiffree(conversationID, depuis, dateDuServeur: true);
     }
 
+    // Groupe chiffré : un seul corps, à la version du trousseau.
+    final versionAnnoncee = (reponse['cleVersion'] as num?)?.toInt() ?? 0;
+    if (versionAnnoncee > 0 || await estGroupeChiffre(conversationID)) {
+      final avecCleG = charge.cleReactions != null
+          ? charge
+          : charge.avecCleReactions(
+              base64Encode(await executer(() => _cleReactionsPourEnvoi(charge.id))),
+            );
+      return executer(() => _chiffrerGroupe(conversationID, moi, avecCleG, versionAnnoncee));
+    }
+
     final cibles = [
       for (final c in (reponse['cibles'] as List? ?? const []))
         Map<String, dynamic>.from(c as Map),
@@ -848,6 +877,12 @@ class E2eeService {
   Future<ChargeE2ee> _dechiffrer(Map<String, dynamic> message) async {
     final body = message['body'];
     final enveloppe = message['envelope'];
+    if (body is Map && body['cleVersion'] != null) {
+      final clientIdG = (message['clientId'] ?? message['clientID'])?.toString();
+      final convG = (message['conversationID'] as num?)?.toInt();
+      if (clientIdG == null || convG == null) throw const E2eeIndechiffrable('ligne incomplète');
+      return _finirCharge(message, utf8.encode(await _ouvrirGroupe(message, body)), clientIdG, convG);
+    }
     if (body is! Map || enveloppe is! Map) {
       throw const E2eeIndechiffrable('aucune enveloppe pour cet appareil');
     }
@@ -900,6 +935,17 @@ class E2eeService {
     } on SecretBoxAuthenticationError {
       throw const E2eeIndechiffrable('corps altéré');
     }
+    return _finirCharge(message, clair, clientId, conv);
+  }
+
+  /// La charge déchiffrée : vérifiée (message, conversation), puis ses clés
+  /// de réactions et de fichier rangées. Commune aux deux formats.
+  Future<ChargeE2ee> _finirCharge(
+    Map<String, dynamic> message,
+    List<int> clair,
+    String clientId,
+    int conv,
+  ) async {
     final msgIdLu = (message['msgID'] as num?)?.toInt() ?? int.tryParse('${message['msgID']}');
     final ChargeE2ee charge;
     try {

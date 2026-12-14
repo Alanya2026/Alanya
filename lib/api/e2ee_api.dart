@@ -105,4 +105,72 @@ extension E2eeApi on TalkyApiClient {
       ),
     );
   }
+  // ── Groupes chiffrés : le trousseau ──────────────────────────────────────
+
+  /// État d'un groupe : version du trousseau, mon rôle, membres et appareils
+  /// (avec leur identité), et pourquoi il n'est pas activable s'il ne l'est pas.
+  Future<Map<String, dynamic>> fetchE2eeGroupe(int conversationID) async {
+    final data = await _handleRequest(
+      () => _client.get(
+        Uri.parse('${TalkyApiClient.baseUrl}/e2ee/groupes/$conversationID'),
+        headers: _headers,
+      ),
+    );
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  /// Chiffre le groupe (administrateur, définitif) : version 1 créée.
+  Future<Map<String, dynamic>> activerE2eeGroupe(int conversationID) async {
+    final data = await _handleRequest(
+      () => _client.post(
+        Uri.parse('${TalkyApiClient.baseUrl}/e2ee/groupes/$conversationID/activer'),
+        headers: _headers,
+        body: jsonEncode(const <String, Object>{}),
+      ),
+    );
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  /// Réserve la version suivante (`attendue` = la courante connue ici).
+  Future<Map<String, dynamic>> nouvelleVersionE2eeGroupe(
+    int conversationID, {
+    required int attendue,
+    required String motif,
+  }) async {
+    final data = await _handleRequest(
+      () => _client.post(
+        Uri.parse('${TalkyApiClient.baseUrl}/e2ee/groupes/$conversationID/versions'),
+        headers: _headers,
+        body: jsonEncode({'attendue': attendue, 'motif': motif}),
+      ),
+    );
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  /// Dépose le trousseau scellé pour des appareils membres.
+  Future<Map<String, dynamic>> deposerBoitesE2ee(
+    int conversationID,
+    List<Map<String, Object>> boites,
+  ) async {
+    final data = await _handleRequest(
+      () => _client.put(
+        Uri.parse('${TalkyApiClient.baseUrl}/e2ee/groupes/$conversationID/boites'),
+        headers: _headers,
+        body: jsonEncode({'boites': boites}),
+      ),
+    );
+    return Map<String, dynamic>.from(data as Map);
+  }
+
+  /// Les boîtes de CET appareil (tous ses groupes, ou un seul).
+  Future<Map<String, dynamic>> fetchBoitesE2ee({int? conversationID}) async {
+    final q = conversationID == null ? '' : '?conversationID=$conversationID';
+    final data = await _handleRequest(
+      () => _client.get(
+        Uri.parse('${TalkyApiClient.baseUrl}/e2ee/boites$q'),
+        headers: _headers,
+      ),
+    );
+    return Map<String, dynamic>.from(data as Map);
+  }
 }

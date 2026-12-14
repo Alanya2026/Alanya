@@ -175,7 +175,7 @@ void main() {
       expect(cle.first, 0x05);
       expect(a.annuaire.registrationId, inInclusiveRange(0, 16383));
       expect(a.annuaire.capacite, kE2eeCapacite);
-      expect(kE2eeCapacite, 2, reason: 'cette version déchiffre le texte et les fichiers');
+      expect(kE2eeCapacite, 3, reason: 'cette version déchiffre le texte, les fichiers et les groupes');
       final spk = a.annuaire.signedPreKey!;
       expect(base64Decode(spk['publicKey'] as String).length, 33);
       expect(base64Decode(spk['publicKey'] as String).first, 0x05);
