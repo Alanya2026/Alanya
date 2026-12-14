@@ -72,7 +72,9 @@ class _FauxServeur implements SafeboxTransport {
   Future<SafeboxUploadStatus> status(int fileId) async {
     appels.add('status');
     if (statusIntrouvable) throw TalkyException('introuvable', 404, code: 'SAFEBOX_NOT_FOUND');
-    final e = envois[fileId]!;
+    // Comme le serveur : un envoi inconnu (abandonné) répond 404.
+    final e = envois[fileId];
+    if (e == null) throw TalkyException('introuvable', 404, code: 'SAFEBOX_NOT_FOUND');
     final n = safeboxBlockCount(e.plain, blockSize);
     final r = recus[fileId]!;
     return SafeboxUploadStatus(
@@ -132,7 +134,9 @@ class _FauxServeur implements SafeboxTransport {
       recus[fileId]!.remove(2);
       throw TalkyException('incomplet', 409, code: 'SAFEBOX_UPLOAD_INCOMPLETE');
     }
-    final e = envois[fileId]!;
+    // Comme le serveur : un envoi inconnu (abandonné) répond 404.
+    final e = envois[fileId];
+    if (e == null) throw TalkyException('introuvable', 404, code: 'SAFEBOX_NOT_FOUND');
     final n = safeboxBlockCount(e.plain, blockSize);
     expect(recus[fileId]!.length, n, reason: 'tous les blocs doivent être chez MEGA');
     if (e.preview > 0) expect(apercus, contains(fileId));

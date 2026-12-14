@@ -29,6 +29,16 @@ class SafeboxHttpException implements Exception {
   String toString() => 'SafeboxHttpException($statusCode${code == null ? '' : ', $code'}): $message';
 }
 
+/// Une erreur passagère, à réessayer : le réseau (statut 0), ou une panne
+/// momentanée du serveur ou du stockage (500, 502, 503, 504 : MEGA occupé,
+/// serveur qui redémarre pendant un déploiement). Avant le 14/12/2026, seul
+/// le réseau était réessayé : un 503 faisait échouer l'envoi pour de bon.
+/// Jamais 429 (budget de sortie du coffre : l'heure de reprise est dite).
+bool safeboxTransient(SafeboxHttpException e) => switch (e.statusCode) {
+      0 || 500 || 502 || 503 || 504 => true,
+      _ => false,
+    };
+
 /// Pourquoi un transfert direct (adresse signée) a échoué.
 enum SafeboxTransferFailure {
   /// Le stockage a répondu par un refus ([SafeboxHttpException.statusCode]).

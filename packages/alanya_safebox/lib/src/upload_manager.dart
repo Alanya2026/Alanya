@@ -760,10 +760,26 @@ class SafeboxUploadManager extends ChangeNotifier {
         ..inFlightBytes = 0;
       await _sauver();
       notifyListeners();
+    } catch (e) {
+      // Toute autre erreur (fichier illisible, session terminée…) : l'envoi
+      // passe en échec, que l'inscrit peut relancer (14/12/2026). Avant, elle
+      // remontait : l'envoi restait « en cours » sans avancer jusqu'au
+      // redémarrage, et la file s'arrêtait.
+      debugPrint('[Coffre] envoi ${job.name} interrompu : $e');
+      if (_annules.contains(job.id)) return;
+      job
+        ..state = SafeboxUploadState.failed
+        ..errorCode = 'SAFEBOX_UNEXPECTED'
+        ..inFlightBytes = 0;
+      await _sauver();
+      notifyListeners();
     }
   }
 
-  /// Réessaie [action] après une erreur réseau, selon [networkRetries].
+  /// Réessaie [action] après une erreur passagère ([safeboxTransient] :
+  /// réseau, ou serveur et stockage momentanément en panne), selon
+  /// [networkRetries]. Au-delà : le réseau, l'envoi l'attend ; une panne
+  /// qui dure, l'erreur remonte (échec, à relancer).
   /// [arret] : une pause ou une annulation demandée, levée au lieu de réessayer.
   Future<T> _avecReprise<T>(Future<T> Function() action, {Object? Function()? arret}) async {
     for (var essai = 0;; essai += 1) {
@@ -772,8 +788,11 @@ class SafeboxUploadManager extends ChangeNotifier {
       } on SafeboxHttpException catch (e) {
         final demande = arret?.call();
         if (demande != null) throw demande;
-        if (e.statusCode != 0) rethrow;
-        if (essai >= networkRetries.length) throw _AttendreReseau();
+        if (!safeboxTransient(e)) rethrow;
+        if (essai >= networkRetries.length) {
+          if (e.statusCode == 0) throw _AttendreReseau();
+          rethrow;
+        }
         await _sleep(networkRetries[essai]);
       }
     }
@@ -826,6 +845,17 @@ class SafeboxUploadManager extends ChangeNotifier {
         ..done.clear()
         ..previewDone = false
         ..restartProgress();
+      // Annulé pendant la réservation (« Tout annuler », 14/12/2026) :
+      // l'annulation n'avait encore rien à libérer côté serveur. Sans ceci,
+      // l'espace restait réservé jusqu'à l'abandon automatique (48 h).
+      if (_annules.contains(job.id)) {
+        try {
+          await _transport.cancel(ticket.fileId);
+        } catch (e) {
+          debugPrint('[Coffre] réservation annulée non libérée : $e');
+        }
+        throw SafeboxUploadFailure('CANCELLED');
+      }
       for (final b in ticket.blocks) {
         adresses[b.n] = b.url;
       }
@@ -845,8 +875,14 @@ class SafeboxUploadManager extends ChangeNotifier {
             ..addAll(etat.received);
           job.previewDone = !etat.previewMissing;
         } on SafeboxHttpException catch (e) {
-          // Envoi abandonné côté serveur (48 h sans nouvelles) : on repart.
           if (e.statusCode != 404) rethrow;
+          // Plus en cours côté serveur : soit déjà terminé (la réponse de la
+          // fin d'envoi s'était perdue, 14/12/2026), soit abandonné (48 h
+          // sans nouvelles). La fin d'envoi, rejouable, le dit : le fichier
+          // s'il est au coffre, sinon 404 et on repart. Avant, on repartait
+          // toujours : le fichier entier renvoyé, en double dans le coffre.
+          final deja = await _dejaTermine(job, cle);
+          if (deja != null) return deja;
           job.fileId = null;
           await reserver();
         }
@@ -875,6 +911,18 @@ class SafeboxUploadManager extends ChangeNotifier {
       throw SafeboxUploadFailure('SAFEBOX_UPLOAD_INCOMPLETE');
     } on SafeboxHttpException catch (e) {
       throw SafeboxUploadFailure(e.code ?? 'HTTP_${e.statusCode}');
+    }
+  }
+
+  /// L'envoi de [job] est-il déjà terminé côté serveur ? Rend le fichier,
+  /// ou null (404 : abandonné ; ancien serveur, dont la fin d'envoi n'est
+  /// pas rejouable).
+  Future<SafeboxFile?> _dejaTermine(SafeboxUploadJob job, Uint8List cle) async {
+    try {
+      return await _avecReprise(() => _transport.complete(job.fileId!, cle));
+    } on SafeboxHttpException catch (e) {
+      if (e.statusCode == 404) return null;
+      rethrow;
     }
   }
 

@@ -128,12 +128,15 @@ class SafeboxDownloadManager extends ChangeNotifier {
     if (await d.exists()) await d.delete(recursive: true);
   }
 
+  /// Réessaie après une erreur passagère : réseau, ou panne momentanée du
+  /// serveur ou de MEGA (500, 502, 503, 504 ; avant le 14/12/2026, le
+  /// réseau seulement).
   Future<T> _avecReprise<T>(Future<T> Function() action) async {
     for (var essai = 0;; essai += 1) {
       try {
         return await action();
       } on SafeboxHttpException catch (e) {
-        if (e.statusCode != 0 || essai >= networkRetries.length) rethrow;
+        if (!safeboxTransient(e) || essai >= networkRetries.length) rethrow;
         await _sleep(networkRetries[essai]);
       }
     }

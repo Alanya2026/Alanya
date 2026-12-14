@@ -188,7 +188,8 @@ class DesktopApi with SafeboxCalls {
       return await requete().timeout(timeout);
     } on TimeoutException catch (e) {
       throw SafeboxHttpException('délai dépassé', 0, cause: e);
-    } on SocketException catch (e) {
+    } on IOException catch (e) {
+      // Coupure, ou poignée de main TLS ratée (HandshakeException).
       throw SafeboxHttpException('réseau', 0, cause: e);
     } on http.ClientException catch (e) {
       throw SafeboxHttpException('réseau', 0, cause: e);

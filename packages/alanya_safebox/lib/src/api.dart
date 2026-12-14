@@ -356,7 +356,8 @@ mixin SafeboxCalls {
       throw h.transferFailure(SafeboxTransferFailure.timeout, cause: e);
     } on http.ClientException catch (e) {
       throw h.transferFailure(SafeboxTransferFailure.network, cause: e);
-    } on SocketException catch (e) {
+    } on IOException catch (e) {
+      // Coupure, mais aussi poignée de main TLS ratée (HandshakeException).
       throw h.transferFailure(SafeboxTransferFailure.network, cause: e);
     } finally {
       guard.stop();
@@ -382,9 +383,14 @@ mixin SafeboxCalls {
 /// Taille de bloc d'un audio de commentaire (5 minutes tiennent dans un bloc).
 const int kSafeboxNoteAudioBlockBytes = 8 << 20;
 
-/// Envoie [request] sous la surveillance de [guard]. Un envoi bloqué lève
-/// une erreur réseau (statut 0). La course avec [guard] ne dépend pas du
-/// client : même un client qui ignore l'interruption rend la main.
+/// Envoie [request] sous la surveillance de [guard]. Un envoi bloqué, coupé
+/// ou dont la connexion lâche lève une erreur réseau (statut 0), que les
+/// gestionnaires réessaient. La course avec [guard] ne dépend pas du client :
+/// même un client qui ignore l'interruption rend la main.
+///
+/// Avant le 14/12/2026, seul le blocage était converti : une coupure du
+/// Wi-Fi pendant un bloc remontait telle quelle (ClientException) et
+/// l'envoi restait « en cours » sans avancer jusqu'au redémarrage.
 Future<http.Response> _sendGuarded(SafeboxHttp h, http.BaseRequest request, UploadStallGuard guard) async {
   Future<T> stalled<T>() => guard.abortTrigger.then<T>((_) => throw http.RequestAbortedException(request.url));
   try {
@@ -392,6 +398,10 @@ Future<http.Response> _sendGuarded(SafeboxHttp h, http.BaseRequest request, Uplo
     return await Future.any([http.Response.fromStream(streamed), stalled()]);
   } on http.RequestAbortedException catch (e) {
     throw h.transferFailure(SafeboxTransferFailure.timeout, cause: e);
+  } on http.ClientException catch (e) {
+    throw h.transferFailure(SafeboxTransferFailure.network, cause: e);
+  } on IOException catch (e) {
+    throw h.transferFailure(SafeboxTransferFailure.network, cause: e);
   } finally {
     guard.stop();
   }

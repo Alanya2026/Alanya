@@ -203,7 +203,8 @@ class _Flux {
           plan = await _lePlan(neuf: true);
           continue;
         }
-        if (e.statusCode != 0 || ++essais > 3) rethrow;
+        // Réseau ou panne momentanée de MEGA (5xx) : quelques essais.
+        if (!safeboxTransient(e) || ++essais > 3) rethrow;
         await Future<void>.delayed(Duration(seconds: essais * 2));
       }
     }
