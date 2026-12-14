@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' show sha256;
 import 'package:cryptography/cryptography.dart';
 import 'package:drift/drift.dart' show Variable;
 import 'package:flutter/foundation.dart';
@@ -20,6 +21,7 @@ import 'e2ee_coffre.dart';
 import 'e2ee_database.dart';
 import 'e2ee_groupe.dart';
 import 'e2ee_store.dart';
+import 'e2ee_verrou_processus.dart';
 
 part 'e2ee_service_groupe.dart';
 
@@ -62,6 +64,10 @@ const Duration kE2eeReessaiInactif = Duration(hours: 12);
 /// correspondant a pu lire le bundle juste avant la rotation et n'écrire que
 /// des jours après (migration serveur 091).
 const Duration kE2eeConservationSignedPreKey = Duration(days: 60);
+
+/// Durée de conservation des messages déjà déchiffrés (`e2ee_lus`). Au-delà,
+/// l'app les a rangés depuis longtemps : la base locale fait foi.
+const Duration kE2eeConservationLus = Duration(days: 30);
 
 /// Ce que le serveur offre à `E2eeService`. Une interface pour que les tests
 /// remplacent le réseau — mais attention : un faux serveur ne prouve rien sur
@@ -137,6 +143,26 @@ class ResultatRescellement {
   final DateTime? editedAt;
 }
 
+/// Un message déjà ouvert sur cet appareil, tel que rangé dans `e2ee_lus`.
+class MessageDejaLu {
+  const MessageDejaLu({
+    required this.charge,
+    required this.type,
+    required this.vueUnique,
+    this.nomFichier,
+  });
+
+  /// La charge en clair (`ChargeE2ee.encoder`), à relire par `ChargeE2ee.lire`.
+  final String charge;
+
+  /// Type du message (0 texte, 1 photo…), tel que le serveur le donne.
+  final int type;
+  final bool vueUnique;
+
+  /// `mediaName` de la ligne du serveur (fichier joint en clair).
+  final String? nomFichier;
+}
+
 /// Corps et enveloppes d'un message chiffré, prêts pour `message:send`.
 class EnvoiChiffre {
   const EnvoiChiffre({required this.body, required this.envelopes});
@@ -209,6 +235,31 @@ class VerrouSequentiel {
   }
 }
 
+/// Le verrou de l'état Signal : d'abord l'ordre dans l'isolate
+/// ([VerrouSequentiel]), puis l'exclusion entre isolates ([VerrouProcessus]).
+///
+/// Sur Android, l'isolate des notifications ouvre lui aussi des messages
+/// (e2ee_notification.dart) : sans la seconde moitié, il repartirait du même
+/// état de session que l'app.
+class VerrouE2ee {
+  VerrouE2ee({VerrouProcessus? processus, this.attenteMax})
+      : _processus = processus ?? VerrouProcessus();
+
+  final VerrouSequentiel _sequentiel = VerrouSequentiel();
+  final VerrouProcessus _processus;
+
+  /// Attente maximale du verrou de processus, par opération. `null` : sans
+  /// limite (l'app). L'isolate des notifications, lui, abandonne.
+  final Duration? attenteMax;
+
+  Future<T> executer<T>(Future<T> Function() action) => _sequentiel.executer(
+        () => _processus.tenir(
+          action,
+          echeance: attenteMax == null ? null : DateTime.now().add(attenteMax!),
+        ),
+      );
+}
+
 /// Le chiffrement de bout en bout de cet appareil, étape 1 : les clés.
 ///
 /// Prépare l'identité Signal de l'appareil, la publie, garde le stock de clés
@@ -229,11 +280,44 @@ class E2eeService {
     required E2eeApiPort api,
     E2eeGroupePort? groupes,
     DateTime Function()? horloge,
+    VerrouProcessus? verrouProcessus,
   })  : _db = db,
         _coffre = CoffreE2ee(cleDuCoffre),
         _api = api,
         _groupes = groupes,
-        _horloge = horloge ?? DateTime.now {
+        _horloge = horloge ?? DateTime.now,
+        _arrierePlan = false,
+        _verrou = VerrouE2ee(processus: verrouProcessus) {
+    _store = AlanyaSignalStore(_db, _coffre, horloge: _horloge, surAlerte: _noterAlerte);
+  }
+
+  /// Le service de l'isolate des notifications (Android, app en arrière-plan
+  /// ou tuée) : il ne fait QUE lire.
+  ///
+  /// - Le coffre s'ouvre par [CoffreE2ee.ouvrirSansCreer] : une clé
+  ///   introuvable fait abandonner, jamais créer une clé neuve puis effacer
+  ///   l'état Signal comme le ferait [_ouvrirCoffre] dans l'app.
+  /// - Rien n'est publié, regarni, tourné, effacé ni chiffré : il ne sert
+  ///   qu'à [dechiffrer] et [chargeDejaLue]. [synchroniser] rend
+  ///   [SynchroE2ee.echec] sans rien faire ; [chiffrer], [resceller] et
+  ///   [oublier] lèvent [StateError] ; [demanderRenvoi] ne fait rien.
+  /// - Groupes : [groupes] ne sert qu'à LIRE (boîtes de cet appareil, état
+  ///   du groupe), pour ouvrir un message dont la clé n'est pas encore là.
+  /// - Chaque opération renonce au verrou de processus après [attenteVerrou].
+  E2eeService.arrierePlan({
+    required E2eeDatabase db,
+    required CleDuCoffreStore cleDuCoffre,
+    required E2eeApiPort api,
+    E2eeGroupePort? groupes,
+    Duration attenteVerrou = const Duration(seconds: 15),
+    VerrouProcessus? verrouProcessus,
+  })  : _db = db,
+        _coffre = CoffreE2ee(cleDuCoffre),
+        _api = api,
+        _groupes = groupes,
+        _horloge = DateTime.now,
+        _arrierePlan = true,
+        _verrou = VerrouE2ee(processus: verrouProcessus, attenteMax: attenteVerrou) {
     _store = AlanyaSignalStore(_db, _coffre, horloge: _horloge, surAlerte: _noterAlerte);
   }
 
@@ -274,7 +358,16 @@ class E2eeService {
   /// les messages restés « en attente de la clé du groupe ».
   final ValueNotifier<int> groupesMisAJour = ValueNotifier(0);
   late final AlanyaSignalStore _store;
-  final VerrouSequentiel _verrou = VerrouSequentiel();
+  final VerrouE2ee _verrou;
+
+  /// Service de l'isolate des notifications : lecture seule.
+  final bool _arrierePlan;
+
+  void _interditEnArrierePlan(String operation) {
+    if (_arrierePlan) {
+      throw StateError('E2EE : « $operation » interdit dans l\'isolate des notifications');
+    }
+  }
   Future<SynchroE2ee>? _synchroEnCours;
 
   /// Réponses de `/api/e2ee/devices`, par conversation, pour
@@ -302,6 +395,7 @@ class E2eeService {
   /// appel pendant la première rend le même résultat. Ne lève jamais : un
   /// échec laisse la messagerie telle qu'elle est, en clair.
   Future<SynchroE2ee> synchroniser(int alanyaID) {
+    if (_arrierePlan) return Future.value(SynchroE2ee.echec);
     return _synchroEnCours ??= _verrou
         .executer(() => _synchroniser(alanyaID))
         .catchError((Object e, StackTrace st) {
@@ -319,6 +413,7 @@ class E2eeService {
   /// retrait n'empêche pas l'oubli local : la déconnexion est un geste de
   /// sécurité, elle ne doit pas attendre le réseau.
   Future<void> oublier({bool retirerDuServeur = false}) => _verrou.executer(() async {
+        _interditEnArrierePlan('oublier');
         if (retirerDuServeur) {
           try {
             await _api.retirer().timeout(const Duration(seconds: 5));
@@ -623,6 +718,7 @@ class E2eeService {
     required int moi,
     required ChargeE2ee charge,
   }) async {
+    _interditEnArrierePlan('chiffrer');
     // La liste en mémoire sert, quel que soit son âge : la redemander avant
     // chaque message coûtait un aller-retour sur le chemin critique (2 à 3 s
     // mesurées entre le Cameroun et le serveur). Si elle a vieilli, le
@@ -790,6 +886,7 @@ class E2eeService {
     int? pourAppareil,
     MediaE2ee? media,
   }) async {
+    _interditEnArrierePlan('resceller');
     if (pourAppareil != null) await _repartirSession(conversationID, pourAppareil);
     for (var essai = 0; essai < 3; essai++) {
       final envoi = await chiffrer(
@@ -864,7 +961,7 @@ class E2eeService {
 
   /// Demande aux appareils des auteurs de resceller ces messages.
   void demanderRenvoi(List<int> msgIDs) {
-    if (msgIDs.isEmpty) return;
+    if (msgIDs.isEmpty || _arrierePlan) return;
     _api.demanderRenvoi(msgIDs);
   }
 
@@ -879,8 +976,13 @@ class E2eeService {
   ///
   /// Lève [E2eeIndechiffrable] ; `dejaLu` dit si le message avait déjà été
   /// ouvert ici (enveloppe reçue deux fois) — dans ce cas rien n'est perdu.
+  ///
+  /// Une seule transaction : la session avancée par libsignal et la charge
+  /// rangée dans `e2ee_lus` s'écrivent ensemble ou pas du tout. Sinon, un
+  /// processus tué entre les deux laisserait une enveloppe consommée sans
+  /// texte rangé — et le message illisible pour l'autre isolate.
   Future<ChargeE2ee> dechiffrer(Map<String, dynamic> message) =>
-      executer(() => _dechiffrer(message));
+      executer(() => _db.transaction(() => _dechiffrer(message)));
 
   Future<ChargeE2ee> _dechiffrer(Map<String, dynamic> message) async {
     final body = message['body'];
@@ -889,7 +991,11 @@ class E2eeService {
       final clientIdG = (message['clientId'] ?? message['clientID'])?.toString();
       final convG = (message['conversationID'] as num?)?.toInt();
       if (clientIdG == null || convG == null) throw const E2eeIndechiffrable('ligne incomplète');
-      return _finirCharge(message, utf8.encode(await _ouvrirGroupe(message, body)), clientIdG, convG);
+      // Pas de cliquet ici : rouvrir est toujours possible. La charge est
+      // quand même rangée, pour que la notification la trouve sans réseau.
+      final empreinteG = sha256.convert(utf8.encode('g:${body['ct']}')).toString();
+      return _finirCharge(message, utf8.encode(await _ouvrirGroupe(message, body)), clientIdG, convG,
+          empreinte: empreinteG);
     }
     if (body is! Map || enveloppe is! Map) {
       throw const E2eeIndechiffrable('aucune enveloppe pour cet appareil');
@@ -901,8 +1007,37 @@ class E2eeService {
     if (emetteur == null || appareilEmetteur == null || clientId == null || conv == null) {
       throw const E2eeIndechiffrable('ligne incomplète');
     }
+    final msgIdLu = (message['msgID'] as num?)?.toInt() ?? int.tryParse('${message['msgID']}');
+    final wrappedKey = enveloppe['wrappedKey']?.toString() ?? '';
+    final empreinte = sha256.convert(utf8.encode(wrappedKey)).toString();
+
+    // Déjà ouvert ici (par l'autre isolate, ou par celui-ci) : on relit la
+    // charge rangée. Rouvrir l'enveloppe échouerait — la clé de message a
+    // servi — et ferait croire le message illisible.
+    if (msgIdLu != null && msgIdLu > 0) {
+      final rangee = await _lireLu(msgIdLu, empreinte: empreinte);
+      if (rangee != null) {
+        final ChargeE2ee charge;
+        try {
+          charge = ChargeE2ee.lire(
+            rangee.charge,
+            clientIdAttendu: clientId,
+            convAttendue: conv,
+            msgIdAttendu: msgIdLu,
+          );
+        } on ChargeRefusee catch (e) {
+          throw E2eeIndechiffrable('charge refusée : ${e.raison}');
+        }
+        await _apresLecture(charge, message, msgIdLu);
+        // Ouvert ailleurs : l'alerte de clé éventuelle a été notée en base
+        // par l'autre isolate, pas dans la mémoire de celui-ci.
+        await _rechargerAlertes();
+        return charge;
+      }
+    }
+
     final adresse = SignalProtocolAddress('$emetteur', appareilEmetteur);
-    final scellee = base64Decode(enveloppe['wrappedKey']?.toString() ?? '');
+    final scellee = base64Decode(wrappedKey);
     final type = (enveloppe['envType'] as num?)?.toInt();
 
     final Uint8List cle;
@@ -943,22 +1078,25 @@ class E2eeService {
     } on SecretBoxAuthenticationError {
       throw const E2eeIndechiffrable('corps altéré');
     }
-    return _finirCharge(message, clair, clientId, conv);
+    return _finirCharge(message, clair, clientId, conv, empreinte: empreinte);
   }
 
-  /// La charge déchiffrée : vérifiée (message, conversation), puis ses clés
-  /// de réactions et de fichier rangées. Commune aux deux formats.
+  /// La charge déchiffrée : vérifiée (message, conversation), rangée dans
+  /// `e2ee_lus` si [empreinte] est donnée, puis ses clés de réactions et de
+  /// fichier rangées. Commune aux deux formats.
   Future<ChargeE2ee> _finirCharge(
     Map<String, dynamic> message,
     List<int> clair,
     String clientId,
-    int conv,
-  ) async {
+    int conv, {
+    String? empreinte,
+  }) async {
     final msgIdLu = (message['msgID'] as num?)?.toInt() ?? int.tryParse('${message['msgID']}');
+    final brut = utf8.decode(clair);
     final ChargeE2ee charge;
     try {
       charge = ChargeE2ee.lire(
-        utf8.decode(clair),
+        brut,
         clientIdAttendu: clientId,
         convAttendue: conv,
         msgIdAttendu: msgIdLu,
@@ -966,11 +1104,23 @@ class E2eeService {
     } on ChargeRefusee catch (e) {
       throw E2eeIndechiffrable('charge refusée : ${e.raison}');
     }
+    if (empreinte != null && msgIdLu != null && msgIdLu > 0) {
+      await _ecrireLu(msgIdLu, empreinte, brut, message);
+    }
+    await _apresLecture(charge, message, msgIdLu);
+    return charge;
+  }
+
+  /// Ce que la lecture d'un message laisse derrière elle : sa clé de
+  /// réactions, la clé de son fichier. Rejoué à chaque relecture depuis
+  /// `e2ee_lus` : sans effet si c'est déjà fait, et c'est ce qui remplit la
+  /// mémoire de CET isolate (`_urlsMediasChiffres`) quand l'autre a ouvert.
+  Future<void> _apresLecture(ChargeE2ee charge, Map<String, dynamic> message, int? msgID) async {
     final cr = charge.cleReactions;
-    if (cr != null && msgIdLu != null && msgIdLu > 0) {
+    if (cr != null && msgID != null && msgID > 0) {
       try {
         final octets = base64Decode(cr);
-        if (octets.length == 32) await _ecrireCleReactions('m:$msgIdLu', Uint8List.fromList(octets));
+        if (octets.length == 32) await _ecrireCleReactions('m:$msgID', Uint8List.fromList(octets));
       } on FormatException {
         // Clé mal formée : les réactions à ce message resteront illisibles.
       }
@@ -980,7 +1130,102 @@ class E2eeService {
     if (media != null && url != null && url.isNotEmpty) {
       await _ecrireCleMedia(url, base64Decode(media.cle));
     }
-    return charge;
+  }
+
+  Future<void> _rechargerAlertes() async {
+    final alertes = await _db
+        .customSelect('SELECT DISTINCT nom FROM e2ee_alertes_cles WHERE vue = 0')
+        .get();
+    for (final r in alertes) {
+      _noterAlerte(r.read<String>('nom'));
+    }
+  }
+
+  // ── Messages déjà lus (`e2ee_lus`) ─────────────────────────────────────
+
+  static String _adresseLu(int msgID) => 'lu/$msgID';
+
+  /// Range la charge [brut] d'un message ouvert, scellée par le coffre, avec
+  /// ce qu'il faut pour en faire un aperçu de notification sans la ligne du
+  /// serveur (type, vue unique, nom du fichier).
+  Future<void> _ecrireLu(int msgID, String empreinte, String brut, Map<String, dynamic> message) async {
+    final vueUnique = message['isViewOnce'] == true || message['isViewOnce'] == 1 || '${message['isViewOnce']}' == '1';
+    final contenu = jsonEncode({
+      'c': brut,
+      't': (message['type'] as num?)?.toInt() ?? int.tryParse('${message['type']}') ?? 0,
+      if (vueUnique) 'vu': 1,
+      if (message['mediaName'] != null) 'n': message['mediaName'].toString(),
+    });
+    final scelle = await _coffre.sceller(Uint8List.fromList(utf8.encode(contenu)), _adresseLu(msgID));
+    await _db.customStatement(
+      'INSERT OR REPLACE INTO e2ee_lus (msg_id, empreinte, charge, le) VALUES (?, ?, ?, ?)',
+      [msgID, empreinte, scelle, _horloge().millisecondsSinceEpoch],
+    );
+  }
+
+  /// La charge rangée pour [msgID] : celle de cette enveloppe si
+  /// [empreinte] est donnée, sinon la plus récente. `null` si rien, ou si
+  /// elle ne s'ouvre plus (coffre changé).
+  Future<MessageDejaLu?> _lireLu(int msgID, {String? empreinte}) async {
+    final rows = await _db.customSelect(
+      empreinte == null
+          ? 'SELECT charge FROM e2ee_lus WHERE msg_id = ? ORDER BY le DESC LIMIT 1'
+          : 'SELECT charge FROM e2ee_lus WHERE msg_id = ? AND empreinte = ?',
+      variables: [
+        Variable.withInt(msgID),
+        if (empreinte != null) Variable.withString(empreinte),
+      ],
+    ).get();
+    if (rows.isEmpty) return null;
+    try {
+      final clair = await _coffre.ouvrirEnregistrement(rows.first.read<Uint8List>('charge'), _adresseLu(msgID));
+      final objet = jsonDecode(utf8.decode(clair));
+      if (objet is! Map || objet['c'] is! String) return null;
+      return MessageDejaLu(
+        charge: objet['c'] as String,
+        type: objet['t'] is int ? objet['t'] as int : 0,
+        vueUnique: objet['vu'] == 1,
+        nomFichier: objet['n'] is String ? objet['n'] as String : null,
+      );
+    } on CoffreIllisible {
+      return null;
+    } on FormatException {
+      return null;
+    }
+  }
+
+  /// Le message [msgID] a-t-il déjà été ouvert ici ? Sa charge et de quoi
+  /// composer un aperçu, ou `null`. Pour l'isolate des notifications : l'app
+  /// a pu ouvrir le message avant lui.
+  Future<({ChargeE2ee charge, MessageDejaLu lu})?> chargeDejaLue({
+    required int msgID,
+    required int conversationID,
+    String? clientId,
+  }) =>
+      executer(() async {
+        final lu = await _lireLu(msgID);
+        if (lu == null) return null;
+        try {
+          final charge = ChargeE2ee.lire(
+            lu.charge,
+            // L'identifiant de charge est vérifié à l'écriture ; ici, on ne
+            // relit que ce que ce même appareil a rangé sous ce numéro.
+            clientIdAttendu: clientId ?? _idDeCharge(lu.charge),
+            convAttendue: conversationID,
+            msgIdAttendu: msgID,
+          );
+          return (charge: charge, lu: lu);
+        } on ChargeRefusee {
+          return null;
+        }
+      });
+
+  static String _idDeCharge(String brut) {
+    try {
+      final objet = jsonDecode(brut.substring(ChargeE2ee.prefixe.length));
+      if (objet is Map && objet['id'] is String) return objet['id'] as String;
+    } catch (_) {}
+    return '';
   }
 
   // ── Réactions ──────────────────────────────────────────────────────────
@@ -1170,6 +1415,11 @@ class E2eeService {
   // ── Internes, toujours sous le verrou ──────────────────────────────────
 
   Future<void> _ouvrirCoffre() async {
+    if (_arrierePlan) {
+      // Jamais de clé neuve ni d'effacement ici : voir [E2eeService.arrierePlan].
+      await _coffre.ouvrirSansCreer();
+      return;
+    }
     final cleNeuve = await _coffre.ouvrir();
     // Une clé neuve devant un coffre plein : le contenu est scellé sous une
     // clé perdue (Keystore invalidé, restauration sur un autre appareil). Il
@@ -1211,6 +1461,10 @@ class E2eeService {
 
     final appareilId = (etat['appareilId'] as num).toInt();
     await _lierAuProprietaire(alanyaID, appareilId);
+    await _db.customStatement(
+      'DELETE FROM e2ee_lus WHERE le < ?',
+      [_horloge().subtract(kE2eeConservationLus).millisecondsSinceEpoch],
+    );
     await _assurerIdentite();
     final servie = (etat['signedPreKeyId'] as num?)?.toInt();
     await _tournerSignedPreKeySiAgee(servieParLeServeur: servie);

@@ -3,6 +3,7 @@ package com.alanya237.alanya
 import android.app.Application
 import android.content.SharedPreferences
 import android.util.Log
+import com.alanya237.notifbridge.NotifBridge
 import com.hiennv.flutter_callkit_incoming.CallkitConstants
 import com.hiennv.flutter_callkit_incoming.CallkitEventCallback
 import com.hiennv.flutter_callkit_incoming.CallkitNotificationService
@@ -77,6 +78,11 @@ class TalkyApplication : Application() {
         // Tap sur la notification d'un appel vidéo : l'écran Flutter (avec la
         // caméra) plutôt que l'écran natif du plugin. Voir IncomingVideoRedirect.
         IncomingVideoRedirect.register(this)
+        // Texte déchiffré des messages chiffrés : le plugin du pont, présent dans
+        // tous les moteurs Flutter, ne voit pas les classes de l'app.
+        NotifBridge.remplacerTexte = { ctx, conv, msgID, texte ->
+            MessageNotificationHelper.remplacerTexte(ctx, conv, msgID, texte)
+        }
     }
 
     private fun onActiveCallsChanged() {

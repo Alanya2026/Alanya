@@ -39,14 +39,18 @@ class E2eeDatabase extends GeneratedDatabase {
 
   /// Ouvre la base de cet appareil, en arrière-plan.
   factory E2eeDatabase.appareil() => E2eeDatabase(
-        LazyDatabase(() async => NativeDatabase.createInBackground(await e2eeDatabaseFile())),
+        LazyDatabase(() async => NativeDatabase.createInBackground(
+              await e2eeDatabaseFile(),
+              // Dès l'ouverture, avant les migrations : voir `beforeOpen`.
+              setup: (db) => db.execute('PRAGMA busy_timeout = 5000'),
+            )),
       );
 
   @override
   Iterable<TableInfo<Table, dynamic>> get allTables => const [];
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -66,6 +70,12 @@ class E2eeDatabase extends GeneratedDatabase {
           // Écritures fréquentes et petites (une session par message) :
           // le journal WAL évite de réécrire la page entière à chacune.
           await customStatement('PRAGMA journal_mode = WAL');
+          // Deux connexions sur ce fichier sur Android : l'app et l'isolate
+          // des notifications (e2ee_notification.dart). Le verrou de
+          // processus les fait passer l'une après l'autre ; ce délai couvre
+          // ce qu'il ne couvre pas (lectures hors verrou, fin d'une
+          // transaction de l'autre connexion), au lieu d'un SQLITE_BUSY.
+          await customStatement('PRAGMA busy_timeout = 5000');
         },
       );
 
@@ -134,7 +144,19 @@ class E2eeDatabase extends GeneratedDatabase {
     'CREATE TABLE IF NOT EXISTS e2ee_cles_medias ('
         ' url TEXT NOT NULL PRIMARY KEY,'
         ' valeur BLOB NOT NULL)',
-    // Groupes chiffrés par trousseau (v7 ; la v6 est prise par feat/notif-e2ee) :
+    // Messages déjà déchiffrés ici (v6), pour ne JAMAIS ouvrir deux fois une
+    // même enveloppe : une clé de message Signal ne sert qu'une fois. Le
+    // premier qui ouvre (app ou isolate des notifications) range la charge ;
+    // l'autre la relit. `empreinte` : SHA-256 de l'enveloppe — une
+    // modification arrive avec une enveloppe neuve et se rouvre. `charge` :
+    // scellée par le coffre (adresse `lu/<msgID>`), jamais en clair.
+    'CREATE TABLE IF NOT EXISTS e2ee_lus ('
+        ' msg_id INTEGER NOT NULL,'
+        ' empreinte TEXT NOT NULL,'
+        ' charge BLOB NOT NULL,'
+        ' le INTEGER NOT NULL,'
+        ' PRIMARY KEY (msg_id, empreinte))',
+    // Groupes chiffrés par trousseau (v7) :
     // version courante connue, et clés de chaque version, scellées par le
     // coffre (adresse `groupes/<conv>/<n>`).
     'CREATE TABLE IF NOT EXISTS e2ee_groupes ('
@@ -146,6 +168,16 @@ class E2eeDatabase extends GeneratedDatabase {
         ' valeur BLOB NOT NULL,'
         ' le INTEGER NOT NULL,'
         ' PRIMARY KEY (conv, n))',
+    // Identités des appareils membres des groupes chiffrés (v8), telles que
+    // l'état du groupe les a données : elles vérifient la signature d'un
+    // message de groupe quand aucune session à deux n'existe avec l'auteur,
+    // y compris dans l'isolate des notifications, qui n'a pas le réseau du
+    // groupe. Jamais utilisées pour le code de sécurité.
+    'CREATE TABLE IF NOT EXISTS e2ee_identites_groupe ('
+        ' nom TEXT NOT NULL,'
+        ' appareil INTEGER NOT NULL,'
+        ' identity_key BLOB NOT NULL,'
+        ' PRIMARY KEY (nom, appareil))',
   ];
 
   // ── Accès élémentaires ─────────────────────────────────────────────────
@@ -180,10 +212,12 @@ class E2eeDatabase extends GeneratedDatabase {
   /// ouverte survit sur Linux comme sur Android jusqu'à sa fermeture.
   Future<void> toutEffacer() => transaction(() async {
         for (final table in const [
+          'e2ee_lus',
           'e2ee_cles_reactions',
           'e2ee_cles_medias',
           'e2ee_cles_groupe',
           'e2ee_groupes',
+          'e2ee_identites_groupe',
           'e2ee_conversations',
           'e2ee_alertes_cles',
           'e2ee_verifications',

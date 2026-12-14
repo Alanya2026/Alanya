@@ -58,6 +58,46 @@ class CleDuCoffreSecureStorage implements CleDuCoffreStore {
   Future<void> effacer() => SecureStorageGuard.deleteKey(_storage, _cle);
 }
 
+/// Clé du coffre lue SANS aucun effet de bord, pour l'isolate d'arrière-plan
+/// des notifications.
+///
+/// `CleDuCoffreSecureStorage` passe par `SecureStorageGuard`, qui peut lancer
+/// une réparation du magasin, et par les options communes, dont
+/// `resetOnError` : une lecture qui échoue y EFFACE tout le magasin. Ici, une
+/// lecture directe, `resetOnError` coupé, et toute erreur rend `null` — la
+/// notification garde alors son libellé neutre, rien d'autre ne bouge.
+///
+/// Écrire ou effacer est refusé : seul l'isolate de l'app décide du coffre.
+class CleDuCoffreLectureSeule implements CleDuCoffreStore {
+  CleDuCoffreLectureSeule({FlutterSecureStorage? storage})
+      : _storage = storage ??
+            const FlutterSecureStorage(
+              aOptions: AndroidOptions(encryptedSharedPreferences: true, resetOnError: false),
+              iOptions: kSecureStorageIosOptions,
+            );
+
+  final FlutterSecureStorage _storage;
+
+  @override
+  Future<Uint8List?> lire() async {
+    try {
+      final b64 = await _storage.read(key: CleDuCoffreSecureStorage._cle);
+      if (b64 == null || b64.isEmpty) return null;
+      final octets = base64Decode(b64);
+      return octets.length == 32 ? Uint8List.fromList(octets) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> ecrire(Uint8List cle) async =>
+      throw UnsupportedError('coffre en lecture seule');
+
+  @override
+  Future<void> effacer() async => throw UnsupportedError('coffre en lecture seule');
+}
+
 /// Clé en mémoire, pour les tests.
 class CleDuCoffreMemoire implements CleDuCoffreStore {
   Uint8List? valeur;
@@ -70,6 +110,14 @@ class CleDuCoffreMemoire implements CleDuCoffreStore {
 
   @override
   Future<void> effacer() async => valeur = null;
+}
+
+/// La clé du coffre est introuvable, et l'appelant interdit d'en créer une
+/// (isolate d'arrière-plan : voir [CoffreE2ee.ouvrirSansCreer]).
+class CoffreSansCle implements Exception {
+  const CoffreSansCle();
+  @override
+  String toString() => 'CoffreSansCle';
 }
 
 /// Le contenu du coffre ne s'ouvre pas avec cette clé.
@@ -132,6 +180,20 @@ class CoffreE2ee {
     await _store.ecrire(neuve);
     _cle = SecretKey(neuve);
     return true;
+  }
+
+  /// Charge la clé du coffre, sans jamais en créer : lève [CoffreSansCle] si
+  /// elle est introuvable.
+  ///
+  /// Pour l'isolate d'arrière-plan. Une lecture du Keystore qui échoue
+  /// ressemble exactement à une clé absente ; avec [ouvrir], elle ferait
+  /// créer une clé neuve, et l'appelant effacerait tout l'état Signal. Ici,
+  /// on abandonne.
+  Future<void> ouvrirSansCreer() async {
+    if (_cle != null) return;
+    final existante = await _store.lire();
+    if (existante == null) throw const CoffreSansCle();
+    _cle = SecretKey(existante);
   }
 
   /// Oublie la clé, en mémoire et dans le Keystore / Keychain.

@@ -32,6 +32,12 @@ dependencies:
     sdk: flutter
   alanya_safebox:
     path: packages/alanya_safebox
+  # Pont vers les notifications natives, présent aussi dans le moteur des
+  # notifications en arrière-plan (texte des messages chiffrés).
+  # Nom qui se range APRÈS « app » : Gradle évalue les projets par ordre
+  # alphabétique, et le plugin Flutter refuse un plugin évalué avant l'app.
+  pont_notifications:
+    path: packages/pont_notifications
   flutter_localizations:
     sdk: flutter
   intl: any
