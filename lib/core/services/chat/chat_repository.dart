@@ -377,6 +377,8 @@ class ChatRepository {
       _api.onSocketEvent(SocketEvents.conversationUpdated, _onConversationUpdated);
       _api.onSocketEvent(SocketEvents.conversationCleared, _onConversationCleared);
       _api.onSocketEvent(SocketEvents.conversationE2ee, _onConversationE2ee);
+      _api.onSocketEvent('e2ee:boite', _onBoiteGroupe);
+      _api.onSocketEvent('e2ee:cle-version', _onCleVersionGroupe);
       _api.onSocketEvent(
           SocketEvents.groupParticipantRemoved, _onGroupParticipantRemoved);
       _api.onSocketEvent(SocketEvents.authVerified, _onAuthVerified);
@@ -451,6 +453,8 @@ class ChatRepository {
     _api.removeSocketListener(
         SocketEvents.conversationCleared, _onConversationCleared);
     _api.removeSocketListener(SocketEvents.conversationE2ee, _onConversationE2ee);
+    _api.removeSocketListener('e2ee:boite', _onBoiteGroupe);
+    _api.removeSocketListener('e2ee:cle-version', _onCleVersionGroupe);
     _api.removeSocketListener(
         SocketEvents.groupParticipantRemoved, _onGroupParticipantRemoved);
     _api.removeSocketListener(SocketEvents.authVerified, _onAuthVerified);
@@ -741,8 +745,51 @@ class ChatRepository {
     if (conversID <= 0 || depuis == null || e2ee == null) return;
     try {
       await e2ee.noterConversationChiffree(conversID, depuis, dateDuServeur: true);
+      // Groupe chiffré : la clé arrive par une boîte.
+      final version = _toInt(data['cleVersion']);
+      if (version > 0) {
+        await e2ee.noterVersionGroupe(conversID, version);
+        await _relireGroupe(conversID);
+      }
     } catch (e) {
       debugPrint('[ChatRepo] conversation:e2ee $conversID : $e');
+    }
+  }
+
+  /// `e2ee:boite` : une clé de groupe a été déposée pour cet appareil.
+  Future<void> _onBoiteGroupe(dynamic data) async {
+    if (data is! Map) return;
+    final conversID = _toInt(data['conversationID']);
+    if (conversID > 0) await _relireGroupe(conversID);
+  }
+
+  /// `e2ee:cle-version` : un administrateur a créé une nouvelle clé.
+  Future<void> _onCleVersionGroupe(dynamic data) async {
+    if (data is! Map) return;
+    final conversID = _toInt(data['conversationID']);
+    final version = _toInt(data['version']);
+    final e2ee = E2eeService.maybeInstance;
+    if (conversID <= 0 || version <= 0 || e2ee == null) return;
+    try {
+      await e2ee.noterVersionGroupe(conversID, version);
+      // Sur l'appareil d'un administrateur, rien de plus : celui qui a tourné
+      // la clé la distribue lui-même.
+      await _relireGroupe(conversID);
+    } catch (e) {
+      debugPrint('[ChatRepo] e2ee:cle-version $conversID : $e');
+    }
+  }
+
+  /// Relève les boîtes d'un groupe, et relit ses messages restés « en
+  /// attente de la clé » s'il en est arrivé une.
+  Future<void> _relireGroupe(int conversID) async {
+    final e2ee = E2eeService.maybeInstance;
+    if (e2ee == null) return;
+    try {
+      final recues = await e2ee.releverBoites(conversationID: conversID);
+      if (recues > 0) await syncMessages(conversID);
+    } catch (e) {
+      debugPrint('[ChatRepo] boîtes du groupe $conversID : $e');
     }
   }
 
@@ -1743,6 +1790,16 @@ class ChatRepository {
     } else {
       await refreshConversation(conversID);
     }
+    // Groupe chiffré : nouvelle clé, que l'exclu ne reçoit pas. Il ne lit
+    // donc rien de ce qui suit, même avec une copie de la base du serveur.
+    final e2ee = E2eeService.maybeInstance;
+    if (e2ee != null && await e2ee.estGroupeChiffre(conversID)) {
+      try {
+        await e2ee.tournerCleGroupe(conversID, motif: 'EXCLUSION');
+      } catch (e) {
+        debugPrint('[ChatRepo] nouvelle clé après exclusion dans $conversID : $e');
+      }
+    }
   }
 
   Future<void> setParticipantRole(int conversID, int userId, int role) async {
@@ -1758,6 +1815,12 @@ class ChatRepository {
   Future<void> leaveGroup(int conversID) async {
     await _api.leaveGroup(conversID);
     await _dao.deleteConversation(conversID);
+    // Mes clés de ce groupe n'ont plus d'usage ici.
+    try {
+      await E2eeService.maybeInstance?.oublierGroupe(conversID);
+    } catch (e) {
+      debugPrint('[ChatRepo] oubli des clés du groupe $conversID : $e');
+    }
   }
 
   /// Bascule « uniquement les mentions » sur un groupe.
@@ -2020,7 +2083,10 @@ class ChatRepository {
     final e2ee = E2eeService.maybeInstance;
     final convID = _toInt(json['conversationID']);
     final msgID = _toInt(json['msgID']);
-    final aUneEnveloppe = json['body'] is Map && json['envelope'] is Map;
+    // Message de groupe : un corps commun, sans enveloppe, relisible à
+    // volonté avec la clé du groupe (trousseau).
+    final estGroupe = json['body'] is Map && (json['body'] as Map)['cleVersion'] != null;
+    final aUneEnveloppe = json['body'] is Map && (json['envelope'] is Map || estGroupe);
 
     // Un message chiffré prouve que la conversation l'est : à retenir, à
     // sens unique (docs/e2ee, chapitre 21).
@@ -2034,7 +2100,16 @@ class ChatRepository {
     // Déjà lu, sauf si le serveur sert une modification plus récente que
     // celle rangée ici (appareil hors ligne pendant la modification) :
     // l'enveloppe servie est alors celle du nouveau texte.
+    // Un média de groupe sans légende rangé « lu » sans sa clé (reçu avant
+    // la boîte) se relit : sans quoi son fichier resterait illisible.
+    final mediaSansCle = estGroupe &&
+        lu != null &&
+        lu.texte == null &&
+        e2ee != null &&
+        (json['mediaUrl']?.toString().isNotEmpty ?? false) &&
+        await e2ee.cleMedia(json['mediaUrl'].toString()) == null;
     if (lu != null &&
+        !mediaSansCle &&
         !(aUneEnveloppe && e2ee != null && await _modificationPlusRecente(msgID, json))) {
       return (json: {...json, 'content': connu}, acquitter: aUneEnveloppe);
     }
@@ -2070,8 +2145,9 @@ class ChatRepository {
     } on E2eeIndechiffrable catch (e) {
       debugPrint('[ChatRepo] message chiffré $msgID illisible : $e');
       if (lu != null) return (json: {...json, 'content': connu}, acquitter: true);
-      // Ni lisible ni déjà lu : on demande à l'auteur de le resceller.
-      if (!e.dejaLu) _noterIllisible(msgID);
+      // Ni lisible ni déjà lu : on demande à l'auteur de le resceller. Pas
+      // en groupe : il suffira de la boîte (clé du groupe) pour le relire.
+      if (!e.dejaLu && !estGroupe) _noterIllisible(msgID);
       // Déjà lu mais introuvable ici : rien de plus à attendre de cette
       // enveloppe, on la laisse partir.
       return (

@@ -452,6 +452,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   /// inscrit (aucun appel réseau pour lui).
   void _prechargerAppareilsE2ee(int convId) {
     final e2ee = E2eeService.maybeInstance;
+    // Groupe chiffré : relever sa boîte, et (administrateur) servir les
+    // appareils membres arrivés depuis — nouveau membre, nouveau téléphone.
+    if (e2ee != null && widget.isGroup && e2ee.estChiffreeEnMemoire(convId)) {
+      unawaited(e2ee.entretenirGroupe(convId));
+      return;
+    }
     if (e2ee == null || widget.isGroup || _isSelfChat) return;
     if (!e2ee.inscritEnMemoire && !e2ee.estChiffreeEnMemoire(convId)) return;
     unawaited(e2ee.prechargerAppareils(convId));

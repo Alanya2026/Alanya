@@ -813,6 +813,14 @@ class E2eeService {
       if (r['ok'] != false) {
         return ResultatRescellement(ok: true, editedAt: _date(r['editedAt']));
       }
+      // Groupe : la clé a changé entre-temps ; on relève la boîte et on
+      // rescelle avec la nouvelle.
+      if (r['code'] == 'E2EE_CLE_VERSION') {
+        final courante = (r['courante'] as num?)?.toInt() ?? 0;
+        if (courante > 0) await noterVersionGroupe(conversationID, courante);
+        await releverBoites(conversationID: conversationID);
+        continue;
+      }
       final appareils = r['appareils'];
       if (r['code'] == 'E2EE_APPAREILS_CHANGES' && appareils is Map) {
         recevoirAppareils(conversationID, Map<String, dynamic>.from(appareils));

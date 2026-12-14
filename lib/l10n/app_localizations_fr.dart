@@ -10893,4 +10893,43 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get attachSafeboxDetail => 'Gros fichiers, jusqu\'à 1 Go';
+
+  @override
+  String get e2eeGroupeTitre => 'Chiffrement de bout en bout';
+
+  @override
+  String get e2eeGroupeActif =>
+      'Les messages et les fichiers de ce groupe sont chiffrés de bout en bout : seuls ses membres peuvent les lire.';
+
+  @override
+  String get e2eeGroupeInactif =>
+      'Seuls les membres pourront lire les messages et les fichiers. C\'est définitif.';
+
+  @override
+  String get e2eeGroupeActiver => 'Chiffrer le groupe';
+
+  @override
+  String get e2eeGroupeConfirmer =>
+      'Chiffrer ce groupe de bout en bout ? Ce choix est définitif. Les messages déjà envoyés restent tels quels.';
+
+  @override
+  String get e2eeGroupeChangerCle => 'Changer la clé du groupe';
+
+  @override
+  String get e2eeGroupeCleChangee => 'Nouvelle clé distribuée aux membres.';
+
+  @override
+  String get e2eeGroupeActive =>
+      'Le groupe est maintenant chiffré de bout en bout.';
+
+  @override
+  String get e2eeGroupeRefusAppareils =>
+      'Impossible pour l\'instant : un membre utilise une version de l\'application qui ne lit pas les groupes chiffrés.';
+
+  @override
+  String get e2eeGroupeRefus =>
+      'Impossible de chiffrer ce groupe pour l\'instant.';
+
+  @override
+  String get e2eeGroupeEnAttenteCle => '🔒 En attente de la clé du groupe…';
 }

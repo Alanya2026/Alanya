@@ -381,6 +381,38 @@ class SocketMessageHandlers {
       }
       _relancesCouverture.remove(clientId);
     }
+    // Groupe chiffré : la clé a changé (nouvelle version) ou ce téléphone
+    // ignorait que le groupe était chiffré par trousseau. On relève la
+    // boîte, puis le message repart, chiffré avec la bonne clé.
+    if (code == 'E2EE_CLE_VERSION' || code == 'E2EE_FORMAT_GROUPE') {
+      final ligne = await (_db.select(_db.localMessages)
+            ..where((m) => m.clientId.equals(clientId)))
+          .getSingleOrNull();
+      final e2ee = E2eeService.maybeInstance;
+      final relances = (_relancesCouverture[clientId] ?? 0) + 1;
+      if (ligne != null && e2ee != null) {
+        try {
+          final details = json['details'];
+          final courante = details is Map ? _toInt(details['courante']) : 0;
+          if (courante > 0) {
+            await e2ee.noterVersionGroupe(ligne.conversationID, courante);
+          } else {
+            final etat = await e2ee.etatGroupe(ligne.conversationID);
+            final v = _toInt(etat['cleVersion']);
+            if (v > 0) await e2ee.noterVersionGroupe(ligne.conversationID, v);
+          }
+          await e2ee.releverBoites(conversationID: ligne.conversationID);
+        } catch (e) {
+          debugPrint('[SocketHandlers] clé du groupe ${ligne.conversationID} : $e');
+        }
+        if (relances <= _kRelancesCouvertureMax && _reemettre != null) {
+          _relancesCouverture[clientId] = relances;
+          _reemettre(ligne);
+          return;
+        }
+      }
+      _relancesCouverture.remove(clientId);
+    }
     if (code == 'E2EE_ENVELOPPE_APPAREIL_INCONNU') {
       final ligne = await (_db.select(_db.localMessages)
             ..where((m) => m.clientId.equals(clientId)))

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:provider/provider.dart';
+import '../../core/e2ee/e2ee_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/utils/app_log.dart';
 import '../../core/theme/app_dimens.dart';
@@ -669,6 +670,12 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
                       onlyAdminsCanAddMembers: addMembers,
                     ),
                   ),
+                ),
+              ],
+              if (E2eeService.maybeInstance != null) ...[
+                _CarteChiffrementGroupe(
+                  conversationId: widget.conversationId,
+                  estAdministrateur: canChangeSettings(group.myRole),
                 ),
               ],
               if (canChangeSettings(group.myRole) && _invite != null) ...[
@@ -1579,6 +1586,106 @@ class _DangerCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Chiffrement de bout en bout du groupe : l'état, et pour un administrateur,
+/// l'activation (définitive) et le changement de clé.
+class _CarteChiffrementGroupe extends StatefulWidget {
+  const _CarteChiffrementGroupe({required this.conversationId, required this.estAdministrateur});
+  final int conversationId;
+  final bool estAdministrateur;
+
+  @override
+  State<_CarteChiffrementGroupe> createState() => _CarteChiffrementGroupeState();
+}
+
+class _CarteChiffrementGroupeState extends State<_CarteChiffrementGroupe> {
+  bool _enCours = false;
+
+  Future<void> _activer() async {
+    final l10n = context.l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.e2eeGroupeTitre),
+        content: Text(l10n.e2eeGroupeConfirmer),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.e2eeGroupeActiver)),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _faire(() => E2eeService.maybeInstance!.activerGroupe(widget.conversationId), l10n.e2eeGroupeActive);
+  }
+
+  Future<void> _changerCle() => _faire(
+        () => E2eeService.maybeInstance!.tournerCleGroupe(widget.conversationId),
+        context.l10n.e2eeGroupeCleChangee,
+      );
+
+  Future<void> _faire(Future<void> Function() action, String reussite) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    setState(() => _enCours = true);
+    try {
+      await action();
+      messenger.showSnackBar(SnackBar(content: Text(reussite)));
+    } on GroupeNonActivable catch (e) {
+      final parAppareil = e.motif == 'APPAREIL_SANS_CLES' || e.motif == 'CAPACITE_INSUFFISANTE';
+      messenger.showSnackBar(SnackBar(content: Text(parAppareil ? l10n.e2eeGroupeRefusAppareils : l10n.e2eeGroupeRefus)));
+    } catch (e) {
+      debugPrint('[E2EE] groupe ${widget.conversationId} : $e');
+      messenger.showSnackBar(SnackBar(content: Text(l10n.e2eeGroupeRefus)));
+    } finally {
+      if (mounted) setState(() => _enCours = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final e2ee = E2eeService.maybeInstance!;
+    return ValueListenableBuilder<Map<int, DateTime>>(
+      valueListenable: e2ee.conversationsChiffrees,
+      builder: (context, chiffrees, _) {
+        final actif = chiffrees[widget.conversationId] != null;
+        if (!actif && !widget.estAdministrateur) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.lg),
+          child: _Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(actif ? Icons.lock : Icons.lock_open_outlined, size: 20, color: context.colors.primary),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: Text(context.l10n.e2eeGroupeTitre, style: context.text.titleSmall)),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  actif ? context.l10n.e2eeGroupeActif : context.l10n.e2eeGroupeInactif,
+                  style: context.text.bodySmall,
+                ),
+                if (widget.estAdministrateur) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: _enCours
+                        ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
+                        : actif
+                            ? OutlinedButton(onPressed: _changerCle, child: Text(context.l10n.e2eeGroupeChangerCle))
+                            : FilledButton(onPressed: _activer, child: Text(context.l10n.e2eeGroupeActiver)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

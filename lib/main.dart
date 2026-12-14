@@ -1520,7 +1520,11 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
       // laisse la messagerie en clair, comme avant.
       final e2ee = E2eeService.maybeInstance;
       if (e2ee != null) {
-        unawaited(e2ee.synchroniser(myId));
+        // Puis les clés des groupes chiffrés déposées pendant l'absence.
+        unawaited(e2ee.synchroniser(myId).then((_) => e2ee.releverBoites()).then<void>(
+              (_) {},
+              onError: (Object e) => debugPrint('[E2EE] boîtes au démarrage : $e'),
+            ));
         chatProvider.repository.suivreConversationsChiffrees(e2ee);
       }
       if (mounted) {
