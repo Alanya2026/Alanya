@@ -10462,7 +10462,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get e2eeBanniereDebut =>
-      'From here on, messages in this chat are end-to-end encrypted. Photos and files are not yet.';
+      'From here on, messages, photos and files in this chat are end-to-end encrypted.';
 
   @override
   String get e2eeCodeSecuriteTitre => 'Security code';

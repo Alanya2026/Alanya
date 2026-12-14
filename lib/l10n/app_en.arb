@@ -4159,7 +4159,7 @@
   "e2eeMessageEnAttente": "🔒 Waiting for this message…",
   "e2eeApercuChiffre": "🔒 Encrypted message",
   "e2eeMediaNonChiffre": "In this conversation, texts are end-to-end encrypted; photos and files are not yet.",
-  "e2eeBanniereDebut": "From here on, messages in this chat are end-to-end encrypted. Photos and files are not yet.",
+  "e2eeBanniereDebut": "From here on, messages, photos and files in this chat are end-to-end encrypted.",
   "e2eeCodeSecuriteTitre": "Security code",
   "e2eeCodeSecuriteMenu": "Security code",
   "e2eeCodeSecuriteExplication": "Compare these numbers with the ones shown on {nom}'s phone, by voice or in person. If they match, your messages can only be read by the two of you.",

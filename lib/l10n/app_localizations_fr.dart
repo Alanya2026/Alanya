@@ -10577,7 +10577,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get e2eeBanniereDebut =>
-      'À partir d\'ici, les messages de cette discussion sont chiffrés de bout en bout. Les photos et les fichiers ne le sont pas encore.';
+      'À partir d\'ici, les messages, les photos et les fichiers de cette discussion sont chiffrés de bout en bout.';
 
   @override
   String get e2eeCodeSecuriteTitre => 'Code de sécurité';
