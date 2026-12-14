@@ -8,18 +8,68 @@
 //  une seule confirmation, puis place le lot dans sa corbeille, 30 jours).
 //  La liste vit dans les préférences : la tâche de fond peut terminer un
 //  envoi, seule l'application ouverte demande la confirmation.
-//  La sauvegarde automatique ne supprime rien.
+//
+//  Depuis le 14/12/2026, le même réglage vaut pour la sauvegarde automatique
+//  (SafeboxController.setPhoneCleanup) : « Garder » n'y retire rien,
+//  « Demander » pose la question à l'ouverture du coffre, « Toujours »
+//  propose directement la fenêtre d'Android, après le délai choisi dans les
+//  réglages de la sauvegarde.
 
+import 'dart:io';
+
+import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/foundation.dart';
+import 'package:photo_manager/photo_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// L'accès spécial « Gestion des médias » d'Android 12 et plus
+/// (MANAGE_MEDIA, 14/12/2026) : accordé, Android met les photos et vidéos à
+/// sa corbeille sans afficher sa fenêtre de confirmation. Sans lui (ou
+/// avant Android 12), la fenêtre s'affiche, une fois par lot.
+class SafeboxSilentRemoval {
+  /// L'accès peut-il être demandé sur ce téléphone (Android 12 et plus) ?
+  static Future<bool> available() async {
+    if (kIsWeb || !Platform.isAndroid) return false;
+    try {
+      return (await DeviceInfoPlugin().androidInfo).version.sdkInt >= 31;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Accordé : Android ne demande plus de confirmer.
+  static Future<bool> granted() async {
+    if (kIsWeb || !Platform.isAndroid) return false;
+    try {
+      return await PhotoManager.canManageMedia();
+    } catch (e) {
+      debugPrint('[Coffre] gestion des médias illisible : $e');
+      return false;
+    }
+  }
+
+  /// Ouvre la page des réglages d'Android où l'inscrit l'accorde ; à
+  /// revérifier ([granted]) à son retour.
+  static Future<void> request() async {
+    try {
+      await PhotoManager.requestManageMedia();
+    } catch (e) {
+      debugPrint('[Coffre] page « Gestion des médias » non ouverte : $e');
+    }
+  }
+}
+
 enum SafeboxPhoneCleanup {
-  /// Les photos et vidéos ajoutées restent sur le téléphone (par défaut).
+  /// Les photos et vidéos ajoutées ou sauvegardées restent sur le téléphone
+  /// (par défaut).
   keep,
 
-  /// Avant chaque ajout, l'application demande.
+  /// Avant chaque ajout, et avant de retirer ce que la sauvegarde a pris,
+  /// l'application demande.
   ask,
 
-  /// Chaque photo ou vidéo ajoutée quitte le téléphone une fois dans le coffre.
+  /// Chaque photo ou vidéo ajoutée quitte le téléphone une fois dans le
+  /// coffre ; celles sauvegardées, après le délai de la sauvegarde.
   always;
 
   static const _cle = 'safebox_phone_cleanup_v1';

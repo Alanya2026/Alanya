@@ -98,10 +98,10 @@ class _SafeboxHomeScreenState extends State<SafeboxHomeScreen> with WidgetsBindi
     if (!mounted || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
     final n = await _c.emptyPhoneTrash();
     if (n != null && n > 0 && mounted) safeboxSnack(context, context.l10n.safeboxCleanupDone(n));
-    // « Retirer du téléphone après la sauvegarde » : ce qui n'a jamais été proposé.
+    // Le même réglage, pour la sauvegarde : ce qui n'a jamais été proposé.
     if (!mounted || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
     final m = await _c.proposeRemovalFromPhone(
-      confirmLighter: (n, alleges) async =>
+      confirm: (n, alleges) async =>
           mounted && await askSafeboxBackupRemoval(context, count: n, lighter: alleges),
     );
     if (m != null && m > 0 && mounted) safeboxSnack(context, context.l10n.safeboxFreePhoneDone(m));

@@ -259,7 +259,7 @@ void main() {
     await c.loadBackupSettings();
     final demandes = <(int, int)>[];
     // « Garder sur le téléphone » : rien ne part, la carte les garde et les signale.
-    expect(await c.proposeRemovalFromPhone(confirmLighter: (n, alleges) async {
+    expect(await c.proposeRemovalFromPhone(confirm: (n, alleges) async {
       demandes.add((n, alleges));
       return false;
     }), 0);
@@ -267,11 +267,141 @@ void main() {
     expect(tel.appels, isEmpty, reason: 'pas de fenêtre d\'Android');
     expect(c.phoneRemovable.length, 2);
     expect(c.phoneRemovableLighter, 1);
-    expect(await c.proposeRemovalFromPhone(confirmLighter: (_, _) async => true), isNull, reason: 'pas redemandé d\'office');
+    expect(await c.proposeRemovalFromPhone(confirm: (_, _) async => true), isNull, reason: 'pas redemandé d\'office');
     // Depuis la carte : les deux partent, HD comprise.
     expect((await c.removeFromPhone(c.phoneRemovable)).length, 2);
     expect(tel.appels.single, unorderedEquals(['1', '2']));
     expect(c.phoneRemovableLighter, 0);
+  });
+
+  // 14/12/2026 : un seul réglage de retrait, ajouts à la main et sauvegarde.
+  test('réglage commun : anciens réglages en désaccord → « Me demander », « Garder » décoche la sauvegarde', () async {
+    SharedPreferences.setMockInitialValues({
+      'safebox_backup_settings_v1': jsonEncode(const SafeboxBackupSettings(
+        enabled: true, galleryFolders: {'camera'}, removeFromPhone: true,
+      ).toJson()),
+    });
+    final c = SafeboxController(api: TalkyApiClient(client: MockClient((_) async => http.Response('{}', 404))),
+        deviceSource: _TelephoneGalerie(), backupStore: _Fiches());
+    addTearDown(c.dispose);
+    await c.loadBackupSettings();
+    expect(c.phoneCleanup, SafeboxPhoneCleanup.ask, reason: 'sauvegarde : retirer ; ajouts : garder');
+    expect(await SafeboxPhoneCleanup.load(), SafeboxPhoneCleanup.ask, reason: 'les ajouts à la main suivent');
+    await c.setPhoneCleanup(SafeboxPhoneCleanup.keep);
+    expect(c.backupSettings.removeFromPhone, isFalse);
+    expect((await SafeboxBackupSettings.load()).removeFromPhone, isFalse);
+    // Migration une seule fois : rechargé, « Garder » reste « Garder ».
+    await c.loadBackupSettings();
+    expect(c.phoneCleanup, SafeboxPhoneCleanup.keep);
+    await c.setPhoneCleanup(SafeboxPhoneCleanup.ask);
+    expect(c.backupSettings.removeFromPhone, isTrue);
+    // Les réglages de la sauvegarde enregistrés ne défont pas le réglage commun.
+    await c.saveBackupSettings(c.backupSettings.copyWith(removeFromPhone: false, enabled: false));
+    expect(c.backupSettings.removeFromPhone, isTrue);
+  });
+
+  test('mise à jour : « Toujours » à la main et sauvegarde qui gardait → « Me demander » ; d\'accord → inchangé', () async {
+    Future<SafeboxPhoneCleanup> apres({required bool auto, required String main}) async {
+      SharedPreferences.setMockInitialValues({
+        'safebox_backup_settings_v1': jsonEncode(SafeboxBackupSettings(
+          enabled: true, galleryFolders: const {'camera'}, removeFromPhone: auto,
+        ).toJson()),
+        'safebox_phone_cleanup_v1': main,
+      });
+      final c = SafeboxController(api: TalkyApiClient(client: MockClient((_) async => http.Response('{}', 404))),
+          deviceSource: _TelephoneGalerie(), backupStore: _Fiches());
+      await c.loadBackupSettings();
+      final r = c.phoneCleanup;
+      c.dispose();
+      return r;
+    }
+
+    expect(await apres(auto: false, main: 'always'), SafeboxPhoneCleanup.ask);
+    expect(await apres(auto: true, main: 'always'), SafeboxPhoneCleanup.always);
+    expect(await apres(auto: false, main: 'keep'), SafeboxPhoneCleanup.keep);
+    expect(await apres(auto: true, main: 'ask'), SafeboxPhoneCleanup.ask);
+  });
+
+  // 14/12/2026 : « Me demander » pour la sauvegarde. Sans l'accès « Gestion
+  // des médias », la fenêtre d'Android suit aussitôt : pas de seconde
+  // question de l'application. Avec lui, l'application demande, même en Original.
+  for (final silencieux in [false, true]) {
+    test('« Me demander » et sauvegarde : question de l\'app ${silencieux ? 'avec' : 'sans'} « Gestion des médias »', () async {
+      SharedPreferences.setMockInitialValues({
+        'safebox_backup_settings_v1': jsonEncode(const SafeboxBackupSettings(
+          enabled: true, galleryFolders: {'camera'}, removeAfterDays: 0,
+        ).toJson()),
+        'safebox_phone_cleanup_v1': 'ask',
+      });
+      final tel = _TelephoneGalerie();
+      final store = _Fiches()
+        ..faits = {
+          'g:1': SafeboxBackupRecord(state: SafeboxBackupState.saved, size: 5000, modifiedMs: tel.date.millisecondsSinceEpoch,
+              fp: 'fp1', quality: SafeboxQuality.original),
+        };
+      final serveur = MockClient((req) async {
+        if (req.url.path.endsWith('/backup/check')) {
+          final fps = (jsonDecode(req.body) as Map)['fps'] as List;
+          return http.Response(jsonEncode({'results': {for (final f in fps) f: {'state': 'saved', 'original': true}}}), 200,
+              headers: {'content-type': 'application/json'});
+        }
+        return http.Response('{}', 404);
+      });
+      final c = SafeboxController(api: TalkyApiClient(client: serveur), deviceSource: tel, backupStore: store,
+          silentRemoval: () async => silencieux);
+      addTearDown(c.dispose);
+      await c.loadBackupSettings();
+      expect(c.backupSettings.removeFromPhone, isTrue, reason: '« Demander » coche la sauvegarde');
+      final demandes = <(int, int)>[];
+      expect(await c.proposeRemovalFromPhone(confirm: (n, alleges) async {
+        demandes.add((n, alleges));
+        return true;
+      }), 1);
+      expect(demandes, silencieux ? [(1, 0)] : isEmpty);
+      expect(tel.appels.single, ['1']);
+    });
+  }
+
+  // 14/12/2026 : « Toujours retirer » choisi, une seule question simple puis
+  // l'écran d'Android ; rien sans Android 12 ou si l'accord est déjà donné.
+  testWidgets('« Toujours retirer » : la question simple, « Continuer » ouvre l\'écran d\'Android', (tester) async {
+    var ouvert = 0;
+    Future<void> proposer(BuildContext context, {bool possible = true, bool deja = false}) => offerSafeboxSilentRemoval(
+          context,
+          available: () async => possible,
+          granted: () async => deja,
+          request: () async => ouvert += 1,
+        );
+    await monter(
+      tester,
+      Builder(
+        builder: (context) => Column(
+          children: [
+            TextButton(onPressed: () => proposer(context), child: const Text('toujours')),
+            TextButton(onPressed: () => proposer(context, possible: false), child: const Text('android11')),
+            TextButton(onPressed: () => proposer(context, deja: true), child: const Text('deja')),
+          ],
+        ),
+      ),
+    );
+    await tester.tap(find.text('toujours'));
+    await tester.pumpAndSettle();
+    expect(find.text(fr.safeboxSilentAskTitle), findsOneWidget);
+    expect(find.text(fr.safeboxSilentAskBody), findsOneWidget);
+    await tester.tap(find.text(fr.safeboxSilentLater));
+    await tester.pumpAndSettle();
+    expect(ouvert, 0, reason: '« Plus tard » : rien ne change');
+    await tester.tap(find.text('toujours'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(fr.safeboxSilentContinue));
+    await tester.pumpAndSettle();
+    expect(ouvert, 1);
+    for (final cas in ['android11', 'deja']) {
+      await tester.tap(find.text(cas));
+      await tester.pumpAndSettle();
+      expect(find.text(fr.safeboxSilentAskTitle), findsNothing, reason: cas);
+    }
+    expect(tester.takeException(), isNull);
   });
 }
 

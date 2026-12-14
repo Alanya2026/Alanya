@@ -16111,7 +16111,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxBackupRemoveHint.
   ///
   /// In fr, this message translates to:
-  /// **'Les photos et vidéos sauvegardées vont dans la corbeille du téléphone, récupérables 30 jours (Android 11 et plus). Android vous demande de confirmer à l\'ouverture du coffre.'**
+  /// **'Les photos et vidéos sauvegardées vont dans la corbeille du téléphone, récupérables 30 jours (Android 11 et plus). Android vous demande de confirmer à l\'ouverture du coffre, sauf si vous lui avez donné votre accord une fois.'**
   String get safeboxBackupRemoveHint;
 
   /// No description provided for @safeboxBackupRemoveWhen.
@@ -16771,7 +16771,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxCleanupSection.
   ///
   /// In fr, this message translates to:
-  /// **'Après un ajout depuis le téléphone'**
+  /// **'Retirer du téléphone (ajouts et sauvegarde)'**
   String get safeboxCleanupSection;
 
   /// No description provided for @safeboxCleanupKeep.
@@ -16783,19 +16783,19 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxCleanupKeepHint.
   ///
   /// In fr, this message translates to:
-  /// **'Les photos et vidéos ajoutées au coffre restent aussi sur le téléphone.'**
+  /// **'Les photos et vidéos ajoutées à la main ou sauvegardées restent aussi sur le téléphone.'**
   String get safeboxCleanupKeepHint;
 
   /// No description provided for @safeboxCleanupAsk.
   ///
   /// In fr, this message translates to:
-  /// **'Me demander à chaque ajout'**
+  /// **'Me demander à chaque fois'**
   String get safeboxCleanupAsk;
 
   /// No description provided for @safeboxCleanupAskHint.
   ///
   /// In fr, this message translates to:
-  /// **'À chaque ajout, l\'application vous demande si les photos et vidéos doivent quitter le téléphone.'**
+  /// **'À chaque ajout, et à l\'ouverture du coffre pour celles sauvegardées, l\'application vous demande si elles doivent quitter le téléphone.'**
   String get safeboxCleanupAskHint;
 
   /// No description provided for @safeboxCleanupAlways.
@@ -16807,14 +16807,38 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxCleanupAlwaysHint.
   ///
   /// In fr, this message translates to:
-  /// **'Chaque photo ou vidéo ajoutée quitte le téléphone dès qu\'elle est entièrement dans le coffre.'**
+  /// **'Ajoutées à la main : elles quittent le téléphone dès qu\'elles sont entièrement dans le coffre. Sauvegardées : après le délai choisi dans les réglages de la sauvegarde.'**
   String get safeboxCleanupAlwaysHint;
 
   /// No description provided for @safeboxCleanupNote.
   ///
   /// In fr, this message translates to:
-  /// **'Seules les photos et vidéos prises dans la galerie sont concernées, et jamais avant d\'être entièrement dans le coffre. Android vous demande de confirmer, puis les place dans sa corbeille, où elles restent récupérables 30 jours (Android 11 et plus ; avant, la suppression est définitive). En HD ou Compressé, la version gardée dans le coffre est moins nette que l\'original. La sauvegarde automatique a son propre réglage, dans Réglages de la sauvegarde.'**
+  /// **'Seules les photos et vidéos prises dans la galerie sont concernées, et jamais avant d\'être entièrement dans le coffre. Android vous demande de confirmer (sauf si vous lui avez donné votre accord une fois), puis les place dans sa corbeille, où elles restent récupérables 30 jours (Android 11 et plus ; avant, la suppression est définitive). En HD ou Compressé, la version gardée dans le coffre est moins nette que l\'original. Ce réglage vaut aussi pour la sauvegarde automatique.'**
   String get safeboxCleanupNote;
+
+  /// No description provided for @safeboxSilentAskTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toujours retirer du téléphone ?'**
+  String get safeboxSilentAskTitle;
+
+  /// No description provided for @safeboxSilentAskBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour ne plus avoir à confirmer à chaque fois, Android a besoin de votre accord une seule fois. Sur l\'écran qui va s\'ouvrir, activez Alanya.'**
+  String get safeboxSilentAskBody;
+
+  /// No description provided for @safeboxSilentLater.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get safeboxSilentLater;
+
+  /// No description provided for @safeboxSilentContinue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer'**
+  String get safeboxSilentContinue;
 
   /// No description provided for @safeboxCleanupNotPossibleTitle.
   ///
@@ -17589,6 +17613,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Tout est en HD ou Compressé : application fermée, la sauvegarde ne tourne que téléphone branché.'**
   String get safeboxBackupChargingOnlyAll;
+
+  /// No description provided for @safeboxBackupChargingWhy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compresser use beaucoup la batterie et fait chauffer le téléphone.'**
+  String get safeboxBackupChargingWhy;
+
+  /// No description provided for @safeboxBackupChargingOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactivé : les photos et vidéos en HD ou Compressé sont compressées à tout moment, même sur batterie.'**
+  String get safeboxBackupChargingOff;
+
+  /// No description provided for @safeboxBackupRemoveShared.
+  ///
+  /// In fr, this message translates to:
+  /// **'Même réglage que pour les ajouts à la main : le changer ici le change aussi dans Réglages du coffre.'**
+  String get safeboxBackupRemoveShared;
 
   /// No description provided for @safeboxBackgroundNotifText.
   ///

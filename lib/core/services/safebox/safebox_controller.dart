@@ -150,7 +150,9 @@ class SafeboxController extends ChangeNotifier {
     @visibleForTesting SafeboxDeviceSource? deviceSource,
     @visibleForTesting SafeboxBackupStore? backupStore,
     @visibleForTesting Future<bool> Function()? charging,
+    @visibleForTesting Future<bool> Function()? silentRemoval,
   })  : _api = api,
+        _retraitSilencieux = silentRemoval ?? SafeboxSilentRemoval.granted,
         device = deviceSource ?? PhoneSafeboxDeviceSource(),
         _enCharge = charging ?? _batterieEnCharge,
         _premierPlan = foreground ?? SafeboxForeground(),
@@ -810,12 +812,61 @@ class SafeboxController extends ChangeNotifier {
 
   Future<void> loadBackupSettings() async {
     _reglages = await SafeboxBackupSettings.load();
+    _reglagesCharges = true;
+    _retrait = await SafeboxPhoneCleanup.load();
+    // 14/12/2026 : un seul réglage de retrait pour les ajouts à la main et la
+    // sauvegarde. Une seule fois, à la mise à jour : sauvegarde active et
+    // les deux anciens réglages en désaccord (l'un retirait, l'autre
+    // gardait) → « Me demander à chaque fois » (choix de l'utilisateur :
+    // aucun retrait sans question, aucun des deux choix perdu en silence).
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_cleRetraitUnifie) != true) {
+      final mainRetire = _retrait != SafeboxPhoneCleanup.keep;
+      if (_reglages.enabled && _reglages.removeFromPhone != mainRetire) {
+        _retrait = SafeboxPhoneCleanup.ask;
+        await _retrait.save();
+      }
+      await prefs.setBool(_cleRetraitUnifie, true);
+    }
+    await _alignerRetrait();
     notifyListeners();
+  }
+
+  static const _cleRetraitUnifie = 'safebox_phone_cleanup_unified_v1';
+
+  /// L'accès « Gestion des médias » est-il accordé (pas de fenêtre d'Android) ?
+  final Future<bool> Function() _retraitSilencieux;
+  bool _reglagesCharges = false;
+  SafeboxPhoneCleanup _retrait = SafeboxPhoneCleanup.keep;
+
+  /// Le réglage de retrait du téléphone, commun aux ajouts à la main et à la
+  /// sauvegarde automatique (14/12/2026).
+  SafeboxPhoneCleanup get phoneCleanup => _retrait;
+
+  /// Change le retrait du téléphone partout : ajouts à la main (réglages du
+  /// coffre) et sauvegarde automatique (« Retirer du téléphone après la
+  /// sauvegarde » suit : coché sauf « Garder »).
+  Future<void> setPhoneCleanup(SafeboxPhoneCleanup c) async {
+    if (!_reglagesCharges) await loadBackupSettings();
+    _retrait = c;
+    await c.save();
+    await _alignerRetrait();
+    notifyListeners();
+  }
+
+  /// La sauvegarde suit le réglage commun.
+  Future<void> _alignerRetrait() async {
+    final retirer = _retrait != SafeboxPhoneCleanup.keep;
+    if (_reglages.removeFromPhone == retirer) return;
+    _reglages = _reglages.copyWith(removeFromPhone: retirer);
+    await _reglages.save();
   }
 
   /// Enregistre les réglages (écrans d'activation, réglages) et lance un passage.
   Future<void> saveBackupSettings(SafeboxBackupSettings s) async {
-    _reglages = s;
+    _reglages = s.copyWith(removeFromPhone: _retrait != SafeboxPhoneCleanup.keep);
+    _reglagesCharges = true;
+    s = _reglages;
     await s.save();
     notifyListeners();
     if (!s.enabled) _retirables = const [];
@@ -1011,12 +1062,16 @@ class SafeboxController extends ChangeNotifier {
   /// l'accueil les garde (décision du 11/11/2026). Rend le nombre retiré, ou
   /// null s'il n'y avait rien à proposer.
   ///
-  /// [confirmLighter] : certains n'ont dans le coffre qu'une version plus
-  /// légère (HD, Compressé) ; l'application le dit avant la fenêtre
-  /// d'Android (décision du 07/12/2026). Reçoit le nombre proposé et le
-  /// nombre allégé ; faux, rien ne part (la carte les garde, comme un refus
-  /// dans la fenêtre d'Android).
-  Future<int?> proposeRemovalFromPhone({Future<bool> Function(int count, int lighter)? confirmLighter}) async {
+  /// [confirm] : la question de l'application, avant la fenêtre d'Android.
+  /// Posée quand certains n'ont dans le coffre qu'une version plus légère
+  /// (HD, Compressé ; décision du 07/12/2026), et avec « Me demander à chaque
+  /// fois » (réglage commun du 14/12/2026) seulement si Android ne demande
+  /// pas lui-même : accès « Gestion des médias » accordé. Sans lui, la
+  /// fenêtre d'Android suit aussitôt, deux questions de suite seraient de
+  /// trop. Reçoit le nombre
+  /// proposé et le nombre allégé ; faux, rien ne part (la carte les garde,
+  /// comme un refus dans la fenêtre d'Android).
+  Future<int?> proposeRemovalFromPhone({Future<bool> Function(int count, int lighter)? confirm}) async {
     final s = _reglages;
     if (!s.enabled || !s.removeFromPhone || _retraitEnCours) return null;
     await refreshPhoneRemovable();
@@ -1028,7 +1083,8 @@ class SafeboxController extends ChangeNotifier {
     final retenus = {for (final it in _retirables) it.key};
     await prefs.setStringList(_clePropose, [...deja.where(retenus.contains), ...nouveaux.map((it) => it.key)]);
     final alleges = nouveaux.where((it) => _retirablesAlleges.contains(it.key)).length;
-    if (alleges > 0 && confirmLighter != null && !await confirmLighter(nouveaux.length, alleges)) return 0;
+    final demander = alleges > 0 || (_retrait == SafeboxPhoneCleanup.ask && await _retraitSilencieux());
+    if (demander && confirm != null && !await confirm(nouveaux.length, alleges)) return 0;
     return (await removeFromPhone(nouveaux)).length;
   }
 

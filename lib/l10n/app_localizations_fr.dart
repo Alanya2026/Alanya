@@ -9570,7 +9570,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safeboxBackupRemoveHint =>
-      'Les photos et vidéos sauvegardées vont dans la corbeille du téléphone, récupérables 30 jours (Android 11 et plus). Android vous demande de confirmer à l\'ouverture du coffre.';
+      'Les photos et vidéos sauvegardées vont dans la corbeille du téléphone, récupérables 30 jours (Android 11 et plus). Android vous demande de confirmer à l\'ouverture du coffre, sauf si vous lui avez donné votre accord une fois.';
 
   @override
   String get safeboxBackupRemoveWhen => 'Quand les retirer';
@@ -10077,32 +10077,46 @@ class AppLocalizationsFr extends AppLocalizations {
   String get safeboxSettingsTitle => 'Réglages du coffre';
 
   @override
-  String get safeboxCleanupSection => 'Après un ajout depuis le téléphone';
+  String get safeboxCleanupSection =>
+      'Retirer du téléphone (ajouts et sauvegarde)';
 
   @override
   String get safeboxCleanupKeep => 'Garder sur le téléphone';
 
   @override
   String get safeboxCleanupKeepHint =>
-      'Les photos et vidéos ajoutées au coffre restent aussi sur le téléphone.';
+      'Les photos et vidéos ajoutées à la main ou sauvegardées restent aussi sur le téléphone.';
 
   @override
-  String get safeboxCleanupAsk => 'Me demander à chaque ajout';
+  String get safeboxCleanupAsk => 'Me demander à chaque fois';
 
   @override
   String get safeboxCleanupAskHint =>
-      'À chaque ajout, l\'application vous demande si les photos et vidéos doivent quitter le téléphone.';
+      'À chaque ajout, et à l\'ouverture du coffre pour celles sauvegardées, l\'application vous demande si elles doivent quitter le téléphone.';
 
   @override
   String get safeboxCleanupAlways => 'Toujours retirer du téléphone';
 
   @override
   String get safeboxCleanupAlwaysHint =>
-      'Chaque photo ou vidéo ajoutée quitte le téléphone dès qu\'elle est entièrement dans le coffre.';
+      'Ajoutées à la main : elles quittent le téléphone dès qu\'elles sont entièrement dans le coffre. Sauvegardées : après le délai choisi dans les réglages de la sauvegarde.';
 
   @override
   String get safeboxCleanupNote =>
-      'Seules les photos et vidéos prises dans la galerie sont concernées, et jamais avant d\'être entièrement dans le coffre. Android vous demande de confirmer, puis les place dans sa corbeille, où elles restent récupérables 30 jours (Android 11 et plus ; avant, la suppression est définitive). En HD ou Compressé, la version gardée dans le coffre est moins nette que l\'original. La sauvegarde automatique a son propre réglage, dans Réglages de la sauvegarde.';
+      'Seules les photos et vidéos prises dans la galerie sont concernées, et jamais avant d\'être entièrement dans le coffre. Android vous demande de confirmer (sauf si vous lui avez donné votre accord une fois), puis les place dans sa corbeille, où elles restent récupérables 30 jours (Android 11 et plus ; avant, la suppression est définitive). En HD ou Compressé, la version gardée dans le coffre est moins nette que l\'original. Ce réglage vaut aussi pour la sauvegarde automatique.';
+
+  @override
+  String get safeboxSilentAskTitle => 'Toujours retirer du téléphone ?';
+
+  @override
+  String get safeboxSilentAskBody =>
+      'Pour ne plus avoir à confirmer à chaque fois, Android a besoin de votre accord une seule fois. Sur l\'écran qui va s\'ouvrir, activez Alanya.';
+
+  @override
+  String get safeboxSilentLater => 'Plus tard';
+
+  @override
+  String get safeboxSilentContinue => 'Continuer';
 
   @override
   String get safeboxCleanupNotPossibleTitle =>
@@ -10682,6 +10696,18 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get safeboxBackupChargingOnlyAll =>
       'Tout est en HD ou Compressé : application fermée, la sauvegarde ne tourne que téléphone branché.';
+
+  @override
+  String get safeboxBackupChargingWhy =>
+      'Compresser use beaucoup la batterie et fait chauffer le téléphone.';
+
+  @override
+  String get safeboxBackupChargingOff =>
+      'Désactivé : les photos et vidéos en HD ou Compressé sont compressées à tout moment, même sur batterie.';
+
+  @override
+  String get safeboxBackupRemoveShared =>
+      'Même réglage que pour les ajouts à la main : le changer ici le change aussi dans Réglages du coffre.';
 
   @override
   String get safeboxBackgroundNotifText =>

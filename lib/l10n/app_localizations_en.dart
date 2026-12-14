@@ -9462,7 +9462,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeboxBackupRemoveHint =>
-      'Backed-up photos and videos go to the phone\'s trash, recoverable for 30 days (Android 11 and later). Android asks you to confirm when you open SafeBox.';
+      'Backed-up photos and videos go to the phone\'s trash, recoverable for 30 days (Android 11 and later). Android asks you to confirm when you open SafeBox, unless you gave it your permission once.';
 
   @override
   String get safeboxBackupRemoveWhen => 'When to remove them';
@@ -9967,32 +9967,45 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safeboxSettingsTitle => 'SafeBox settings';
 
   @override
-  String get safeboxCleanupSection => 'After adding from the phone';
+  String get safeboxCleanupSection => 'Remove from the phone (adds and backup)';
 
   @override
   String get safeboxCleanupKeep => 'Keep on the phone';
 
   @override
   String get safeboxCleanupKeepHint =>
-      'Photos and videos added to SafeBox also stay on the phone.';
+      'Photos and videos you add or back up also stay on the phone.';
 
   @override
   String get safeboxCleanupAsk => 'Ask me each time';
 
   @override
   String get safeboxCleanupAskHint =>
-      'Each time you add files, the app asks whether the photos and videos should leave the phone.';
+      'Each time you add files, and when you open SafeBox for backed-up ones, the app asks whether they should leave the phone.';
 
   @override
   String get safeboxCleanupAlways => 'Always remove from the phone';
 
   @override
   String get safeboxCleanupAlwaysHint =>
-      'Each photo or video you add leaves the phone once it is fully in SafeBox.';
+      'Added by hand: they leave the phone once fully in SafeBox. Backed up: after the delay chosen in the backup settings.';
 
   @override
   String get safeboxCleanupNote =>
-      'Only photos and videos taken from the gallery are affected, and never before they are fully in SafeBox. Android asks you to confirm, then moves them to its trash, where they can be recovered for 30 days (Android 11 and later; before that, deletion is permanent). In HD or Compressed, the copy kept in SafeBox is less sharp than the original. Automatic backup has its own setting, in Backup settings.';
+      'Only photos and videos taken from the gallery are affected, and never before they are fully in SafeBox. Android asks you to confirm (unless you gave it your permission once), then moves them to its trash, where they can be recovered for 30 days (Android 11 and later; before that, deletion is permanent). In HD or Compressed, the copy kept in SafeBox is less sharp than the original. This setting also applies to automatic backup.';
+
+  @override
+  String get safeboxSilentAskTitle => 'Always remove from the phone?';
+
+  @override
+  String get safeboxSilentAskBody =>
+      'To stop confirming every time, Android needs your permission just once. On the screen that opens, turn on Alanya.';
+
+  @override
+  String get safeboxSilentLater => 'Later';
+
+  @override
+  String get safeboxSilentContinue => 'Continue';
 
   @override
   String get safeboxCleanupNotPossibleTitle => 'Can\'t remove from phone';
@@ -10566,6 +10579,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get safeboxBackupChargingOnlyAll =>
       'Everything is in HD or Compressed: with the app closed, backup only runs while the phone is plugged in.';
+
+  @override
+  String get safeboxBackupChargingWhy =>
+      'Compressing uses a lot of battery and makes the phone hot.';
+
+  @override
+  String get safeboxBackupChargingOff =>
+      'Off: photos and videos in HD or Compressed are compressed at any time, even on battery.';
+
+  @override
+  String get safeboxBackupRemoveShared =>
+      'Same setting as for files you add by hand: changing it here also changes it in SafeBox settings.';
 
   @override
   String get safeboxBackgroundNotifText => 'Uploading to your SafeBox';

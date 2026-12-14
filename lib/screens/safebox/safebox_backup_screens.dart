@@ -16,10 +16,12 @@ import 'package:provider/provider.dart';
 
 import '../../core/services/safebox/safebox_backup_background.dart';
 import '../../core/services/safebox/safebox_controller.dart';
+import '../../core/services/safebox/safebox_phone_cleanup.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
 import '../../l10n/app_localizations.dart';
+import 'safebox_settings_screen.dart' show offerSafeboxSilentRemoval;
 import 'safebox_widgets.dart';
 
 /// Ouvre l'activation, ou les réglages si la sauvegarde est déjà activée.
@@ -47,6 +49,9 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
   /// 0 : autorisation, 1 : que sauvegarder, 2 : qualité.
   int _etape = 1;
   late SafeboxBackupSettings _r;
+
+  /// Le retrait du téléphone, commun aux ajouts à la main (14/12/2026).
+  late SafeboxPhoneCleanup _retrait;
   late final bool _reglages;
   SafeboxMediaAccess? _acces;
   List<SafeboxDeviceFolder>? _dossiers;
@@ -67,6 +72,7 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
   void initState() {
     super.initState();
     _r = _c.backupSettings;
+    _retrait = _c.phoneCleanup;
     _reglages = _r.enabled;
     _qualiteTouchee = _reglages;
     _demarrer();
@@ -216,6 +222,7 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
 
   Future<void> _activer() async {
     final l10n = context.l10n;
+    if (_retrait != _c.phoneCleanup) await _c.setPhoneCleanup(_retrait);
     await _c.saveBackupSettings(_r.copyWith(enabled: true));
     if (!mounted) return;
     if (!_reglages) safeboxSnack(context, l10n.safeboxBackupEnabledToast);
@@ -569,11 +576,50 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
             title: Text(l10n.safeboxBackupWifiOnly),
           ),
           SwitchListTile(
+            key: const ValueKey('safebox-backup-charging'),
             value: _r.chargingOnly,
             onChanged: (v) => setState(() => _r = _r.copyWith(chargingOnly: v)),
             title: Text(l10n.safeboxBackupChargingOnly),
-            // Ce que le réglage change, dont la tâche de fond (07/12/2026).
-            subtitle: Text(_r.waitsForCharging ? l10n.safeboxBackupChargingOnlyAll : l10n.safeboxBackupChargingOnlyHint),
+          ),
+          // Ce que le réglage change, dont la tâche de fond (07/12/2026), mis
+          // en avant pour être lu (14/12/2026) : la compression use la
+          // batterie, la raison d'être du réglage, en gras d'abord.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
+            child: Container(
+              key: const ValueKey('safebox-backup-charging-why'),
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: context.semantic.warningContainer,
+                borderRadius: AppRadius.brMd,
+                border: Border.all(color: context.semantic.warning.withValues(alpha: 0.5)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.battery_charging_full, size: 22, color: context.semantic.warning),
+                  AppSpacing.hGapSm,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.safeboxBackupChargingWhy,
+                            style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+                        AppSpacing.vGapXs,
+                        Text(
+                          !_r.chargingOnly
+                              ? l10n.safeboxBackupChargingOff
+                              : _r.waitsForCharging
+                                  ? l10n.safeboxBackupChargingOnlyAll
+                                  : l10n.safeboxBackupChargingOnlyHint,
+                          style: context.text.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ]),
         // Envois app fermée (07/12/2026) : Android ne laisse la sauvegarde de
@@ -598,25 +644,46 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
             ),
           ]),
         ],
-        // « Retirer du téléphone après la sauvegarde » (11/11/2026) : décoché
-        // par défaut. Depuis le 07/12/2026, aussi en HD ou Compressé : dit
-        // sous le réglage.
+        // « Retirer du téléphone après la sauvegarde » (11/11/2026) : non par
+        // défaut. Depuis le 07/12/2026, aussi en HD ou Compressé : dit sous le
+        // réglage. Depuis le 14/12/2026, le même réglage que les ajouts à la
+        // main (réglages du coffre) : le changer ici le change là-bas.
         if (_r.families.contains(SafeboxFamily.photos) || _r.families.contains(SafeboxFamily.videos)) ...[
-          AppSpacing.vGapMd,
+          _Titre(l10n.safeboxBackupRemoveTitle),
           _Groupe(children: [
-            SwitchListTile(
-              key: const ValueKey('safebox-backup-remove'),
-              value: _r.removeFromPhone,
-              onChanged: (v) => setState(() => _r = _r.copyWith(removeFromPhone: v)),
-              title: Text(l10n.safeboxBackupRemoveTitle),
-              subtitle: Text(l10n.safeboxBackupRemoveHint),
+            RadioGroup<SafeboxPhoneCleanup>(
+              groupValue: _retrait,
+              onChanged: (v) {
+                if (v == null) return;
+                setState(() => _retrait = v);
+                if (v == SafeboxPhoneCleanup.always) unawaited(offerSafeboxSilentRemoval(context));
+              },
+              child: Column(
+                children: [
+                  for (final (v, titre) in [
+                    (SafeboxPhoneCleanup.keep, l10n.safeboxCleanupKeep),
+                    (SafeboxPhoneCleanup.ask, l10n.safeboxCleanupAsk),
+                    (SafeboxPhoneCleanup.always, l10n.safeboxCleanupAlways),
+                  ])
+                    RadioListTile<SafeboxPhoneCleanup>(
+                      key: ValueKey('safebox-backup-remove-${v.name}'),
+                      value: v,
+                      title: Text(titre),
+                    ),
+                ],
+              ),
             ),
-            if (_r.removeFromPhone)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _retrait == SafeboxPhoneCleanup.keep ? l10n.safeboxBackupRemoveShared : l10n.safeboxBackupRemoveHint,
+                    style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+                  ),
+                  if (_retrait != SafeboxPhoneCleanup.keep) ...[
+                    AppSpacing.vGapMd,
                     Text(l10n.safeboxBackupRemoveWhen, style: context.text.bodyMedium),
                     AppSpacing.vGapSm,
                     SegmentedButton<int>(
@@ -635,9 +702,13 @@ class _SafeboxBackupSetupScreenState extends State<SafeboxBackupSetupScreen> {
                       Text(l10n.safeboxBackupRemoveLighter,
                           style: context.text.bodySmall?.copyWith(color: context.semantic.warning)),
                     ],
+                    AppSpacing.vGapSm,
+                    Text(l10n.safeboxBackupRemoveShared,
+                        style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
                   ],
-                ),
+                ],
               ),
+            ),
           ]),
         ],
         AppSpacing.vGapSm,

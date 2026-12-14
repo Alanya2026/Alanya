@@ -9000,7 +9000,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxBackupRemoveHint =>
-      '已备份的照片和视频会移入手机回收站，30 天内可恢复（Android 11 及以上）。打开 SafeBox 时 Android 会请您确认。';
+      '已备份的照片和视频会移入手机回收站，30 天内可恢复（Android 11 及以上）。打开 SafeBox 时 Android 会请您确认，您已授权一次的情况除外。';
 
   @override
   String get safeboxBackupRemoveWhen => '何时移除';
@@ -9429,29 +9429,44 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxSettingsTitle => 'SafeBox 设置';
 
   @override
-  String get safeboxCleanupSection => '从手机添加之后';
+  String get safeboxCleanupSection => '从手机移除（添加和备份）';
 
   @override
   String get safeboxCleanupKeep => '保留在手机上';
 
   @override
-  String get safeboxCleanupKeepHint => '添加到 SafeBox 的照片和视频也会保留在手机上。';
+  String get safeboxCleanupKeepHint => '手动添加或备份的照片和视频也会保留在手机上。';
 
   @override
   String get safeboxCleanupAsk => '每次都询问我';
 
   @override
-  String get safeboxCleanupAskHint => '每次添加时，应用都会询问是否从手机中移除这些照片和视频。';
+  String get safeboxCleanupAskHint =>
+      '每次添加时，以及打开 SafeBox 时针对已备份的文件，应用都会询问是否从手机中移除。';
 
   @override
   String get safeboxCleanupAlways => '始终从手机中移除';
 
   @override
-  String get safeboxCleanupAlwaysHint => '添加的每张照片或每个视频完全进入 SafeBox 后，会从手机中移除。';
+  String get safeboxCleanupAlwaysHint =>
+      '手动添加的：完全进入 SafeBox 后从手机移除。已备份的：在备份设置中选择的期限之后移除。';
 
   @override
   String get safeboxCleanupNote =>
-      '仅限从相册选取的照片和视频，并且只在其完全进入 SafeBox 之后。Android 会请您确认，然后将其移入回收站，30 天内可恢复（Android 11 及以上；更早版本为永久删除）。以高清或压缩格式保存时，SafeBox 中的版本不如原件清晰。自动备份有自己的设置，见“备份设置”。';
+      '仅限从相册选取的照片和视频，并且只在其完全进入 SafeBox 之后。Android 会请您确认（您已授权一次的情况除外），然后将其移入回收站，30 天内可恢复（Android 11 及以上；更早版本为永久删除）。以高清或压缩格式保存时，SafeBox 中的版本不如原件清晰。此设置同样适用于自动备份。';
+
+  @override
+  String get safeboxSilentAskTitle => '始终从手机中移除？';
+
+  @override
+  String get safeboxSilentAskBody =>
+      '为了不必每次都确认，Android 只需要您授权一次。在即将打开的页面上，开启 Alanya。';
+
+  @override
+  String get safeboxSilentLater => '稍后';
+
+  @override
+  String get safeboxSilentContinue => '继续';
 
   @override
   String get safeboxCleanupNotPossibleTitle => '无法从手机移除';
@@ -9941,6 +9956,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxBackupChargingOnlyAll => '所有内容均为高清或压缩：应用关闭时，备份只在手机充电时进行。';
+
+  @override
+  String get safeboxBackupChargingWhy => '压缩非常耗电，并会使手机发热。';
+
+  @override
+  String get safeboxBackupChargingOff => '已关闭：高清或压缩的照片和视频随时压缩，即使使用电池。';
+
+  @override
+  String get safeboxBackupRemoveShared => '与手动添加使用同一设置：在此更改，SafeBox 设置中也会随之更改。';
 
   @override
   String get safeboxBackgroundNotifText => '正在上传到保险箱';

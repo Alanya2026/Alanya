@@ -1,11 +1,14 @@
 //  Les réglages du coffre (07/11/2026), ouverts par l'icône de l'accueil :
-//  ce que deviennent sur le téléphone les photos et vidéos ajoutées au coffre,
-//  et l'accès à la sauvegarde automatique. Chaque choix dit ce qu'il fait,
+//  ce que deviennent sur le téléphone les photos et vidéos ajoutées au coffre
+//  ou sauvegardées (un seul réglage depuis le 14/12/2026), et l'accès à la
+//  sauvegarde automatique. Chaque choix dit ce qu'il fait,
 //  pour qu'aucune photo ne disparaisse du téléphone par surprise.
 
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/services/safebox/safebox_controller.dart';
 import '../../core/services/safebox/safebox_phone_cleanup.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
@@ -32,10 +35,12 @@ class _SafeboxSettingsScreenState extends State<SafeboxSettingsScreen> {
     });
   }
 
+  /// Le même réglage vaut pour la sauvegarde automatique (14/12/2026).
   Future<void> _choisir(SafeboxPhoneCleanup? c) async {
     if (c == null) return;
     setState(() => _choix = c);
-    await c.save();
+    await context.read<SafeboxController>().setPhoneCleanup(c);
+    if (c == SafeboxPhoneCleanup.always && mounted) await offerSafeboxSilentRemoval(context);
   }
 
   @override
@@ -119,17 +124,20 @@ Future<bool> askSafeboxPhoneCleanup(BuildContext context, {required int count, r
   return oui ?? false;
 }
 
-/// « Retirer du téléphone après la sauvegarde », à l'ouverture du coffre :
-/// [lighter] des [count] photos et vidéos n'ont dans le coffre qu'une version
-/// plus légère (HD, Compressé). Dit avant la fenêtre d'Android (07/12/2026) ;
-/// rend vrai pour les retirer.
+/// Retrait de ce que la sauvegarde a pris, à l'ouverture du coffre : avec
+/// « Me demander à chaque fois », ou quand [lighter] des [count] photos et
+/// vidéos n'ont dans le coffre qu'une version plus légère (HD, Compressé ;
+/// dit avant la fenêtre d'Android, 07/12/2026). Rend vrai pour les retirer.
 Future<bool> askSafeboxBackupRemoval(BuildContext context, {required int count, required int lighter}) async {
   final l10n = context.l10n;
   final oui = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(l10n.safeboxCleanupAskTitle),
-      content: Text('${l10n.safeboxBackupRemoveAskBody(count)}\n\n${l10n.safeboxFreePhoneLighter(lighter)}'),
+      content: Text([
+        l10n.safeboxBackupRemoveAskBody(count),
+        if (lighter > 0) l10n.safeboxFreePhoneLighter(lighter),
+      ].join('\n\n')),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.safeboxCleanupKeep)),
         FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.safeboxCleanupDelete)),
@@ -153,4 +161,34 @@ Future<void> showSafeboxCleanupNotPossible(BuildContext context, {required int c
       actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.commonOk))],
     ),
   );
+}
+
+/// « Toujours retirer du téléphone » vient d'être choisi (14/12/2026) :
+/// sous Android 12 et plus, sans l'accord déjà donné, une seule question en
+/// mots simples, puis l'écran d'Android où l'inscrit active Alanya (accès
+/// « Gestion des médias »). « Plus tard » : rien ne change, Android continue
+/// de demander confirmation à chaque lot. Aucune option à part dans les
+/// réglages : l'inscrit n'a pas à comprendre ce qu'est cet accès.
+Future<void> offerSafeboxSilentRemoval(
+  BuildContext context, {
+  @visibleForTesting Future<bool> Function()? available,
+  @visibleForTesting Future<bool> Function()? granted,
+  @visibleForTesting Future<void> Function()? request,
+}) async {
+  if (!await (available ?? SafeboxSilentRemoval.available)()) return;
+  if (await (granted ?? SafeboxSilentRemoval.granted)()) return;
+  if (!context.mounted) return;
+  final l10n = context.l10n;
+  final oui = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l10n.safeboxSilentAskTitle),
+      content: Text(l10n.safeboxSilentAskBody),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.safeboxSilentLater)),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.safeboxSilentContinue)),
+      ],
+    ),
+  );
+  if (oui == true) await (request ?? SafeboxSilentRemoval.request)();
 }

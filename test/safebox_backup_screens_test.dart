@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:talky_flutter/core/services/safebox/safebox_controller.dart';
+import 'package:talky_flutter/core/services/safebox/safebox_phone_cleanup.dart';
 import 'package:talky_flutter/core/theme/app_theme.dart';
 import 'package:talky_flutter/core/theme/locale_controller.dart';
 import 'package:talky_flutter/l10n/app_localizations.dart';
@@ -85,27 +86,54 @@ void main() {
     c.dispose();
   });
 
-  // 11/11/2026 : « Retirer du téléphone après la sauvegarde », décoché par défaut.
-  testWidgets('retirer du téléphone : décoché, puis le délai à choisir, gardé', (tester) async {
+  // 11/11/2026 : « Retirer du téléphone après la sauvegarde », non par défaut.
+  // 14/12/2026 : le même réglage que les ajouts à la main.
+  testWidgets('retirer du téléphone : « Garder » d\'abord, puis le délai, réglage commun gardé', (tester) async {
     final c = await monter(tester, _Telephone(SafeboxMediaAccess.full));
     await tester.tap(find.text(fr.safeboxBackupContinue));
     await tester.pumpAndSettle();
-    final interrupteur = find.byKey(const ValueKey('safebox-backup-remove'));
-    await tester.scrollUntilVisible(interrupteur, 200, scrollable: find.byType(Scrollable).last);
+    final garder = find.byKey(const ValueKey('safebox-backup-remove-keep'));
+    final toujours = find.byKey(const ValueKey('safebox-backup-remove-always'));
+    await tester.scrollUntilVisible(find.text(fr.safeboxBackupRemoveShared), 200, scrollable: find.byType(Scrollable).last);
     // Entièrement à l'écran, pas sous le bouton du bas.
-    await tester.drag(find.byType(Scrollable).last, const Offset(0, -200));
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -300));
     await tester.pumpAndSettle();
-    expect(tester.widget<SwitchListTile>(interrupteur).value, isFalse);
+    expect(tester.widget<RadioGroup<SafeboxPhoneCleanup>>(
+            find.ancestor(of: garder, matching: find.byType(RadioGroup<SafeboxPhoneCleanup>))).groupValue,
+        SafeboxPhoneCleanup.keep);
     expect(find.text(fr.safeboxBackupRemoveWhen), findsNothing);
-    await tester.tap(interrupteur);
+    expect(find.text(fr.safeboxBackupRemoveShared), findsOneWidget);
+    await tester.tap(toujours);
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text(fr.safeboxBackupRemoveNow), 200, scrollable: find.byType(Scrollable).last);
+    await tester.scrollUntilVisible(find.text(fr.safeboxBackupRemoveShared), 200, scrollable: find.byType(Scrollable).last);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
     expect(find.text(fr.safeboxBackupRemoveAfter(30)), findsOneWidget);
     await tester.tap(find.text(fr.safeboxBackupRemoveAfter(7)));
     await tester.pumpAndSettle();
     await tester.tap(find.text(fr.safeboxBackupEnable));
     await tester.pumpAndSettle();
     expect([c.backupSettings.removeFromPhone, c.backupSettings.removeAfterDays], [true, 7]);
+    expect(await SafeboxPhoneCleanup.load(), SafeboxPhoneCleanup.always, reason: 'les ajouts à la main suivent');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    c.dispose();
+  });
+
+  // 14/12/2026 : l'explication de « Compresser seulement pendant la charge »,
+  // en avant, et qui suit l'interrupteur.
+  testWidgets('compresser pendant la charge : la raison en avant, le texte suit l\'interrupteur', (tester) async {
+    final c = await monter(tester, _Telephone(SafeboxMediaAccess.full));
+    await tester.tap(find.text(fr.safeboxBackupContinue));
+    await tester.pumpAndSettle();
+    final encadre = find.byKey(const ValueKey('safebox-backup-charging-why'));
+    await tester.scrollUntilVisible(encadre, 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text(fr.safeboxBackupChargingWhy), findsOneWidget);
+    expect(tester.widget<Text>(find.text(fr.safeboxBackupChargingWhy)).style?.fontWeight, FontWeight.w700);
+    expect(find.text(fr.safeboxBackupChargingOnlyHint), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('safebox-backup-charging')));
+    await tester.pumpAndSettle();
+    expect(find.text(fr.safeboxBackupChargingOff), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
     c.dispose();

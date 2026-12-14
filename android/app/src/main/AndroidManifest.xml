@@ -58,6 +58,15 @@
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED"/>
     <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION"/>
+    <!-- Coffre-fort (14/12/2026) : accès spécial « Gestion des médias »
+         (Android 12 et plus), accordé par l'inscrit dans les réglages
+         d'Android. Avec lui, « Toujours retirer du téléphone » met les photos
+         et vidéos à la corbeille sans la fenêtre de confirmation d'Android.
+         Si l'application passe un jour sur Google Play : vérifier sa règle
+         sur cet accès. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_MEDIA"
+        tools:ignore="ProtectedPermissions" />
 
     <application
         android:label="Alanya"
