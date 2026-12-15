@@ -79,6 +79,7 @@ class _Serveur implements SafeboxTransport {
     int previewSize = 0,
     Map<String, dynamic>? meta,
     String? sourceFp,
+    String? clientRef,
   }) async {
     if (reserveRetenue != null) await reserveRetenue;
     final id = _prochain++;

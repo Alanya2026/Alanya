@@ -331,8 +331,14 @@ class SafeboxController extends ChangeNotifier {
     });
     unawaited(() async {
       await SafeboxRunLock.beat(SafeboxRunLock.app);
-      // Un passage de fond en cours s'arrête dans les secondes qui suivent.
-      for (var i = 0; i < 20 && await SafeboxRunLock.held(SafeboxRunLock.background); i += 1) {
+      // Un passage de fond en cours rend la main : il arrête ses envois et
+      // sa préparation (le fichier en cours de compression finit), puis se
+      // retire. On attend qu'il l'ait fait (15/12/2026) : avant, au bout de
+      // 60 s on reprenait quand même, et les deux envoyaient les mêmes
+      // fichiers, chacun arrivant deux fois au coffre. 15 minutes au plus,
+      // le temps d'une longue compression ; un passage tué par Android ne
+      // compte plus au bout de 2 minutes.
+      for (var i = 0; i < 300 && await SafeboxRunLock.held(SafeboxRunLock.background); i += 1) {
         await Future<void>.delayed(const Duration(seconds: 3));
       }
       await uploads.reload();
@@ -874,9 +880,9 @@ class SafeboxController extends ChangeNotifier {
     unawaited(runBackup());
   }
 
-  /// Un passage de sauvegarde, si elle est activée. [stopAt] : voir
-  /// [SafeboxBackupEngine.run] (tâche de fond).
-  Future<SafeboxBackupReport?> runBackup({DateTime? stopAt}) async {
+  /// Un passage de sauvegarde, si elle est activée. [stopAt], [shouldStop] :
+  /// voir [SafeboxBackupEngine.run] (tâche de fond).
+  Future<SafeboxBackupReport?> runBackup({DateTime? stopAt, bool Function()? shouldStop}) async {
     if (!_reglages.enabled) return null;
     try {
       _acces = await device.access();
@@ -884,7 +890,7 @@ class SafeboxController extends ChangeNotifier {
       // Les envois gardés d'abord (tâche de fond, démarrage) : sans eux, un
       // envoi en attente passerait pour perdu et repartirait en double.
       await uploads.reload();
-      final r = await backup.run(_reglages, stopAt: stopAt);
+      final r = await backup.run(_reglages, stopAt: stopAt, shouldStop: shouldStop);
       if (r.stop == SafeboxBackupStop.busy) {
         // « Les renvoyer » pendant un passage : un autre juste après.
         if (_repasser) _repasserApres = true;

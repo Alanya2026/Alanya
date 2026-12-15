@@ -263,6 +263,7 @@ class _FauxTransport implements SafeboxTransport {
     int previewSize = 0,
     Map<String, dynamic>? meta,
     String? sourceFp,
+    String? clientRef,
   }) async {
     if (refuser.contains(name)) throw TalkyException('refusé', 400, code: 'SAFEBOX_WRONG_FAMILY');
     final id = prochainId++;

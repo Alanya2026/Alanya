@@ -122,6 +122,7 @@ mixin SafeboxCalls {
     int previewSize = 0,
     Map<String, dynamic>? meta,
     String? sourceFp,
+    String? clientRef,
   }) async =>
       SafeboxUploadTicket.fromJson(await _json('POST', '/uploads', body: {
         'folderId': folderId,
@@ -136,6 +137,7 @@ mixin SafeboxCalls {
         'previewSize': previewSize,
         if (meta != null && meta.isNotEmpty) 'meta': meta,
         'sourceFp': ?sourceFp,
+        'clientRef': ?clientRef,
       }));
 
   /// Blocs déjà reçus par le stockage, pour reprendre un envoi.

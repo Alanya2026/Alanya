@@ -792,8 +792,10 @@ class SafeboxBackupEngine {
   /// Un passage complet. [stopAt] : passé cette heure, aucun nouveau fichier
   /// n'est lu ni compressé (la tâche de fond d'Android a une dizaine de
   /// minutes ; coupée en pleine compression, elle perdait le travail du lot).
-  /// Le reste attend le passage suivant.
-  Future<SafeboxBackupReport> run(SafeboxBackupSettings s, {DateTime? stopAt}) async {
+  /// Le reste attend le passage suivant. [shouldStop] : vrai, aucun nouveau
+  /// fichier non plus (la tâche de fond rend la main à l'application qui
+  /// s'ouvre, 15/12/2026) ; le fichier en cours de compression finit.
+  Future<SafeboxBackupReport> run(SafeboxBackupSettings s, {DateTime? stopAt, bool Function()? shouldStop}) async {
     if (!s.enabled) {
       progress.value = null;
       return const SafeboxBackupReport(stop: SafeboxBackupStop.disabled);
@@ -833,7 +835,7 @@ class SafeboxBackupEngine {
       // dossier de documents) : une seule fois par passage. L'autre attend
       // le passage suivant, où le serveur le dit déjà dans le coffre.
       final empreintes = <String>{};
-      bool tard() => stopAt != null && DateTime.now().isAfter(stopAt);
+      bool tard() => (shouldStop?.call() ?? false) || (stopAt != null && DateTime.now().isAfter(stopAt));
       for (var i = 0; i < neufs.length; i += batchSize) {
         if (tard()) break;
         final lot = neufs.sublist(i, i + batchSize > neufs.length ? neufs.length : i + batchSize);

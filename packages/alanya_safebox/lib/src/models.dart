@@ -644,6 +644,8 @@ class SafeboxUploadTicket {
     required this.blocks,
     required this.preview,
     required this.urlTtlSeconds,
+    this.resumed = false,
+    this.completed = false,
   });
 
   factory SafeboxUploadTicket.fromJson(Map<String, dynamic> j) => SafeboxUploadTicket(
@@ -654,6 +656,8 @@ class SafeboxUploadTicket {
         blocks: _list(j['blocks']).map(SafeboxSignedBlock.fromJson).toList(),
         preview: j['preview'] is Map ? SafeboxSignedBlock.fromJson(_map(j['preview'])) : null,
         urlTtlSeconds: _int(j['urlTtlSeconds']),
+        resumed: j['resumed'] == true,
+        completed: j['completed'] == true,
       );
 
   final int fileId;
@@ -663,6 +667,14 @@ class SafeboxUploadTicket {
   final List<SafeboxSignedBlock> blocks;
   final SafeboxSignedBlock? preview;
   final int urlTtlSeconds;
+
+  /// La réservation existait déjà pour cet envoi (même référence, 15/12/2026) :
+  /// des blocs sont peut-être déjà chez MEGA.
+  final bool resumed;
+
+  /// Cet envoi est déjà terminé (même référence) : seule la fin d'envoi,
+  /// rejouable, reste à demander pour obtenir le fichier.
+  final bool completed;
 }
 
 class SafeboxUploadStatus {

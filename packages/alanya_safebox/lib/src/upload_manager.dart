@@ -46,6 +46,7 @@ abstract class SafeboxTransport {
     int previewSize,
     Map<String, dynamic>? meta,
     String? sourceFp,
+    String? clientRef,
   });
 
   Future<SafeboxUploadStatus> status(int fileId);
@@ -83,6 +84,7 @@ class ApiSafeboxTransport implements SafeboxTransport {
     int previewSize = 0,
     Map<String, dynamic>? meta,
     String? sourceFp,
+    String? clientRef,
   }) =>
       api.reserveSafeboxUpload(
         folderId: folderId,
@@ -95,6 +97,7 @@ class ApiSafeboxTransport implements SafeboxTransport {
         compressed: compressed,
         quality: quality,
         sourceFp: sourceFp,
+        clientRef: clientRef,
         previewSize: previewSize,
         meta: meta,
       );
@@ -494,7 +497,31 @@ class SafeboxUploadManager extends ChangeNotifier {
       ? SafeboxUploadFailure('CANCELLED')
       : _pauses.contains(jobId)
           ? _Pause()
-          : null;
+          : _suspendu
+              ? _Suspension()
+              : null;
+
+  /// Arrêté par [halt] : plus rien ne part de ce gestionnaire.
+  bool _suspendu = false;
+
+  bool get halted => _suspendu;
+
+  /// La tâche de fond rend la main à l'application qui s'ouvre (15/12/2026) :
+  /// les envois en cours s'arrêtent (bloc coupé, rien de perdu de ce qui est
+  /// chez MEGA), restent « en file » et sont enregistrés ; plus aucun ne
+  /// démarre, même ajouté ensuite (il est seulement enregistré).
+  /// L'application les reprend. Avant, les deux envoyaient les mêmes
+  /// fichiers en même temps : chacun arrivait deux fois dans le coffre.
+  Future<void> halt() async {
+    _suspendu = true;
+    for (final id in List.of(_actifs)) {
+      _couper(id);
+    }
+    while (_actifs.isNotEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    await _sauver();
+  }
 
   /// Les envois connus, du plus ancien au plus récent.
   List<SafeboxUploadJob> get jobs => List.unmodifiable(_jobs);
@@ -694,6 +721,7 @@ class SafeboxUploadManager extends ChangeNotifier {
       final enVol = <Future<void>>{};
       for (;;) {
         for (;;) {
+          if (_suspendu) break;
           final suivant = _jobs.where((j) => j.state == SafeboxUploadState.queued && !_actifs.contains(j.id)).firstOrNull;
           if (suivant == null) break;
           final actifs = _jobs.where((j) => _actifs.contains(j.id)).toList();
@@ -734,6 +762,16 @@ class SafeboxUploadManager extends ChangeNotifier {
       _terminesAvecEnvoi.add((job: job, file: fichier));
     } on SafeboxUploadFailure catch (e) {
       if (_annules.contains(job.id)) return;
+      if (e.code == 'SAFEBOX_ALREADY_UPLOADING') {
+        // Un autre envoi du même fichier vers le même dossier est déjà en
+        // route (l'application et la tâche de fond l'avaient chacune mis en
+        // file, 15/12/2026) : celui-ci s'efface, sans erreur à l'écran.
+        _jobs.remove(job);
+        await _nettoyer(job);
+        await _sauver();
+        notifyListeners();
+        return;
+      }
       job
         ..state = SafeboxUploadState.failed
         ..errorCode = e.code
@@ -757,6 +795,13 @@ class SafeboxUploadManager extends ChangeNotifier {
       _pauses.remove(job.id);
       job
         ..state = SafeboxUploadState.paused
+        ..inFlightBytes = 0;
+      await _sauver();
+      notifyListeners();
+    } on _Suspension {
+      // Rendu à l'application : il reste en file, elle le reprend.
+      job
+        ..state = SafeboxUploadState.queued
         ..inFlightBytes = 0;
       await _sauver();
       notifyListeners();
@@ -818,7 +863,9 @@ class SafeboxUploadManager extends ChangeNotifier {
     final adresses = <int, String>{};
     String? adresseApercu;
 
-    Future<void> reserver() async {
+    /// Réserve la place ; rend le fichier si cet envoi est déjà terminé
+    /// (relancé ailleurs, 15/12/2026), sinon null.
+    Future<SafeboxFile?> reserver() async {
       final ticket = await _avecReprise(() => _transport.reserve(
             folderId: job.folderId,
             name: job.name,
@@ -832,7 +879,16 @@ class SafeboxUploadManager extends ChangeNotifier {
             previewSize: job.previewSize,
             meta: job.meta,
             sourceFp: job.sourceFp,
+            // Le même envoi relancé par l'application et la tâche de fond
+            // reprend la même réservation (15/12/2026) au lieu d'en créer
+            // une seconde : un seul fichier au coffre.
+            clientRef: job.id,
           ));
+      if (ticket.completed) {
+        job.fileId = ticket.fileId;
+        await _sauver();
+        return _avecReprise(() => _transport.complete(ticket.fileId, cle));
+      }
       if (ticket.size != job.storedSize
           || ticket.blockCount != safeboxBlockCount(job.plainSize, ticket.blockSize)) {
         // Le serveur et l'application ne découpent pas de la même façon.
@@ -860,12 +916,20 @@ class SafeboxUploadManager extends ChangeNotifier {
         adresses[b.n] = b.url;
       }
       adresseApercu = ticket.preview?.url;
+      if (ticket.resumed) {
+        // Réservation reprise : ce qui est déjà chez MEGA n'est pas renvoyé.
+        final etat = await _avecReprise(() => _transport.status(ticket.fileId));
+        job.done.addAll(etat.received);
+        job.previewDone = !etat.previewMissing;
+      }
       await _sauver();
+      return null;
     }
 
     try {
       if (job.fileId == null) {
-        await reserver();
+        final fini = await reserver();
+        if (fini != null) return fini;
       } else {
         // Reprise : on demande à MEGA, par le serveur, ce qui est vraiment arrivé.
         try {
@@ -884,10 +948,12 @@ class SafeboxUploadManager extends ChangeNotifier {
           final deja = await _dejaTermine(job, cle);
           if (deja != null) return deja;
           job.fileId = null;
-          await reserver();
+          final fini = await reserver();
+          if (fini != null) return fini;
         }
       }
       notifyListeners();
+      if (_suspendu) throw _Suspension();
 
       for (var passage = 0; passage < 3; passage += 1) {
         await _envoyerBlocs(job, cle, adresses);
@@ -955,8 +1021,8 @@ class SafeboxUploadManager extends ChangeNotifier {
         while (arret == null && file.isNotEmpty) {
           final n = file.removeAt(0);
           try {
-            if (_annules.contains(job.id)) throw SafeboxUploadFailure('CANCELLED');
-            if (_pauses.contains(job.id)) throw _Pause();
+            final demande = _arretDemande(job.id);
+            if (demande != null) throw demande;
             await _verifierWifi(job);
             await _verifierSource(job);
             final plan = safeboxPlanBlock(n, plainSize: job.plainSize, blockSize: job.blockSize);
@@ -1071,6 +1137,9 @@ class SafeboxUploadManager extends ChangeNotifier {
 class _AttendreReseau implements Exception {}
 
 class _Pause implements Exception {}
+
+/// La tâche de fond rend la main à l'application ([SafeboxUploadManager.halt]).
+class _Suspension implements Exception {}
 
 /// « Seulement en Wi-Fi », sur des données mobiles.
 class _AttendreWifi implements Exception {}

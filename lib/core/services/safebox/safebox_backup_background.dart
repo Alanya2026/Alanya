@@ -353,6 +353,19 @@ Future<void> runSafeboxBackgroundPass({Duration? budget, SafeboxBackgroundMode m
   });
   final avis = SafeboxBackgroundNotice(longRun: long);
   final c = SafeboxController(api: api, foreground: avis);
+  // L'application s'ouvre (15/12/2026) : ce passage lui rend la main. Plus
+  // de nouveau fichier préparé, envois arrêtés et enregistrés « en file »
+  // (elle les reprend), puis la présence est levée. Vérifié toutes les 5 s,
+  // y compris pendant la préparation (compression), qui pouvait durer des
+  // minutes, voire des heures pour une première sauvegarde.
+  var appOuverte = false;
+  Future<void>? rendu;
+  Future<void> rendreLaMain() => rendu ??= c.uploads.halt();
+  final guet = Timer.periodic(const Duration(seconds: 5), (_) async {
+    if (appOuverte || !await SafeboxRunLock.held(SafeboxRunLock.app)) return;
+    appOuverte = true;
+    unawaited(rendreLaMain());
+  });
   try {
     await c.loadBackupSettings();
     await c.refreshOverview();
@@ -365,22 +378,36 @@ Future<void> runSafeboxBackgroundPass({Duration? budget, SafeboxBackgroundMode m
     // coupée par Android en pleine conversion serait à refaire. Le relais ne
     // fait que reprendre les envois (la sauvegarde désactivée entre-temps
     // n'empêche pas de finir ce que l'inscrit a lancé).
-    if (reglages.enabled) await c.runBackup(stopAt: fin.subtract(const Duration(minutes: 3)));
+    if (reglages.enabled) {
+      await c.runBackup(stopAt: fin.subtract(const Duration(minutes: 3)), shouldStop: () => appOuverte);
+    }
     // Android le permet : la suite va jusqu'au bout, en service de premier
     // plan, plutôt que quelques minutes ici.
-    suite = !long && peutLong && c.uploads.jobs.any((j) =>
+    suite = !appOuverte && !long && peutLong && c.uploads.jobs.any((j) =>
         j.state == SafeboxUploadState.queued || j.state == SafeboxUploadState.running);
-    while (!suite && DateTime.now().isBefore(fin)) {
+    while (!suite && !appOuverte && DateTime.now().isBefore(fin)) {
       final actifs = c.uploads.jobs.where((j) =>
           j.state == SafeboxUploadState.queued || j.state == SafeboxUploadState.running);
       if (actifs.isEmpty) break;
       // L'application vient de s'ouvrir : elle prend la suite.
-      if (await SafeboxRunLock.held(SafeboxRunLock.app)) break;
+      if (await SafeboxRunLock.held(SafeboxRunLock.app)) {
+        appOuverte = true;
+        break;
+      }
       await Future<void>.delayed(const Duration(seconds: 5));
     }
     // Un envoi coupé ici reprend au passage suivant, ou à l'ouverture de
     // l'application, par blocs.
   } finally {
+    guet.cancel();
+    // Les envois arrêtés et enregistrés AVANT de lever la présence, quelle
+    // que soit la fin du passage : l'application (ou la suite) relit la
+    // liste juste après, avec chaque réservation déjà faite.
+    try {
+      await rendreLaMain().timeout(const Duration(seconds: 45));
+    } catch (e) {
+      debugPrint('[Sauvegarde] envois de fond non arrêtés à temps : $e');
+    }
     battement.cancel();
     await SafeboxRunLock.release(SafeboxRunLock.background);
     c.dispose();

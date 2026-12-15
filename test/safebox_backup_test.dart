@@ -400,6 +400,31 @@ void main() {
       expect(envoyes.map((u) => u.item.name), ['a.jpg', 'b.jpg', 'c.jpg']);
     });
 
+    // 15/12/2026 : l'application s'ouvre pendant un passage de fond, qui lui
+    // rend la main entre deux fichiers (la compression en cours finit).
+    test('arrêt demandé (application ouverte) : plus rien de neuf après le fichier en cours', () async {
+      await ajouter('1', 'a.jpg', SafeboxFamily.photos, 1000, graine: 1, modifie: DateTime(2026, 10, 3));
+      await ajouter('2', 'b.jpg', SafeboxFamily.photos, 1000, graine: 2, modifie: DateTime(2026, 10, 2));
+      var appOuverte = false;
+      final m = SafeboxBackupEngine(
+        device: tel,
+        api: srv,
+        enqueue: (u) async {
+          envoyes.add(u);
+          appOuverte = true; // pendant la première compression
+          return 'job${envoyes.length}';
+        },
+        freeSpace: () async => libre,
+        maxFileBytes: () => 1 << 30,
+        charging: () async => true,
+        store: store,
+        batchSize: 1,
+      );
+      final r = await m.run(reglages, shouldStop: () => appOuverte);
+      expect(r.queued, 1);
+      expect(envoyes.map((u) => u.item.name), ['a.jpg']);
+    });
+
     // 07/12/2026 : « Tout annuler », retours d'un testeur.
     test('envoi annulé par l\'inscrit : ne repart pas de lui-même, « Les renvoyer » le relance', () async {
       await ajouter('1', 'a.jpg', SafeboxFamily.photos, 1000, graine: 1);

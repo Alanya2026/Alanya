@@ -47,6 +47,7 @@ class _FauxServeur implements SafeboxTransport {
     int previewSize = 0,
     Map<String, dynamic>? meta,
     String? sourceFp,
+    String? clientRef,
   }) async {
     appels.add('reserve');
     derniereMeta = meta;

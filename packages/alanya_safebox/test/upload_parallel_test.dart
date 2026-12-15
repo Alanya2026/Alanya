@@ -43,6 +43,7 @@ class _Stockage implements SafeboxTransport {
     int previewSize = 0,
     Map<String, dynamic>? meta,
     String? sourceFp,
+    String? clientRef,
   }) async {
     final id = _prochain++;
     noms[id] = name;
