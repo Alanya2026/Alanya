@@ -290,6 +290,18 @@ class _CarteEspace extends StatelessWidget {
           AppSpacing.vGapSm,
           Text(l10n.safeboxFreeSpace(formatBytes(quota.freeBytes, l10n)),
               style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+          // 21/12/2026 : ce que la compression a fait gagner, et ce que
+          // l'espace libre peut encore recevoir en photos et vidéos d'origine.
+          if (quota.originalBytesToShow case final origine?) ...[
+            AppSpacing.vGapXs,
+            Text(l10n.safeboxOriginalSize(formatBytes(origine, l10n)),
+                style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+          ],
+          if (quota.freeBytesAsOriginals case final contenance?) ...[
+            AppSpacing.vGapXs,
+            Text(l10n.safeboxFreeAsOriginals(formatBytes(contenance, l10n)),
+                style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+          ],
           if (quota.overQuota) ...[
             AppSpacing.vGapSm,
             _Depassement(purgeAfter: context.watch<EntitlementService>().current.purgeAfter),

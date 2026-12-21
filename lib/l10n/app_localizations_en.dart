@@ -10195,6 +10195,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String safeboxOriginalSize(String size) {
+    return 'Without compression, your files would take up $size';
+  }
+
+  @override
+  String safeboxFreeAsOriginals(String size) {
+    return 'Room for about $size more of original photos and videos';
+  }
+
+  @override
   String get safeboxNotifChannel => 'Uploads to SafeBox';
 
   @override

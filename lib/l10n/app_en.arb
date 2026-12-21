@@ -4087,6 +4087,8 @@
   "safeboxInvalidMove": "A folder cannot be moved into itself.",
   "safeboxOpenFailed": "This file cannot be opened on this phone.",
   "safeboxFreeSpace": "{size} free",
+  "safeboxOriginalSize": "Without compression, your files would take up {size}",
+  "safeboxFreeAsOriginals": "Room for about {size} more of original photos and videos",
   "safeboxNotifChannel": "Uploads to SafeBox",
   "safeboxAlertChannel": "SafeBox storage",
   "safeboxAlert80Title": "Your SafeBox is 80% full",

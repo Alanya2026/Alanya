@@ -17062,6 +17062,18 @@ abstract class AppLocalizations {
   /// **'{size} libres'**
   String safeboxFreeSpace(String size);
 
+  /// No description provided for @safeboxOriginalSize.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans compression, vos fichiers occuperaient {size}'**
+  String safeboxOriginalSize(String size);
+
+  /// No description provided for @safeboxFreeAsOriginals.
+  ///
+  /// In fr, this message translates to:
+  /// **'De quoi ranger encore environ {size} de photos et vidéos d\'origine'**
+  String safeboxFreeAsOriginals(String size);
+
   /// Nom du canal Android de la notification d'envoi.
   ///
   /// In fr, this message translates to:
