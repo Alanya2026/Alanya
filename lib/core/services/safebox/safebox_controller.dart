@@ -362,6 +362,21 @@ class SafeboxController extends ChangeNotifier {
   Future<String?> forgotPin() => _api.forgotSafeboxPin();
 
   Future<void> resetPin(String code, String newPin) => _api.resetSafeboxPin(code, newPin);
+
+  /// « Je n'ai plus accès à mon e-mail » : demande d'aide à l'administrateur.
+  Future<SafeboxPinHelp> requestPinHelp({String? message}) => _api.requestSafeboxPinHelp(message: message);
+
+  /// « Ce n'est pas moi » : annuler la demande d'aide.
+  Future<void> cancelPinHelp() => _api.cancelSafeboxPinHelp();
+
+  bool _pinRetire = false;
+
+  /// Vrai une fois si le code PIN a été retiré ailleurs qu'ici (à dire à l'inscrit).
+  bool takePinRemovedNotice() {
+    final r = _pinRetire;
+    _pinRetire = false;
+    return r;
+  }
   Object? get overviewError => _overviewError;
   TalkyApiClient get api => _api;
 
@@ -463,6 +478,8 @@ class SafeboxController extends ChangeNotifier {
     try {
       _overview = await _api.fetchSafebox();
       _overviewError = null;
+      // Un code PIN connu de cet appareil a disparu sans y avoir été retiré.
+      if (await SafeboxPinWatch.removedSinceLastSeen(_overview!.pinEnabled)) _pinRetire = true;
     } catch (e) {
       _overviewError = e;
     }

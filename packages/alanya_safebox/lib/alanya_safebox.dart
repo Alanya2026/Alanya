@@ -12,6 +12,7 @@ export 'src/cipher.dart';
 export 'src/download_manager.dart';
 export 'src/http.dart';
 export 'src/models.dart';
+export 'src/pin_watch.dart';
 export 'src/quality.dart';
 export 'src/unlock.dart';
 export 'src/upload_manager.dart';

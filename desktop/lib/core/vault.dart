@@ -142,6 +142,10 @@ class Vault extends ChangeNotifier {
   bool _loading = false;
 
   SafeboxOverview? get overview => _overview;
+
+  /// Le code PIN du coffre a été retiré ailleurs (21/12/2026) : à dire, puis
+  /// remettre à faux.
+  bool pinRemovedNotice = false;
   List<SafeboxRecentAlbum> get recentAlbums => _albums;
   Object? get error => _error;
   bool get loading => _loading;
@@ -160,6 +164,8 @@ class Vault extends ChangeNotifier {
       final o = await api.fetchSafebox();
       _overview = o;
       _error = null;
+      // Un code PIN connu de cet ordinateur a disparu sans y avoir été retiré.
+      if (await SafeboxPinWatch.removedSinceLastSeen(o.pinEnabled)) pinRemovedNotice = true;
       try {
         _albums = await api.fetchSafeboxRecentAlbums(limit: 4);
       } catch (_) {

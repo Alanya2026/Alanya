@@ -411,9 +411,11 @@ class SafeboxPinStatus {
     required this.lockedUntil,
     required this.emailOnly,
     required this.attemptsLeft,
+    this.help,
   });
 
   factory SafeboxPinStatus.fromJson(Map<String, dynamic> j) => SafeboxPinStatus(
+        help: j['help'] is Map ? SafeboxPinHelp.fromJson(_map(j['help'])) : null,
         enabled: j['enabled'] == true,
         email: j['email'] as String?,
         hasEmail: j['hasEmail'] == true,
@@ -434,6 +436,28 @@ class SafeboxPinStatus {
   /// 10 essais ratés : seul le code reçu par e-mail débloque.
   final bool emailOnly;
   final int? attemptsLeft;
+
+  /// La demande d'aide à l'administrateur en cours, s'il y en a une.
+  final SafeboxPinHelp? help;
+}
+
+/// Une demande d'aide pour un code PIN oublié sans accès à l'e-mail
+/// (21/12/2026, migration 125) : l'administrateur pourra retirer le code à
+/// partir de [availableAt] (24 h), sauf si l'inscrit l'annule.
+class SafeboxPinHelp {
+  const SafeboxPinHelp({required this.id, required this.createdAt, required this.availableAt, required this.expiresAt});
+
+  factory SafeboxPinHelp.fromJson(Map<String, dynamic> j) => SafeboxPinHelp(
+        id: _int(j['id']),
+        createdAt: _date(j['createdAt']),
+        availableAt: _date(j['availableAt']),
+        expiresAt: _date(j['expiresAt']),
+      );
+
+  final int id;
+  final DateTime? createdAt;
+  final DateTime? availableAt;
+  final DateTime? expiresAt;
 }
 
 class SafeboxFolder {

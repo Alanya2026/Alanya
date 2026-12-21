@@ -11212,4 +11212,44 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safeboxLockedNotice => 'Votre coffre est protégé par un code PIN.';
+
+  @override
+  String get safeboxPinHelpButton => 'Je n\'ai plus accès à mon e-mail';
+
+  @override
+  String get safeboxPinHelpTitle => 'Demander l\'aide de l\'administrateur';
+
+  @override
+  String get safeboxPinHelpBody =>
+      'L\'administrateur vous contactera pour vérifier que c\'est bien vous. Il pourra retirer votre code PIN au plus tôt dans 24 heures. Pendant ce délai, tous vos appareils sont prévenus et la demande peut être annulée.';
+
+  @override
+  String get safeboxPinHelpMessageHint =>
+      'Message pour l\'administrateur (facultatif)';
+
+  @override
+  String get safeboxPinHelpSend => 'Envoyer la demande';
+
+  @override
+  String safeboxPinHelpSent(String date) {
+    return 'Demande envoyée. L\'administrateur pourra retirer votre code PIN à partir du $date, après avoir vérifié votre identité.';
+  }
+
+  @override
+  String safeboxPinHelpPending(String date) {
+    return 'Une demande d\'aide est en cours : l\'administrateur pourra retirer votre code PIN à partir du $date.';
+  }
+
+  @override
+  String get safeboxPinHelpCancel => 'Ce n\'est pas moi, annuler la demande';
+
+  @override
+  String get safeboxPinHelpCancelled => 'Demande annulée.';
+
+  @override
+  String get safeboxPinRemovedTitle => 'Code PIN retiré';
+
+  @override
+  String get safeboxPinRemovedBody =>
+      'Le code PIN de votre coffre a été retiré. Si vous ne l\'avez pas demandé, contactez le support.';
 }

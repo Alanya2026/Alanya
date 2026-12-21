@@ -812,5 +812,7 @@
   "pinSixDigits": "Le code PIN fait 6 chiffres.",
   "pinError": "Impossible de vérifier le code. Réessayez.",
   "pinForgotOnPhone": "Code oublié ? Ouvrez le coffre sur votre téléphone et touchez « Code PIN oublié ? ». Plus accès à votre e-mail : contactez l'administrateur.",
-  "@pinWait": {"placeholders": {"time": {"type": "String"}}}
+  "@pinWait": {"placeholders": {"time": {"type": "String"}}},
+  "pinRemovedNotice": "Le code PIN de votre coffre a été retiré. Si vous ne l'avez pas demandé, contactez le support.",
+  "pinRemovedOk": "J'ai compris"
 }

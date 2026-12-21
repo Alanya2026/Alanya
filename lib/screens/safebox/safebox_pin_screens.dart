@@ -18,6 +18,7 @@ import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../../talky_api_client.dart' show TalkyException;
+import 'safebox_usage_screen.dart' show safeboxDayMonth;
 
 // ── Lecture des refus du serveur ────────────────────────────────────────────
 
@@ -409,11 +410,22 @@ class _EcranOublieState extends State<_EcranOublie> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    // Sans accès à l'e-mail : la demande d'aide à l'administrateur (21/12/2026).
     final admin = Padding(
       padding: const EdgeInsets.only(top: AppSpacing.lg),
-      child: Text(_sansEmail ? l10n.safeboxPinNoEmailContactAdmin : l10n.safeboxPinContactAdmin,
-          textAlign: TextAlign.center,
-          style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+      child: Column(
+        children: [
+          if (_sansEmail)
+            Text(l10n.safeboxPinNoEmailContactAdmin,
+                textAlign: TextAlign.center,
+                style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+          TextButton.icon(
+            onPressed: _occupe ? null : () => demanderAideAdmin(context),
+            icon: const Icon(Icons.support_agent),
+            label: Text(l10n.safeboxPinHelpButton),
+          ),
+        ],
+      ),
     );
     return Scaffold(
       appBar: AppBar(title: Text(l10n.safeboxPinForgot)),
@@ -431,6 +443,67 @@ class _EcranOublieState extends State<_EcranOublie> {
               ],
             ),
     );
+  }
+}
+
+// ── Demande d'aide à l'administrateur (21/12/2026) ──────────────────────────
+
+String _dateHeure(AppLocalizations l10n, DateTime? d) =>
+    d == null ? '' : '${safeboxDayMonth(l10n, d)} ${_heure(d)}';
+
+/// « Je n'ai plus accès à mon e-mail » : explique ce qui va se passer, prend
+/// un message facultatif, envoie la demande. Rend vrai si elle est partie.
+Future<bool> demanderAideAdmin(BuildContext context) async {
+  final l10n = context.l10n;
+  final c = context.read<SafeboxController>();
+  final message = TextEditingController();
+  final oui = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l10n.safeboxPinHelpTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.safeboxPinHelpBody),
+            AppSpacing.vGapMd,
+            TextField(
+              controller: message,
+              maxLength: 500,
+              maxLines: 3,
+              minLines: 1,
+              decoration: InputDecoration(hintText: l10n.safeboxPinHelpMessageHint),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.commonCancel)),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.safeboxPinHelpSend)),
+      ],
+    ),
+  );
+  final texte = message.text;
+  message.dispose();
+  if (oui != true || !context.mounted) return false;
+  try {
+    final aide = await c.requestPinHelp(message: texte);
+    if (!context.mounted) return true;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.safeboxPinHelpTitle),
+        content: Text(l10n.safeboxPinHelpSent(_dateHeure(l10n, aide.availableAt))),
+        actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.commonOk))],
+      ),
+    );
+    return true;
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(safeboxPinErrorText(l10n, e))));
+    }
+    return false;
   }
 }
 
@@ -528,6 +601,17 @@ class _SafeboxPinSettingsScreenState extends State<SafeboxPinSettingsScreen> {
     await _charger();
   }
 
+  Future<void> _annulerAide() async {
+    final l10n = context.l10n;
+    try {
+      await context.read<SafeboxController>().cancelPinHelp();
+      if (mounted) _dire(l10n.safeboxPinHelpCancelled);
+    } catch (e) {
+      if (mounted) _dire(safeboxPinErrorText(l10n, e));
+    }
+    await _charger();
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -551,6 +635,24 @@ class _SafeboxPinSettingsScreenState extends State<SafeboxPinSettingsScreen> {
                   padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
                   child: Text(l10n.safeboxPinIntro, style: context.text.bodyMedium),
                 ),
+                // Demande d'aide en cours : la dire, et pouvoir l'annuler (« Ce n'est pas moi »).
+                if (e.help case final aide?)
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+                    padding: AppSpacing.card,
+                    decoration: BoxDecoration(
+                      color: context.colors.errorContainer.withValues(alpha: 0.5),
+                      borderRadius: AppRadius.brMd,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.safeboxPinHelpPending(_dateHeure(l10n, aide.availableAt)), style: context.text.bodyMedium),
+                        AppSpacing.vGapSm,
+                        OutlinedButton(onPressed: _annulerAide, child: Text(l10n.safeboxPinHelpCancel)),
+                      ],
+                    ),
+                  ),
                 if (!e.enabled) ...[
                   if (!e.hasEmail)
                     Padding(
@@ -591,6 +693,20 @@ class _SafeboxPinSettingsScreenState extends State<SafeboxPinSettingsScreen> {
                     padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
                     child: Text(l10n.safeboxPinContactAdmin, style: muet),
                   ),
+                  if (e.help == null)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                        child: TextButton.icon(
+                          onPressed: () async {
+                            if (await demanderAideAdmin(context)) await _charger();
+                          },
+                          icon: const Icon(Icons.support_agent),
+                          label: Text(l10n.safeboxPinHelpButton),
+                        ),
+                      ),
+                    ),
                 ],
               ],
             ),

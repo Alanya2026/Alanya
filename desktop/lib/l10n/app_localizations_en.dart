@@ -1222,4 +1222,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get pinForgotOnPhone =>
       'Forgot it? Open your SafeBox on your phone and tap “Forgot your PIN?”. No access to your email: contact the administrator.';
+
+  @override
+  String get pinRemovedNotice =>
+      'Your SafeBox PIN code was removed. If you didn\'t ask for this, contact support.';
+
+  @override
+  String get pinRemovedOk => 'Got it';
 }

@@ -1735,6 +1735,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Code oublié ? Ouvrez le coffre sur votre téléphone et touchez « Code PIN oublié ? ». Plus accès à votre e-mail : contactez l\'administrateur.'**
   String get pinForgotOnPhone;
+
+  /// No description provided for @pinRemovedNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le code PIN de votre coffre a été retiré. Si vous ne l\'avez pas demandé, contactez le support.'**
+  String get pinRemovedNotice;
+
+  /// No description provided for @pinRemovedOk.
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'ai compris'**
+  String get pinRemovedOk;
 }
 
 class _AppLocalizationsDelegate

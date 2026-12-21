@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:alanya_safebox/alanya_safebox.dart' show safeboxUnlock;
+import 'package:alanya_safebox/alanya_safebox.dart' show SafeboxPinWatch, safeboxUnlock;
 import 'package:flutter/material.dart';
 import '../core/services/billing/entitlement_service.dart';
 import '../core/services/video_codec_policy.dart';
@@ -225,6 +225,7 @@ class AuthProvider extends ChangeNotifier {
     _apiClient.logout();
     // Le déverrouillage du coffre ne passe pas au compte suivant.
     safeboxUnlock.clear();
+    unawaited(SafeboxPinWatch.forget());
     _currentUser = null;
     _pendingOnboardingAfterRegister = false;
   }
@@ -511,6 +512,7 @@ class AuthProvider extends ChangeNotifier {
     _apiClient.logout();
     // Le déverrouillage du coffre ne passe pas au compte suivant.
     safeboxUnlock.clear();
+    unawaited(SafeboxPinWatch.forget());
     await _storage.clearAll();
     // Les droits d'un compte ne passent pas au suivant.
     await EntitlementService.maybeInstance?.clear();
@@ -534,6 +536,7 @@ class AuthProvider extends ChangeNotifier {
     _apiClient.logout();
     // Le déverrouillage du coffre ne passe pas au compte suivant.
     safeboxUnlock.clear();
+    unawaited(SafeboxPinWatch.forget());
     await _storage.clearAll();
     // Les droits d'un compte ne passent pas au suivant.
     await EntitlementService.maybeInstance?.clear();

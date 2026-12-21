@@ -73,7 +73,26 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
       listenable: Listenable.merge([vault, safeboxUnlock]),
       builder: (context, _) {
         final verrouille = (vault.overview?.pinEnabled ?? false) && !safeboxUnlock.valid;
-        return verrouille ? const _EcranCode() : widget.child;
+        final contenu = verrouille ? const _EcranCode() : widget.child;
+        if (!vault.pinRemovedNotice) return contenu;
+        // Le code PIN a disparu sans avoir été retiré ici : le dire.
+        return Column(children: [
+          Container(
+            width: double.infinity,
+            color: Palette.warningContainer,
+            padding: const EdgeInsets.fromLTRB(20, 10, 8, 10),
+            child: Row(children: [
+              const Icon(Icons.warning_amber_rounded, color: Palette.warning),
+              const SizedBox(width: 10),
+              Expanded(child: Text(context.l.pinRemovedNotice, style: const TextStyle(color: Palette.warning))),
+              TextButton(
+                onPressed: () => setState(() => vault.pinRemovedNotice = false),
+                child: Text(context.l.pinRemovedOk),
+              ),
+            ]),
+          ),
+          Expanded(child: contenu),
+        ]);
       },
     );
   }

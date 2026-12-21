@@ -5386,5 +5386,18 @@
   "safeboxPinNoEmailContactAdmin": "Aucune adresse e-mail sur votre compte : contactez l'administrateur pour débloquer votre coffre.",
   "safeboxPinResetDone": "Nouveau code PIN enregistré.",
   "safeboxLockedError": "Coffre verrouillé : saisissez votre code PIN.",
-  "safeboxLockedNotice": "Votre coffre est protégé par un code PIN."
+  "safeboxLockedNotice": "Votre coffre est protégé par un code PIN.",
+  "safeboxPinHelpButton": "Je n'ai plus accès à mon e-mail",
+  "safeboxPinHelpTitle": "Demander l'aide de l'administrateur",
+  "safeboxPinHelpBody": "L'administrateur vous contactera pour vérifier que c'est bien vous. Il pourra retirer votre code PIN au plus tôt dans 24 heures. Pendant ce délai, tous vos appareils sont prévenus et la demande peut être annulée.",
+  "safeboxPinHelpMessageHint": "Message pour l'administrateur (facultatif)",
+  "safeboxPinHelpSend": "Envoyer la demande",
+  "safeboxPinHelpSent": "Demande envoyée. L'administrateur pourra retirer votre code PIN à partir du {date}, après avoir vérifié votre identité.",
+  "@safeboxPinHelpSent": {"placeholders": {"date": {"type": "String"}}},
+  "safeboxPinHelpPending": "Une demande d'aide est en cours : l'administrateur pourra retirer votre code PIN à partir du {date}.",
+  "@safeboxPinHelpPending": {"placeholders": {"date": {"type": "String"}}},
+  "safeboxPinHelpCancel": "Ce n'est pas moi, annuler la demande",
+  "safeboxPinHelpCancelled": "Demande annulée.",
+  "safeboxPinRemovedTitle": "Code PIN retiré",
+  "safeboxPinRemovedBody": "Le code PIN de votre coffre a été retiré. Si vous ne l'avez pas demandé, contactez le support."
 }

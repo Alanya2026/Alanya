@@ -10428,4 +10428,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxLockedNotice => '您的保险箱受 PIN 码保护。';
+
+  @override
+  String get safeboxPinHelpButton => '我无法访问我的电子邮箱';
+
+  @override
+  String get safeboxPinHelpTitle => '请求管理员帮助';
+
+  @override
+  String get safeboxPinHelpBody =>
+      '管理员会联系您核实身份。最早 24 小时后才能移除您的 PIN 码。在此期间，您的所有设备都会收到通知，并可取消该请求。';
+
+  @override
+  String get safeboxPinHelpMessageHint => '给管理员的留言（可选）';
+
+  @override
+  String get safeboxPinHelpSend => '发送请求';
+
+  @override
+  String safeboxPinHelpSent(String date) {
+    return '请求已发送。管理员核实身份后，可在 $date 起移除您的 PIN 码。';
+  }
+
+  @override
+  String safeboxPinHelpPending(String date) {
+    return '有一个帮助请求正在处理：管理员可在 $date 起移除您的 PIN 码。';
+  }
+
+  @override
+  String get safeboxPinHelpCancel => '不是我，取消请求';
+
+  @override
+  String get safeboxPinHelpCancelled => '请求已取消。';
+
+  @override
+  String get safeboxPinRemovedTitle => 'PIN 码已移除';
+
+  @override
+  String get safeboxPinRemovedBody => '您保险箱的 PIN 码已被移除。如果不是您本人请求的，请联系客服。';
 }

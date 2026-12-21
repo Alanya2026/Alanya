@@ -17,6 +17,7 @@ import 'package:http/http.dart' as http;
 import 'cipher.dart';
 import 'http.dart';
 import 'models.dart';
+import 'pin_watch.dart';
 import 'unlock.dart';
 import 'upload_stall_guard.dart';
 
@@ -55,10 +56,19 @@ mixin SafeboxCalls {
   Future<void> disableSafeboxPin(String pin) async {
     await _json('DELETE', '/pin', body: {'pin': pin});
     safeboxUnlock.clear();
+    // Retiré depuis cet appareil : pas d'alerte « code retiré ».
+    await SafeboxPinWatch.forget();
   }
 
   /// PIN oublié : un code par e-mail ; rend l'adresse masquée.
   Future<String?> forgotSafeboxPin() async => (await _json('POST', '/pin/forgot'))['email'] as String?;
+
+  /// « Je n'ai plus accès à mon e-mail » : demander l'aide de l'administrateur.
+  Future<SafeboxPinHelp> requestSafeboxPinHelp({String? message}) async => SafeboxPinHelp.fromJson(
+      await _json('POST', '/pin/help', body: {if (message != null && message.trim().isNotEmpty) 'message': message.trim()}));
+
+  /// « Ce n'est pas moi » : annuler la demande d'aide en cours.
+  Future<void> cancelSafeboxPinHelp() => _json('DELETE', '/pin/help');
 
   Future<void> resetSafeboxPin(String code, String newPin) async =>
       _garder(await _json('POST', '/pin/reset', body: {'code': code, 'newPin': newPin}));

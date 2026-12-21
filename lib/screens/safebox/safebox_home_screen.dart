@@ -121,6 +121,21 @@ class _SafeboxHomeScreenState extends State<SafeboxHomeScreen> with WidgetsBindi
 
   void _surveiller() {
     if (_c.phoneTrashReady) _viderTelephone();
+    // Le code PIN a disparu sans avoir été retiré depuis cet appareil.
+    if (_c.takePinRemovedNotice()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final l10n = context.l10n;
+        showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(l10n.safeboxPinRemovedTitle),
+            content: Text(l10n.safeboxPinRemovedBody),
+            actions: [FilledButton(onPressed: () => Navigator.pop(ctx), child: Text(l10n.commonOk))],
+          ),
+        );
+      });
+    }
     // À l'entrée du coffre, une fois la vue d'ensemble lue : le code d'abord.
     if (!_c.unlocked && !_demandeEnCours && !_refuse) {
       WidgetsBinding.instance.addPostFrameCallback((_) => _demanderLeCode());

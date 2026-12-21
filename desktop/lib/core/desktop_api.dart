@@ -90,6 +90,7 @@ class DesktopApi with SafeboxCalls {
     _accessToken = null;
     _refreshToken = null;
     safeboxUnlock.clear();
+    unawaited(SafeboxPinWatch.forget());
   }
 
   @override

@@ -11092,4 +11092,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeboxLockedNotice => 'Your SafeBox is protected by a PIN code.';
+
+  @override
+  String get safeboxPinHelpButton => 'I no longer have access to my email';
+
+  @override
+  String get safeboxPinHelpTitle => 'Ask the administrator for help';
+
+  @override
+  String get safeboxPinHelpBody =>
+      'The administrator will contact you to check it\'s really you. They can remove your PIN code 24 hours from now at the earliest. Meanwhile, all your devices are notified and the request can be cancelled.';
+
+  @override
+  String get safeboxPinHelpMessageHint =>
+      'Message for the administrator (optional)';
+
+  @override
+  String get safeboxPinHelpSend => 'Send request';
+
+  @override
+  String safeboxPinHelpSent(String date) {
+    return 'Request sent. The administrator can remove your PIN code from $date, after checking your identity.';
+  }
+
+  @override
+  String safeboxPinHelpPending(String date) {
+    return 'A help request is in progress: the administrator can remove your PIN code from $date.';
+  }
+
+  @override
+  String get safeboxPinHelpCancel => 'It wasn\'t me, cancel the request';
+
+  @override
+  String get safeboxPinHelpCancelled => 'Request cancelled.';
+
+  @override
+  String get safeboxPinRemovedTitle => 'PIN code removed';
+
+  @override
+  String get safeboxPinRemovedBody =>
+      'Your SafeBox PIN code was removed. If you didn\'t ask for this, contact support.';
 }

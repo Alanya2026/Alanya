@@ -4311,5 +4311,16 @@
   "safeboxPinNoEmailContactAdmin": "There's no email address on your account: contact the administrator to unlock your SafeBox.",
   "safeboxPinResetDone": "New PIN code saved.",
   "safeboxLockedError": "SafeBox locked: enter your PIN code.",
-  "safeboxLockedNotice": "Your SafeBox is protected by a PIN code."
+  "safeboxLockedNotice": "Your SafeBox is protected by a PIN code.",
+  "safeboxPinHelpButton": "I no longer have access to my email",
+  "safeboxPinHelpTitle": "Ask the administrator for help",
+  "safeboxPinHelpBody": "The administrator will contact you to check it's really you. They can remove your PIN code 24 hours from now at the earliest. Meanwhile, all your devices are notified and the request can be cancelled.",
+  "safeboxPinHelpMessageHint": "Message for the administrator (optional)",
+  "safeboxPinHelpSend": "Send request",
+  "safeboxPinHelpSent": "Request sent. The administrator can remove your PIN code from {date}, after checking your identity.",
+  "safeboxPinHelpPending": "A help request is in progress: the administrator can remove your PIN code from {date}.",
+  "safeboxPinHelpCancel": "It wasn't me, cancel the request",
+  "safeboxPinHelpCancelled": "Request cancelled.",
+  "safeboxPinRemovedTitle": "PIN code removed",
+  "safeboxPinRemovedBody": "Your SafeBox PIN code was removed. If you didn't ask for this, contact support."
 }

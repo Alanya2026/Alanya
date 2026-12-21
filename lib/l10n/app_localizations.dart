@@ -18411,6 +18411,72 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Votre coffre est protégé par un code PIN.'**
   String get safeboxLockedNotice;
+
+  /// No description provided for @safeboxPinHelpButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je n\'ai plus accès à mon e-mail'**
+  String get safeboxPinHelpButton;
+
+  /// No description provided for @safeboxPinHelpTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demander l\'aide de l\'administrateur'**
+  String get safeboxPinHelpTitle;
+
+  /// No description provided for @safeboxPinHelpBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'administrateur vous contactera pour vérifier que c\'est bien vous. Il pourra retirer votre code PIN au plus tôt dans 24 heures. Pendant ce délai, tous vos appareils sont prévenus et la demande peut être annulée.'**
+  String get safeboxPinHelpBody;
+
+  /// No description provided for @safeboxPinHelpMessageHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Message pour l\'administrateur (facultatif)'**
+  String get safeboxPinHelpMessageHint;
+
+  /// No description provided for @safeboxPinHelpSend.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer la demande'**
+  String get safeboxPinHelpSend;
+
+  /// No description provided for @safeboxPinHelpSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande envoyée. L\'administrateur pourra retirer votre code PIN à partir du {date}, après avoir vérifié votre identité.'**
+  String safeboxPinHelpSent(String date);
+
+  /// No description provided for @safeboxPinHelpPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une demande d\'aide est en cours : l\'administrateur pourra retirer votre code PIN à partir du {date}.'**
+  String safeboxPinHelpPending(String date);
+
+  /// No description provided for @safeboxPinHelpCancel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce n\'est pas moi, annuler la demande'**
+  String get safeboxPinHelpCancel;
+
+  /// No description provided for @safeboxPinHelpCancelled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande annulée.'**
+  String get safeboxPinHelpCancelled;
+
+  /// No description provided for @safeboxPinRemovedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code PIN retiré'**
+  String get safeboxPinRemovedTitle;
+
+  /// No description provided for @safeboxPinRemovedBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le code PIN de votre coffre a été retiré. Si vous ne l\'avez pas demandé, contactez le support.'**
+  String get safeboxPinRemovedBody;
 }
 
 class _AppLocalizationsDelegate
