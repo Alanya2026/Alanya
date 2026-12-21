@@ -9625,6 +9625,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String safeboxOriginalSize(String size) {
+    return '如不压缩，您的文件将占用 $size';
+  }
+
+  @override
+  String safeboxFreeAsOriginals(String size) {
+    return '还可存放约 $size 的原始照片和视频';
+  }
+
+  @override
   String get safeboxNotifChannel => '上传到保险箱';
 
   @override

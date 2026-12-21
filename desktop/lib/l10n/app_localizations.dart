@@ -230,6 +230,18 @@ abstract class AppLocalizations {
   /// **'{free} libres'**
   String spaceFree(String free);
 
+  /// No description provided for @spaceOriginal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans compression, vos fichiers occuperaient {size}'**
+  String spaceOriginal(String size);
+
+  /// No description provided for @spaceFreeAsOriginals.
+  ///
+  /// In fr, this message translates to:
+  /// **'De quoi ranger encore environ {size} de photos et vidéos d\'origine'**
+  String spaceFreeAsOriginals(String size);
+
   /// No description provided for @spaceTrash.
   ///
   /// In fr, this message translates to:

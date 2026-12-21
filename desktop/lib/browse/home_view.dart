@@ -156,6 +156,16 @@ class _Espace extends StatelessWidget {
             if (quota.trashBytes > 0)
               Text(l.spaceTrash(formatBytes(context, quota.trashBytes)), style: Theme.of(context).textTheme.bodySmall),
           ]),
+          // 21/12/2026 : ce que la compression a fait gagner, et ce que
+          // l'espace libre peut encore recevoir en photos et vidéos d'origine.
+          if (quota.originalBytesToShow case final origine?) ...[
+            const SizedBox(height: 8),
+            Text(l.spaceOriginal(formatBytes(context, origine)), style: Theme.of(context).textTheme.bodySmall),
+          ],
+          if (quota.freeBytesAsOriginals case final contenance?) ...[
+            const SizedBox(height: 4),
+            Text(l.spaceFreeAsOriginals(formatBytes(context, contenance)), style: Theme.of(context).textTheme.bodySmall),
+          ],
           // 21/12/2026 : téléchargements du mois face à la limite ; orange dès 80 %.
           if (egress case final e?) ...[
             const SizedBox(height: 8),

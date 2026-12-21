@@ -22,6 +22,8 @@
   "bytesGB": "{n} GB",
   "spaceUsedOf": "{used} of {total}",
   "spaceFree": "{free} free",
+  "spaceOriginal": "Without compression, your files would take up {size}",
+  "spaceFreeAsOriginals": "Room for about {size} more of original photos and videos",
   "spaceTrash": "Trash · {size}",
   "fileCount": "{n, plural, =0{No files} =1{1 file} other{{n} files}}",
   "homeFolders": "Your folders",

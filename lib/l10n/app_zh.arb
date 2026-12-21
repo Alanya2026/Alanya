@@ -3006,6 +3006,8 @@
   "safeboxInvalidMove": "文件夹不能移动到其自身内部。",
   "safeboxOpenFailed": "无法在此手机上打开此文件。",
   "safeboxFreeSpace": "剩余 {size}",
+  "safeboxOriginalSize": "如不压缩，您的文件将占用 {size}",
+  "safeboxFreeAsOriginals": "还可存放约 {size} 的原始照片和视频",
   "safeboxNotifChannel": "上传到保险箱",
   "safeboxAlertChannel": "保险箱空间",
   "safeboxAlert80Title": "您的保险箱已使用 80%",

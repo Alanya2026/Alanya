@@ -107,6 +107,9 @@ class SafeboxQuota {
     required this.byRoot,
     this.plus = false,
     this.baseQuotaBytes,
+    this.originalBytes,
+    this.savingsStoredBytes = 0,
+    this.savingsOriginalBytes = 0,
   });
 
   factory SafeboxQuota.fromJson(Map<String, dynamic> j) {
@@ -118,6 +121,9 @@ class SafeboxQuota {
       trashBytes: _int(j['trashBytes']),
       plus: j['plus'] == true,
       baseQuotaBytes: _intOrNull(j['baseQuotaBytes']),
+      originalBytes: _intOrNull(j['originalBytes']),
+      savingsStoredBytes: _int(_map(j['savings'])['storedBytes']),
+      savingsOriginalBytes: _int(_map(j['savings'])['originalBytes']),
       byRoot: {
         for (final r in SafeboxRoot.values)
           r: SafeboxRootUsage(
@@ -141,6 +147,34 @@ class SafeboxQuota {
 
   /// L'espace offert à tous ; null avec un ancien serveur.
   final int? baseQuotaBytes;
+
+  /// Ce que le coffre occuperait si tout était gardé en original (21/12/2026) ;
+  /// null avec un ancien serveur.
+  final int? originalBytes;
+
+  /// Les fichiers compressés seulement : leur place dans le coffre, et celle
+  /// qu'ils prendraient en original. Leur rapport sert à estimer ce que
+  /// l'espace libre contiendrait en originaux.
+  final int savingsStoredBytes;
+  final int savingsOriginalBytes;
+
+  /// La taille d'origine, à montrer seulement si la compression a fait
+  /// gagner quelque chose de visible (au moins 2 %).
+  int? get originalBytesToShow {
+    final o = originalBytes;
+    if (o == null || o <= usedBytes || o * 50 < usedBytes * 51) return null;
+    return o;
+  }
+
+  /// Environ combien de photos et vidéos d'origine tiendraient dans l'espace
+  /// libre, une fois compressées comme les précédentes. Null sans fichier
+  /// compressé, sans place libre, ou si la compression a peu gagné (< 10 %).
+  int? get freeBytesAsOriginals {
+    final libre = freeBytes;
+    if (libre <= 0 || savingsStoredBytes <= 0) return null;
+    if (savingsOriginalBytes * 10 < savingsStoredBytes * 11) return null;
+    return (libre * savingsOriginalBytes / savingsStoredBytes).floor();
+  }
 
   /// Au-delà de l'espace : plus de dépôt possible (fin d'Alanya Plus).
   bool get overQuota => usedBytes > quotaBytes;

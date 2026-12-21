@@ -67,6 +67,22 @@
       }
     }
   },
+  "spaceOriginal": "Sans compression, vos fichiers occuperaient {size}",
+  "@spaceOriginal": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "spaceFreeAsOriginals": "De quoi ranger encore environ {size} de photos et vidéos d'origine",
+  "@spaceFreeAsOriginals": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
   "spaceTrash": "Corbeille · {size}",
   "@spaceTrash": {
     "placeholders": {

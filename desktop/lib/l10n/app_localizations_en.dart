@@ -88,6 +88,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String spaceOriginal(String size) {
+    return 'Without compression, your files would take up $size';
+  }
+
+  @override
+  String spaceFreeAsOriginals(String size) {
+    return 'Room for about $size more of original photos and videos';
+  }
+
+  @override
   String spaceTrash(String size) {
     return 'Trash · $size';
   }
