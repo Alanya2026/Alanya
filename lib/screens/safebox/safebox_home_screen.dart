@@ -7,6 +7,8 @@
 //  dossiers remplis depuis le téléphone, les albums récents, « Libérer de
 //  l'espace » et la corbeille, et un bouton « + ».
 
+import 'dart:async';
+
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -23,6 +25,7 @@ import '../../widgets/common/app_bottom_sheet.dart';
 import 'safebox_backup_screens.dart';
 import 'safebox_folder_screen.dart';
 import 'safebox_free_up_screen.dart';
+import 'safebox_pin_screens.dart';
 import 'safebox_settings_screen.dart';
 import 'safebox_transfers_screen.dart';
 import 'safebox_trash_screen.dart';
@@ -65,6 +68,16 @@ class SafeboxHomeScreen extends StatefulWidget {
 class _SafeboxHomeScreenState extends State<SafeboxHomeScreen> with WidgetsBindingObserver {
   late final SafeboxController _c = context.read<SafeboxController>();
 
+  /// Code PIN (21/12/2026) : le déverrouillage est prolongé chaque minute tant
+  /// que l'accueil du coffre est dans la pile (donc tant qu'un écran du coffre
+  /// est ouvert) ; il tombe 5 minutes après qu'on l'a quitté.
+  Timer? _prolonger;
+  bool _demandeEnCours = false;
+
+  /// L'inscrit a fermé l'écran du code : l'accueil montre « Déverrouiller »,
+  /// sans le lui reproposer de lui-même.
+  bool _refuse = false;
+
   @override
   void initState() {
     super.initState();
@@ -72,15 +85,33 @@ class _SafeboxHomeScreenState extends State<SafeboxHomeScreen> with WidgetsBindi
     _c.refreshOverview();
     WidgetsBinding.instance.addObserver(this);
     _c.addListener(_surveiller);
+    safeboxUnlock.addListener(_verrouille);
+    _prolonger = Timer.periodic(const Duration(minutes: 1), (_) => _c.renewPin());
     // Des originaux arrivés pendant que le coffre était fermé.
     WidgetsBinding.instance.addPostFrameCallback((_) => _viderTelephone());
   }
 
   @override
   void dispose() {
+    _prolonger?.cancel();
+    safeboxUnlock.removeListener(_verrouille);
     _c.removeListener(_surveiller);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  /// Un écran du coffre s'est vu refuser l'accès (423) : redemander le code.
+  void _verrouille() {
+    if (safeboxUnlock.locked) _demanderLeCode();
+  }
+
+  Future<void> _demanderLeCode() async {
+    if (_demandeEnCours || !mounted) return;
+    _demandeEnCours = true;
+    final ok = await showSafeboxUnlock(context);
+    _demandeEnCours = false;
+    _refuse = !ok;
+    if (ok) await _c.refreshOverview();
   }
 
   @override
@@ -90,6 +121,10 @@ class _SafeboxHomeScreenState extends State<SafeboxHomeScreen> with WidgetsBindi
 
   void _surveiller() {
     if (_c.phoneTrashReady) _viderTelephone();
+    // À l'entrée du coffre, une fois la vue d'ensemble lue : le code d'abord.
+    if (!_c.unlocked && !_demandeEnCours && !_refuse) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _demanderLeCode());
+    }
   }
 
   /// Les photos et vidéos arrivées dans le coffre quittent le téléphone (réglage
@@ -109,7 +144,36 @@ class _SafeboxHomeScreenState extends State<SafeboxHomeScreen> with WidgetsBindi
   }
 
   @override
-  Widget build(BuildContext context) => const _Accueil();
+  Widget build(BuildContext context) => ListenableBuilder(listenable: safeboxUnlock, builder: (_, _) => const _Accueil());
+}
+
+/// Coffre protégé par un code PIN, pas encore ouvert sur cet appareil.
+class _Verrouille extends StatelessWidget {
+  const _Verrouille();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.all(AppSpacing.xxxl),
+      child: Column(
+        children: [
+          Icon(Icons.lock_outline, size: 56, color: context.colors.primary),
+          AppSpacing.vGapLg,
+          Text(l10n.safeboxLockedNotice, textAlign: TextAlign.center, style: context.text.titleMedium),
+          AppSpacing.vGapLg,
+          FilledButton.icon(
+            onPressed: () async {
+              final c = context.read<SafeboxController>();
+              if (await showSafeboxUnlock(context)) await c.refreshOverview();
+            },
+            icon: const Icon(Icons.lock_open),
+            label: Text(l10n.safeboxUnlockButton),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Accueil extends StatelessWidget {
@@ -163,7 +227,7 @@ class _Accueil extends StatelessWidget {
           ),
         ],
       ),
-      floatingActionButton: vue == null
+      floatingActionButton: vue == null || !c.unlocked
           ? null
           : FloatingActionButton(
               heroTag: 'coffre_ajouter',
@@ -186,6 +250,8 @@ class _Accueil extends StatelessWidget {
               )
             else if (vue == null)
               const Padding(padding: EdgeInsets.all(AppSpacing.xxxl), child: Center(child: CircularProgressIndicator()))
+            else if (!c.unlocked)
+              const _Verrouille()
             else ...[
               _CarteEspace(quota: vue.quota, egress: vue.egressMonth),
               const _CarteEtat(),

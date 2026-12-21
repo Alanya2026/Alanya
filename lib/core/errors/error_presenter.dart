@@ -320,6 +320,8 @@ String? _messagePourCode(AppLocalizations l10n, String? code) {
       return l10n.safeboxUnavailable;
     case 'SAFEBOX_QUOTA_EXCEEDED':
       return l10n.safeboxQuotaExceeded;
+    case 'SAFEBOX_LOCKED':
+      return l10n.safeboxLockedError;
     case 'SAFEBOX_NAME_TAKEN':
       return l10n.safeboxNameTaken;
     case 'SAFEBOX_TOO_DEEP':

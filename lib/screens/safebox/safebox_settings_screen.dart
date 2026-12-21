@@ -21,7 +21,9 @@ import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
 import '../billing/subscription_screen.dart';
+import '../profile/connected_devices_screen.dart';
 import 'safebox_backup_screens.dart';
+import 'safebox_pin_screens.dart';
 import 'safebox_usage_screen.dart';
 
 Future<void> showSafeboxSettings(BuildContext context) =>
@@ -71,6 +73,26 @@ class _SafeboxSettingsScreenState extends State<SafeboxSettingsScreen> {
               children: [
                 const _MonOffre(),
                 const _MaConsommation(),
+                // Code PIN (21/12/2026) et appareils du compte (déconnexion).
+                ListTile(
+                  leading: const Icon(Icons.lock_outline),
+                  title: Text(l10n.safeboxPinTitle),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(context.watch<SafeboxController>().pinEnabled ? l10n.safeboxPinOn : l10n.safeboxPinOff,
+                          style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+                      const Icon(Icons.chevron_right),
+                    ],
+                  ),
+                  onTap: () => showSafeboxPinSettings(context),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.devices_outlined),
+                  title: Text(l10n.qrDevicesTitle),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ConnectedDevicesScreen())),
+                ),
                 const Divider(height: 1),
                 AppSpacing.vGapLg,
                 Padding(

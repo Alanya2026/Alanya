@@ -339,9 +339,11 @@ class SafeboxOverview {
     required this.limits,
     this.egressDay,
     this.egressMonth,
+    this.pinEnabled = false,
   });
 
   factory SafeboxOverview.fromJson(Map<String, dynamic> j) => SafeboxOverview(
+        pinEnabled: _map(j['pin'])['enabled'] == true,
         egressDay: SafeboxEgressWindow.fromJson(_map(j['egress'])['day']),
         egressMonth: SafeboxEgressWindow.fromJson(_map(j['egress'])['month']),
         quota: SafeboxQuota.fromJson(_map(j['quota'])),
@@ -361,6 +363,43 @@ class SafeboxOverview {
   /// serveur ou sans la migration.
   final SafeboxEgressWindow? egressDay;
   final SafeboxEgressWindow? egressMonth;
+
+  /// Un code PIN protège ce coffre (21/12/2026, migration 124).
+  final bool pinEnabled;
+}
+
+/// L'état du code PIN (`GET /api/safebox/pin`).
+class SafeboxPinStatus {
+  const SafeboxPinStatus({
+    required this.enabled,
+    required this.email,
+    required this.hasEmail,
+    required this.lockedUntil,
+    required this.emailOnly,
+    required this.attemptsLeft,
+  });
+
+  factory SafeboxPinStatus.fromJson(Map<String, dynamic> j) => SafeboxPinStatus(
+        enabled: j['enabled'] == true,
+        email: j['email'] as String?,
+        hasEmail: j['hasEmail'] == true,
+        lockedUntil: _date(j['lockedUntil']),
+        emailOnly: j['emailOnly'] == true,
+        attemptsLeft: _intOrNull(j['attemptsLeft']),
+      );
+
+  final bool enabled;
+
+  /// L'adresse masquée (« cl••••••@exemple.cm ») ; null sans adresse.
+  final String? email;
+  final bool hasEmail;
+
+  /// Attente en cours après trop d'essais.
+  final DateTime? lockedUntil;
+
+  /// 10 essais ratés : seul le code reçu par e-mail débloque.
+  final bool emailOnly;
+  final int? attemptsLeft;
 }
 
 class SafeboxFolder {

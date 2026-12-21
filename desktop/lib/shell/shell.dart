@@ -14,6 +14,7 @@ import '../settings/settings_view.dart';
 import '../ui/common.dart';
 import '../ui/system.dart';
 import 'export_bar.dart';
+import 'lock_gate.dart';
 import 'transfer_bar.dart';
 
 /// Ce que montre la partie droite.
@@ -149,7 +150,8 @@ class _ShellState extends State<Shell> {
           child: Column(children: [
             const _NouvelleVersion(),
             Expanded(
-              child: switch (_ici) {
+              // Code PIN (21/12/2026) : le contenu attend le code.
+              child: LockGate(child: switch (_ici) {
             HomeDestination() => HomeView(
                 onOpenRoot: _racine,
                 onOpenFolder: (root, id) => _aller(FolderDestination(root, id)),
@@ -167,7 +169,7 @@ class _ShellState extends State<Shell> {
             TrashDestination() => const TrashView(),
             PcBackupDestination() => const PcBackupView(),
             FreeUpDestination() => FreeUpView(onOpenTrash: () => _aller(const TrashDestination())),
-              },
+              }),
             ),
             const TransferBar(),
             const ExportBar(),

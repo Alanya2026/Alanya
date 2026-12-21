@@ -1675,6 +1675,54 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Téléchargements ce mois-ci : {used}'**
   String spaceDownloadsMonthNoLimit(String used);
+
+  /// No description provided for @pinLockedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coffre verrouillé'**
+  String get pinLockedTitle;
+
+  /// No description provided for @pinLockedSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez votre code PIN à 6 chiffres.'**
+  String get pinLockedSubtitle;
+
+  /// No description provided for @pinWrong.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code incorrect.'**
+  String get pinWrong;
+
+  /// No description provided for @pinWait.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop d\'essais. Réessayez à {time}.'**
+  String pinWait(String time);
+
+  /// No description provided for @pinEmailOnly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop d\'essais. Sur votre téléphone, touchez « Code PIN oublié ? » pour recevoir un code par e-mail.'**
+  String get pinEmailOnly;
+
+  /// No description provided for @pinSixDigits.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le code PIN fait 6 chiffres.'**
+  String get pinSixDigits;
+
+  /// No description provided for @pinError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de vérifier le code. Réessayez.'**
+  String get pinError;
+
+  /// No description provided for @pinForgotOnPhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code oublié ? Ouvrez le coffre sur votre téléphone et touchez « Code PIN oublié ? ». Plus accès à votre e-mail : contactez l\'administrateur.'**
+  String get pinForgotOnPhone;
 }
 
 class _AppLocalizationsDelegate

@@ -1184,4 +1184,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String spaceDownloadsMonthNoLimit(String used) {
     return 'Downloads this month: $used';
   }
+
+  @override
+  String get pinLockedTitle => 'SafeBox locked';
+
+  @override
+  String get pinLockedSubtitle => 'Enter your 6-digit PIN code.';
+
+  @override
+  String get pinWrong => 'Wrong code.';
+
+  @override
+  String pinWait(String time) {
+    return 'Too many tries. Try again at $time.';
+  }
+
+  @override
+  String get pinEmailOnly =>
+      'Too many tries. On your phone, tap “Forgot your PIN?” to get a code by email.';
+
+  @override
+  String get pinSixDigits => 'The PIN code has 6 digits.';
+
+  @override
+  String get pinError => 'Couldn\'t check the code. Try again.';
+
+  @override
+  String get pinForgotOnPhone =>
+      'Forgot it? Open your SafeBox on your phone and tap “Forgot your PIN?”. No access to your email: contact the administrator.';
 }

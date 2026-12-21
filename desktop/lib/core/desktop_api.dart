@@ -89,6 +89,7 @@ class DesktopApi with SafeboxCalls {
   void clearTokens() {
     _accessToken = null;
     _refreshToken = null;
+    safeboxUnlock.clear();
   }
 
   @override
@@ -141,21 +142,34 @@ class DesktopApi with SafeboxCalls {
         if (_accessToken != null) 'Authorization': 'Bearer $_accessToken',
       };
 
-  Future<dynamic> authed(String method, Uri url, {Object? body}) async {
+  /// [extra] : en-têtes de plus (jeton de déverrouillage du coffre) ;
+  /// [onResponse] voit chaque réponse avant sa lecture.
+  Future<dynamic> authed(
+    String method,
+    Uri url, {
+    Object? body,
+    Map<String, String> Function()? extra,
+    void Function(http.Response)? onResponse,
+  }) async {
     final corps = body == null ? null : jsonEncode(body);
-    Future<http.Response> requete() => switch (method) {
-          'GET' => _client.get(url, headers: _entetes),
-          'POST' => _client.post(url, headers: _entetes, body: corps),
-          'PUT' => _client.put(url, headers: _entetes, body: corps),
-          'PATCH' => _client.patch(url, headers: _entetes, body: corps),
-          'DELETE' => _client.delete(url, headers: _entetes, body: corps),
-          _ => throw ArgumentError.value(method, 'method'),
-        };
+    Future<http.Response> requete() {
+      final entetes = {..._entetes, ...?extra?.call()};
+      return switch (method) {
+        'GET' => _client.get(url, headers: entetes),
+        'POST' => _client.post(url, headers: entetes, body: corps),
+        'PUT' => _client.put(url, headers: entetes, body: corps),
+        'PATCH' => _client.patch(url, headers: entetes, body: corps),
+        'DELETE' => _client.delete(url, headers: entetes, body: corps),
+        _ => throw ArgumentError.value(method, 'method'),
+      };
+    }
+
     var r = await _envoyer(requete);
     if (r.statusCode == 401 && _refreshToken != null) {
       await _renouveler();
       r = await _envoyer(requete);
     }
+    onResponse?.call(r);
     return _lire(r);
   }
 
@@ -205,10 +219,19 @@ class DesktopApi with SafeboxCalls {
     }
     if (r.statusCode >= 400) {
       final m = corps is Map ? corps : const {};
-      throw SafeboxHttpException('${m['error'] ?? 'erreur du serveur'}', r.statusCode, code: m['code']?.toString());
+      throw DesktopHttpException('${m['error'] ?? 'erreur du serveur'}', r.statusCode,
+          code: m['code']?.toString(), details: Map<String, dynamic>.from(m));
     }
     return corps is Map ? Map<String, dynamic>.from(corps) : corps;
   }
+}
+
+/// Un refus du serveur, avec ce qu'il joint (heure de reprise, essais restants
+/// d'un code PIN…).
+class DesktopHttpException extends SafeboxHttpException {
+  DesktopHttpException(super.message, super.statusCode, {super.code, this.details = const {}});
+
+  final Map<String, dynamic> details;
 }
 
 class _DesktopSafeboxHttp implements SafeboxHttp {
@@ -217,8 +240,14 @@ class _DesktopSafeboxHttp implements SafeboxHttp {
   final DesktopApi _api;
 
   @override
-  Future<dynamic> send(String method, String path, {Map<String, String>? query, Object? body}) =>
-      _api.authed(method, Uri.parse('$kApiBaseUrl/safebox$path').replace(queryParameters: query), body: body);
+  Future<dynamic> send(String method, String path, {Map<String, String>? query, Object? body}) => _api.authed(
+        method,
+        Uri.parse('$kApiBaseUrl/safebox$path').replace(queryParameters: query),
+        body: body,
+        // Code PIN (21/12/2026) : le jeton de déverrouillage, prolongé par la réponse.
+        extra: () => safeboxUnlock.headers,
+        onResponse: (r) => safeboxUnlock.onResponse(r.statusCode, r.headers, r.body),
+      );
 
   @override
   http.Client get transferClient => _api._client;

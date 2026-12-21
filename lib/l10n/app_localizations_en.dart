@@ -10942,4 +10942,144 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeboxPlanFreeName => 'Free';
+
+  @override
+  String get safeboxPinTitle => 'PIN code';
+
+  @override
+  String get safeboxPinOn => 'On';
+
+  @override
+  String get safeboxPinOff => 'Off';
+
+  @override
+  String get safeboxPinIntro =>
+      'A 6-digit code protects opening your SafeBox on all your devices. Automatic backup and files shared in your chats keep working.';
+
+  @override
+  String get safeboxPinEnable => 'Turn on PIN code';
+
+  @override
+  String get safeboxPinChange => 'Change PIN code';
+
+  @override
+  String get safeboxPinDisable => 'Turn off PIN code';
+
+  @override
+  String get safeboxPinForgot => 'Forgot your PIN?';
+
+  @override
+  String get safeboxPinNeedsEmail =>
+      'First add an email address to your account: it\'s used to recover your PIN if you forget it.';
+
+  @override
+  String get safeboxPinSixDigits => '6 digits';
+
+  @override
+  String get safeboxPinChoose => 'Choose a PIN code';
+
+  @override
+  String get safeboxPinConfirm => 'Enter it again';
+
+  @override
+  String get safeboxPinMismatch => 'The two codes don\'t match.';
+
+  @override
+  String get safeboxPinEnterCurrent => 'Enter your current PIN';
+
+  @override
+  String get safeboxPinEnterNew => 'Choose a new PIN';
+
+  @override
+  String get safeboxPinEnabledDone =>
+      'PIN code turned on. Update Alanya on your other devices (phone, computer) to open your SafeBox there.';
+
+  @override
+  String get safeboxPinChangedDone => 'PIN code changed.';
+
+  @override
+  String get safeboxPinDisabledDone => 'PIN code turned off.';
+
+  @override
+  String get safeboxUnlockTitle => 'SafeBox locked';
+
+  @override
+  String get safeboxUnlockSubtitle => 'Enter your PIN code';
+
+  @override
+  String get safeboxUnlockButton => 'Unlock';
+
+  @override
+  String safeboxPinWrong(int left) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: 'Wrong code. $left more tries before a wait.',
+      one: 'Wrong code. 1 more try before a wait.',
+      zero: 'Wrong code.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxPinWait(String time) {
+    return 'Too many tries. Try again at $time.';
+  }
+
+  @override
+  String get safeboxPinEmailOnly =>
+      'Too many tries. Tap “Forgot your PIN?” to get a code by email.';
+
+  @override
+  String get safeboxPinCodeLabel => 'Code received by email';
+
+  @override
+  String safeboxPinCodeSent(String email) {
+    return 'A code was sent to $email. It\'s valid for 10 minutes.';
+  }
+
+  @override
+  String safeboxPinCodeTo(String email) {
+    return 'A code will be sent to $email';
+  }
+
+  @override
+  String safeboxPinCodeWrong(int left) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: 'Wrong code. $left more tries.',
+      one: 'Wrong code. 1 more try.',
+      zero: 'Wrong code. Ask for a new one.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeboxPinCodeExpired =>
+      'This code is no longer valid. Ask for a new one.';
+
+  @override
+  String get safeboxPinCodeResend => 'Send a new code';
+
+  @override
+  String get safeboxPinCodeLimit =>
+      'Too many codes requested. Try again in an hour.';
+
+  @override
+  String get safeboxPinContactAdmin =>
+      'No longer have access to your email? Contact the administrator to unlock your SafeBox.';
+
+  @override
+  String get safeboxPinNoEmailContactAdmin =>
+      'There\'s no email address on your account: contact the administrator to unlock your SafeBox.';
+
+  @override
+  String get safeboxPinResetDone => 'New PIN code saved.';
+
+  @override
+  String get safeboxLockedError => 'SafeBox locked: enter your PIN code.';
+
+  @override
+  String get safeboxLockedNotice => 'Your SafeBox is protected by a PIN code.';
 }

@@ -10287,4 +10287,135 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxPlanFreeName => '免费';
+
+  @override
+  String get safeboxPinTitle => 'PIN 码';
+
+  @override
+  String get safeboxPinOn => '已开启';
+
+  @override
+  String get safeboxPinOff => '已关闭';
+
+  @override
+  String get safeboxPinIntro => '6 位数字码保护您在所有设备上打开保险箱。自动备份和聊天中分享的文件不受影响。';
+
+  @override
+  String get safeboxPinEnable => '开启 PIN 码';
+
+  @override
+  String get safeboxPinChange => '更改 PIN 码';
+
+  @override
+  String get safeboxPinDisable => '关闭 PIN 码';
+
+  @override
+  String get safeboxPinForgot => '忘记 PIN 码？';
+
+  @override
+  String get safeboxPinNeedsEmail => '请先为账户添加电子邮箱：忘记 PIN 码时用于找回。';
+
+  @override
+  String get safeboxPinSixDigits => '6 位数字';
+
+  @override
+  String get safeboxPinChoose => '设置 PIN 码';
+
+  @override
+  String get safeboxPinConfirm => '再次输入';
+
+  @override
+  String get safeboxPinMismatch => '两次输入的代码不一致。';
+
+  @override
+  String get safeboxPinEnterCurrent => '输入当前 PIN 码';
+
+  @override
+  String get safeboxPinEnterNew => '设置新的 PIN 码';
+
+  @override
+  String get safeboxPinEnabledDone =>
+      'PIN 码已开启。请在其他设备（手机、电脑）上更新 Alanya，以便在那里打开保险箱。';
+
+  @override
+  String get safeboxPinChangedDone => 'PIN 码已更改。';
+
+  @override
+  String get safeboxPinDisabledDone => 'PIN 码已关闭。';
+
+  @override
+  String get safeboxUnlockTitle => '保险箱已锁定';
+
+  @override
+  String get safeboxUnlockSubtitle => '请输入 PIN 码';
+
+  @override
+  String get safeboxUnlockButton => '解锁';
+
+  @override
+  String safeboxPinWrong(int left) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: '代码错误。再错 $left 次将需要等待。',
+      zero: '代码错误。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxPinWait(String time) {
+    return '尝试次数过多，请在 $time 后重试。';
+  }
+
+  @override
+  String get safeboxPinEmailOnly => '尝试次数过多。请点击“忘记 PIN 码？”通过电子邮件获取代码。';
+
+  @override
+  String get safeboxPinCodeLabel => '邮件中收到的代码';
+
+  @override
+  String safeboxPinCodeSent(String email) {
+    return '代码已发送至 $email，10 分钟内有效。';
+  }
+
+  @override
+  String safeboxPinCodeTo(String email) {
+    return '代码将发送至 $email';
+  }
+
+  @override
+  String safeboxPinCodeWrong(int left) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: '代码错误，还可尝试 $left 次。',
+      zero: '代码错误，请重新获取。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeboxPinCodeExpired => '此代码已失效，请重新获取。';
+
+  @override
+  String get safeboxPinCodeResend => '重新发送代码';
+
+  @override
+  String get safeboxPinCodeLimit => '请求代码次数过多，请一小时后再试。';
+
+  @override
+  String get safeboxPinContactAdmin => '无法访问您的电子邮箱？请联系管理员解锁保险箱。';
+
+  @override
+  String get safeboxPinNoEmailContactAdmin => '您的账户没有电子邮箱：请联系管理员解锁保险箱。';
+
+  @override
+  String get safeboxPinResetDone => '新的 PIN 码已保存。';
+
+  @override
+  String get safeboxLockedError => '保险箱已锁定：请输入 PIN 码。';
+
+  @override
+  String get safeboxLockedNotice => '您的保险箱受 PIN 码保护。';
 }

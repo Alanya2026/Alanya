@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:alanya_safebox/alanya_safebox.dart' show safeboxUnlock;
 import 'package:flutter/material.dart';
 import '../core/services/billing/entitlement_service.dart';
 import '../core/services/video_codec_policy.dart';
@@ -222,6 +223,8 @@ class AuthProvider extends ChangeNotifier {
     currentSessionEndReason = reason;
     VideoCodecPolicy.maybeInstance?.reset();
     _apiClient.logout();
+    // Le déverrouillage du coffre ne passe pas au compte suivant.
+    safeboxUnlock.clear();
     _currentUser = null;
     _pendingOnboardingAfterRegister = false;
   }
@@ -506,6 +509,8 @@ class AuthProvider extends ChangeNotifier {
     currentSessionEndReason = SessionEndReason.explicitLogout;
     await _detachPushDevice();
     _apiClient.logout();
+    // Le déverrouillage du coffre ne passe pas au compte suivant.
+    safeboxUnlock.clear();
     await _storage.clearAll();
     // Les droits d'un compte ne passent pas au suivant.
     await EntitlementService.maybeInstance?.clear();
@@ -527,6 +532,8 @@ class AuthProvider extends ChangeNotifier {
     currentSessionEndReason = SessionEndReason.revokedRemotely;
     await _detachPushDevice();
     _apiClient.logout();
+    // Le déverrouillage du coffre ne passe pas au compte suivant.
+    safeboxUnlock.clear();
     await _storage.clearAll();
     // Les droits d'un compte ne passent pas au suivant.
     await EntitlementService.maybeInstance?.clear();

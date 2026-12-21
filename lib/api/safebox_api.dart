@@ -17,14 +17,23 @@ class _TalkySafeboxHttp implements SafeboxHttp {
     final url = Uri.parse('${TalkyApiClient.baseUrl}/safebox$path').replace(queryParameters: query);
     final corps = body == null ? null : jsonEncode(body);
     final client = _api._client;
-    return _api._handleRequest(() => switch (method) {
-          'GET' => client.get(url, headers: _api._headers),
-          'POST' => client.post(url, headers: _api._headers, body: corps),
-          'PUT' => client.put(url, headers: _api._headers, body: corps),
-          'PATCH' => client.patch(url, headers: _api._headers, body: corps),
-          'DELETE' => client.delete(url, headers: _api._headers, body: corps),
-          _ => throw ArgumentError.value(method, 'method'),
-        });
+    // Code PIN (21/12/2026) : le jeton de déverrouillage part avec chaque
+    // appel ; la réponse le prolonge, ou dit que le coffre est verrouillé.
+    Future<http.Response> appel() async {
+      final entetes = {..._api._headers, ...safeboxUnlock.headers};
+      final r = await switch (method) {
+        'GET' => client.get(url, headers: entetes),
+        'POST' => client.post(url, headers: entetes, body: corps),
+        'PUT' => client.put(url, headers: entetes, body: corps),
+        'PATCH' => client.patch(url, headers: entetes, body: corps),
+        'DELETE' => client.delete(url, headers: entetes, body: corps),
+        _ => throw ArgumentError.value(method, 'method'),
+      };
+      safeboxUnlock.onResponse(r.statusCode, r.headers, r.body);
+      return r;
+    }
+
+    return _api._handleRequest(appel);
   }
 
   @override

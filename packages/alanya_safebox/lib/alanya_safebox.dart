@@ -13,5 +13,6 @@ export 'src/download_manager.dart';
 export 'src/http.dart';
 export 'src/models.dart';
 export 'src/quality.dart';
+export 'src/unlock.dart';
 export 'src/upload_manager.dart';
 export 'src/upload_stall_guard.dart';

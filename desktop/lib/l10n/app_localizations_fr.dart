@@ -1193,4 +1193,32 @@ class AppLocalizationsFr extends AppLocalizations {
   String spaceDownloadsMonthNoLimit(String used) {
     return 'Téléchargements ce mois-ci : $used';
   }
+
+  @override
+  String get pinLockedTitle => 'Coffre verrouillé';
+
+  @override
+  String get pinLockedSubtitle => 'Saisissez votre code PIN à 6 chiffres.';
+
+  @override
+  String get pinWrong => 'Code incorrect.';
+
+  @override
+  String pinWait(String time) {
+    return 'Trop d\'essais. Réessayez à $time.';
+  }
+
+  @override
+  String get pinEmailOnly =>
+      'Trop d\'essais. Sur votre téléphone, touchez « Code PIN oublié ? » pour recevoir un code par e-mail.';
+
+  @override
+  String get pinSixDigits => 'Le code PIN fait 6 chiffres.';
+
+  @override
+  String get pinError => 'Impossible de vérifier le code. Réessayez.';
+
+  @override
+  String get pinForgotOnPhone =>
+      'Code oublié ? Ouvrez le coffre sur votre téléphone et touchez « Code PIN oublié ? ». Plus accès à votre e-mail : contactez l\'administrateur.';
 }

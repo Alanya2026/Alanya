@@ -11061,4 +11061,145 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safeboxPlanFreeName => 'Gratuit';
+
+  @override
+  String get safeboxPinTitle => 'Code PIN';
+
+  @override
+  String get safeboxPinOn => 'Activé';
+
+  @override
+  String get safeboxPinOff => 'Désactivé';
+
+  @override
+  String get safeboxPinIntro =>
+      'Un code à 6 chiffres protège l\'ouverture de votre coffre sur tous vos appareils. La sauvegarde automatique et les fichiers partagés dans vos discussions continuent de fonctionner.';
+
+  @override
+  String get safeboxPinEnable => 'Activer le code PIN';
+
+  @override
+  String get safeboxPinChange => 'Changer le code PIN';
+
+  @override
+  String get safeboxPinDisable => 'Désactiver le code PIN';
+
+  @override
+  String get safeboxPinForgot => 'Code PIN oublié ?';
+
+  @override
+  String get safeboxPinNeedsEmail =>
+      'Ajoutez d\'abord une adresse e-mail à votre compte : elle sert à récupérer votre code PIN en cas d\'oubli.';
+
+  @override
+  String get safeboxPinSixDigits => '6 chiffres';
+
+  @override
+  String get safeboxPinChoose => 'Choisissez un code PIN';
+
+  @override
+  String get safeboxPinConfirm => 'Saisissez-le une seconde fois';
+
+  @override
+  String get safeboxPinMismatch => 'Les deux codes ne sont pas identiques.';
+
+  @override
+  String get safeboxPinEnterCurrent => 'Saisissez votre code PIN actuel';
+
+  @override
+  String get safeboxPinEnterNew => 'Choisissez un nouveau code PIN';
+
+  @override
+  String get safeboxPinEnabledDone =>
+      'Code PIN activé. Mettez à jour Alanya sur vos autres appareils (téléphone, ordinateur) pour pouvoir y ouvrir votre coffre.';
+
+  @override
+  String get safeboxPinChangedDone => 'Code PIN changé.';
+
+  @override
+  String get safeboxPinDisabledDone => 'Code PIN désactivé.';
+
+  @override
+  String get safeboxUnlockTitle => 'Coffre verrouillé';
+
+  @override
+  String get safeboxUnlockSubtitle => 'Saisissez votre code PIN';
+
+  @override
+  String get safeboxUnlockButton => 'Déverrouiller';
+
+  @override
+  String safeboxPinWrong(int left) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: 'Code incorrect. Encore $left essais avant une attente.',
+      one: 'Code incorrect. Encore 1 essai avant une attente.',
+      zero: 'Code incorrect.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxPinWait(String time) {
+    return 'Trop d\'essais. Réessayez à $time.';
+  }
+
+  @override
+  String get safeboxPinEmailOnly =>
+      'Trop d\'essais. Touchez « Code PIN oublié ? » pour recevoir un code par e-mail.';
+
+  @override
+  String get safeboxPinCodeLabel => 'Code reçu par e-mail';
+
+  @override
+  String safeboxPinCodeSent(String email) {
+    return 'Un code a été envoyé à $email. Il est valable 10 minutes.';
+  }
+
+  @override
+  String safeboxPinCodeTo(String email) {
+    return 'Un code sera envoyé à $email';
+  }
+
+  @override
+  String safeboxPinCodeWrong(int left) {
+    String _temp0 = intl.Intl.pluralLogic(
+      left,
+      locale: localeName,
+      other: 'Code incorrect. Encore $left essais.',
+      one: 'Code incorrect. Encore 1 essai.',
+      zero: 'Code incorrect. Demandez-en un nouveau.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeboxPinCodeExpired =>
+      'Ce code n\'est plus valable. Demandez-en un nouveau.';
+
+  @override
+  String get safeboxPinCodeResend => 'Renvoyer un code';
+
+  @override
+  String get safeboxPinCodeLimit =>
+      'Trop de codes demandés. Réessayez dans une heure.';
+
+  @override
+  String get safeboxPinContactAdmin =>
+      'Plus accès à votre adresse e-mail ? Contactez l\'administrateur pour débloquer votre coffre.';
+
+  @override
+  String get safeboxPinNoEmailContactAdmin =>
+      'Aucune adresse e-mail sur votre compte : contactez l\'administrateur pour débloquer votre coffre.';
+
+  @override
+  String get safeboxPinResetDone => 'Nouveau code PIN enregistré.';
+
+  @override
+  String get safeboxLockedError =>
+      'Coffre verrouillé : saisissez votre code PIN.';
+
+  @override
+  String get safeboxLockedNotice => 'Votre coffre est protégé par un code PIN.';
 }

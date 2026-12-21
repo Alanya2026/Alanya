@@ -17,6 +17,7 @@ import 'package:http/http.dart' as http;
 import 'cipher.dart';
 import 'http.dart';
 import 'models.dart';
+import 'unlock.dart';
 import 'upload_stall_guard.dart';
 
 mixin SafeboxCalls {
@@ -29,6 +30,38 @@ mixin SafeboxCalls {
 
   /// Ouvre le coffre : espace, dossiers racines (créés à la première visite), limites.
   Future<SafeboxOverview> fetchSafebox() async => SafeboxOverview.fromJson(await _json('GET', ''));
+
+  // ── Code PIN (21/12/2026) ────────────────────────────────────────────────
+  // Chaque appel qui rend un jeton le garde dans [safeboxUnlock].
+
+  Map<String, dynamic> _garder(Map<String, dynamic> j) {
+    safeboxUnlock.store(j['unlockToken'] as String?, j['expiresAt']);
+    return j;
+  }
+
+  Future<SafeboxPinStatus> fetchSafeboxPin() async => SafeboxPinStatus.fromJson(await _json('GET', '/pin'));
+
+  /// Activer : l'appareil reste déverrouillé.
+  Future<void> enableSafeboxPin(String pin) async => _garder(await _json('POST', '/pin', body: {'pin': pin}));
+
+  Future<void> unlockSafeboxPin(String pin) async => _garder(await _json('POST', '/pin/unlock', body: {'pin': pin}));
+
+  /// Prolonger le déverrouillage tant que le coffre est ouvert.
+  Future<void> renewSafeboxPin() async => _garder(await _json('POST', '/pin/renew'));
+
+  Future<void> changeSafeboxPin(String oldPin, String newPin) async =>
+      _garder(await _json('PUT', '/pin', body: {'oldPin': oldPin, 'newPin': newPin}));
+
+  Future<void> disableSafeboxPin(String pin) async {
+    await _json('DELETE', '/pin', body: {'pin': pin});
+    safeboxUnlock.clear();
+  }
+
+  /// PIN oublié : un code par e-mail ; rend l'adresse masquée.
+  Future<String?> forgotSafeboxPin() async => (await _json('POST', '/pin/forgot'))['email'] as String?;
+
+  Future<void> resetSafeboxPin(String code, String newPin) async =>
+      _garder(await _json('POST', '/pin/reset', body: {'code': code, 'newPin': newPin}));
 
   /// « Ma consommation » : le mois `period` (« AAAA-MM »), ou le mois en cours.
   Future<SafeboxUsage> fetchSafeboxUsage({String? period}) async =>

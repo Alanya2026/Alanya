@@ -18183,6 +18183,222 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Gratuit'**
   String get safeboxPlanFreeName;
+
+  /// No description provided for @safeboxPinTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code PIN'**
+  String get safeboxPinTitle;
+
+  /// No description provided for @safeboxPinOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activé'**
+  String get safeboxPinOn;
+
+  /// No description provided for @safeboxPinOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactivé'**
+  String get safeboxPinOff;
+
+  /// No description provided for @safeboxPinIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un code à 6 chiffres protège l\'ouverture de votre coffre sur tous vos appareils. La sauvegarde automatique et les fichiers partagés dans vos discussions continuent de fonctionner.'**
+  String get safeboxPinIntro;
+
+  /// No description provided for @safeboxPinEnable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activer le code PIN'**
+  String get safeboxPinEnable;
+
+  /// No description provided for @safeboxPinChange.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer le code PIN'**
+  String get safeboxPinChange;
+
+  /// No description provided for @safeboxPinDisable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactiver le code PIN'**
+  String get safeboxPinDisable;
+
+  /// No description provided for @safeboxPinForgot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code PIN oublié ?'**
+  String get safeboxPinForgot;
+
+  /// No description provided for @safeboxPinNeedsEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoutez d\'abord une adresse e-mail à votre compte : elle sert à récupérer votre code PIN en cas d\'oubli.'**
+  String get safeboxPinNeedsEmail;
+
+  /// No description provided for @safeboxPinSixDigits.
+  ///
+  /// In fr, this message translates to:
+  /// **'6 chiffres'**
+  String get safeboxPinSixDigits;
+
+  /// No description provided for @safeboxPinChoose.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez un code PIN'**
+  String get safeboxPinChoose;
+
+  /// No description provided for @safeboxPinConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez-le une seconde fois'**
+  String get safeboxPinConfirm;
+
+  /// No description provided for @safeboxPinMismatch.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les deux codes ne sont pas identiques.'**
+  String get safeboxPinMismatch;
+
+  /// No description provided for @safeboxPinEnterCurrent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez votre code PIN actuel'**
+  String get safeboxPinEnterCurrent;
+
+  /// No description provided for @safeboxPinEnterNew.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez un nouveau code PIN'**
+  String get safeboxPinEnterNew;
+
+  /// No description provided for @safeboxPinEnabledDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code PIN activé. Mettez à jour Alanya sur vos autres appareils (téléphone, ordinateur) pour pouvoir y ouvrir votre coffre.'**
+  String get safeboxPinEnabledDone;
+
+  /// No description provided for @safeboxPinChangedDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code PIN changé.'**
+  String get safeboxPinChangedDone;
+
+  /// No description provided for @safeboxPinDisabledDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code PIN désactivé.'**
+  String get safeboxPinDisabledDone;
+
+  /// No description provided for @safeboxUnlockTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coffre verrouillé'**
+  String get safeboxUnlockTitle;
+
+  /// No description provided for @safeboxUnlockSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez votre code PIN'**
+  String get safeboxUnlockSubtitle;
+
+  /// No description provided for @safeboxUnlockButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déverrouiller'**
+  String get safeboxUnlockButton;
+
+  /// No description provided for @safeboxPinWrong.
+  ///
+  /// In fr, this message translates to:
+  /// **'{left, plural, =0{Code incorrect.} =1{Code incorrect. Encore 1 essai avant une attente.} other{Code incorrect. Encore {left} essais avant une attente.}}'**
+  String safeboxPinWrong(int left);
+
+  /// No description provided for @safeboxPinWait.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop d\'essais. Réessayez à {time}.'**
+  String safeboxPinWait(String time);
+
+  /// No description provided for @safeboxPinEmailOnly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop d\'essais. Touchez « Code PIN oublié ? » pour recevoir un code par e-mail.'**
+  String get safeboxPinEmailOnly;
+
+  /// No description provided for @safeboxPinCodeLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code reçu par e-mail'**
+  String get safeboxPinCodeLabel;
+
+  /// No description provided for @safeboxPinCodeSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un code a été envoyé à {email}. Il est valable 10 minutes.'**
+  String safeboxPinCodeSent(String email);
+
+  /// No description provided for @safeboxPinCodeTo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un code sera envoyé à {email}'**
+  String safeboxPinCodeTo(String email);
+
+  /// No description provided for @safeboxPinCodeWrong.
+  ///
+  /// In fr, this message translates to:
+  /// **'{left, plural, =0{Code incorrect. Demandez-en un nouveau.} =1{Code incorrect. Encore 1 essai.} other{Code incorrect. Encore {left} essais.}}'**
+  String safeboxPinCodeWrong(int left);
+
+  /// No description provided for @safeboxPinCodeExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce code n\'est plus valable. Demandez-en un nouveau.'**
+  String get safeboxPinCodeExpired;
+
+  /// No description provided for @safeboxPinCodeResend.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renvoyer un code'**
+  String get safeboxPinCodeResend;
+
+  /// No description provided for @safeboxPinCodeLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trop de codes demandés. Réessayez dans une heure.'**
+  String get safeboxPinCodeLimit;
+
+  /// No description provided for @safeboxPinContactAdmin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus accès à votre adresse e-mail ? Contactez l\'administrateur pour débloquer votre coffre.'**
+  String get safeboxPinContactAdmin;
+
+  /// No description provided for @safeboxPinNoEmailContactAdmin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune adresse e-mail sur votre compte : contactez l\'administrateur pour débloquer votre coffre.'**
+  String get safeboxPinNoEmailContactAdmin;
+
+  /// No description provided for @safeboxPinResetDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau code PIN enregistré.'**
+  String get safeboxPinResetDone;
+
+  /// No description provided for @safeboxLockedError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coffre verrouillé : saisissez votre code PIN.'**
+  String get safeboxLockedError;
+
+  /// No description provided for @safeboxLockedNotice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre coffre est protégé par un code PIN.'**
+  String get safeboxLockedNotice;
 }
 
 class _AppLocalizationsDelegate

@@ -787,5 +787,14 @@
   "spaceDownloadsMonth": "Téléchargements : {used} sur {total} ce mois-ci",
   "spaceDownloadsMonthNoLimit": "Téléchargements ce mois-ci : {used}",
   "@spaceDownloadsMonth": {"placeholders": {"used": {"type": "String"}, "total": {"type": "String"}}},
-  "@spaceDownloadsMonthNoLimit": {"placeholders": {"used": {"type": "String"}}}
+  "@spaceDownloadsMonthNoLimit": {"placeholders": {"used": {"type": "String"}}},
+  "pinLockedTitle": "Coffre verrouillé",
+  "pinLockedSubtitle": "Saisissez votre code PIN à 6 chiffres.",
+  "pinWrong": "Code incorrect.",
+  "pinWait": "Trop d'essais. Réessayez à {time}.",
+  "pinEmailOnly": "Trop d'essais. Sur votre téléphone, touchez « Code PIN oublié ? » pour recevoir un code par e-mail.",
+  "pinSixDigits": "Le code PIN fait 6 chiffres.",
+  "pinError": "Impossible de vérifier le code. Réessayez.",
+  "pinForgotOnPhone": "Code oublié ? Ouvrez le coffre sur votre téléphone et touchez « Code PIN oublié ? ». Plus accès à votre e-mail : contactez l'administrateur.",
+  "@pinWait": {"placeholders": {"time": {"type": "String"}}}
 }

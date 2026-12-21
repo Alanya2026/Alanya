@@ -322,6 +322,46 @@ class SafeboxController extends ChangeNotifier {
   /// « Ma consommation » (21/12/2026) : le mois [period] (« AAAA-MM »), ou le
   /// mois en cours.
   Future<SafeboxUsage> fetchUsage({String? period}) => _api.fetchSafeboxUsage(period: period);
+
+  // ── Code PIN (21/12/2026) ─────────────────────────────────────────────
+  // Le jeton de déverrouillage vit dans `safeboxUnlock` (paquet commun).
+
+  /// Un code PIN protège ce coffre (lu dans la vue d'ensemble).
+  bool get pinEnabled => _overview?.pinEnabled ?? false;
+
+  /// Le coffre est-il ouvert sur cet appareil ?
+  bool get unlocked => !pinEnabled || safeboxUnlock.valid;
+
+  Future<SafeboxPinStatus> pinStatus() => _api.fetchSafeboxPin();
+
+  Future<void> enablePin(String pin) async {
+    await _api.enableSafeboxPin(pin);
+    await refreshOverview();
+  }
+
+  Future<void> unlockPin(String pin) => _api.unlockSafeboxPin(pin);
+
+  /// Prolonge le déverrouillage tant qu'un écran du coffre est ouvert.
+  Future<void> renewPin() async {
+    if (!pinEnabled || !safeboxUnlock.valid) return;
+    try {
+      await _api.renewSafeboxPin();
+    } catch (_) {
+      // Réseau coupé : le jeton tient encore quelques minutes.
+    }
+  }
+
+  Future<void> changePin(String oldPin, String newPin) => _api.changeSafeboxPin(oldPin, newPin);
+
+  Future<void> disablePin(String pin) async {
+    await _api.disableSafeboxPin(pin);
+    await refreshOverview();
+  }
+
+  /// Envoie un code par e-mail ; rend l'adresse masquée.
+  Future<String?> forgotPin() => _api.forgotSafeboxPin();
+
+  Future<void> resetPin(String code, String newPin) => _api.resetSafeboxPin(code, newPin);
   Object? get overviewError => _overviewError;
   TalkyApiClient get api => _api;
 

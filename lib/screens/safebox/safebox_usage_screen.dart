@@ -16,6 +16,7 @@ import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
 import '../../l10n/app_localizations.dart';
+import 'safebox_pin_screens.dart';
 
 Future<void> showSafeboxUsage(BuildContext context) =>
     Navigator.push(context, MaterialPageRoute(builder: (_) => const SafeboxUsageScreen()));
@@ -56,12 +57,23 @@ class _SafeboxUsageScreenState extends State<SafeboxUsageScreen> {
   @override
   void initState() {
     super.initState();
-    _usage = context.read<SafeboxController>().fetchUsage();
+    _usage = _charger();
+  }
+
+  /// Ouvert depuis une notification, coffre verrouillé : le code, puis la page.
+  Future<SafeboxUsage> _charger() async {
+    final c = context.read<SafeboxController>();
+    try {
+      return await c.fetchUsage();
+    } on SafeboxHttpException catch (e) {
+      if (e.code != 'SAFEBOX_LOCKED' || !mounted || !await showSafeboxUnlock(context)) rethrow;
+      return c.fetchUsage();
+    }
   }
 
   Future<void> _recharger() async {
     final c = context.read<SafeboxController>();
-    setState(() => _usage = c.fetchUsage());
+    setState(() => _usage = _charger());
     await Future.wait([_usage.then((_) {}, onError: (_) {}), c.refreshOverview()]);
   }
 
