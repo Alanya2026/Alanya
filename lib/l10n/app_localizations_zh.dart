@@ -9625,16 +9625,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String safeboxOriginalSize(String size) {
-    return '如不压缩，您的文件将占用 $size';
-  }
-
-  @override
-  String safeboxFreeAsOriginals(String size) {
-    return '还可存放约 $size 的原始照片和视频';
-  }
-
-  @override
   String get safeboxNotifChannel => '上传到保险箱';
 
   @override
@@ -10230,47 +10220,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxUsageTitle => '我的用量';
 
   @override
-  String safeboxUsageDownloadsIn(String month) {
-    return '$month的下载';
-  }
-
-  @override
   String get safeboxUsageNoLimit => '无上限';
-
-  @override
-  String safeboxUsageResets(String date) {
-    return '计数将于 $date 重置。';
-  }
 
   @override
   String safeboxUsageReached(String date) {
     return '已达上限：$date 起可再次下载收到的文件。您自己的文件仍可下载。';
   }
-
-  @override
-  String get safeboxUsageOwn => '我的文件';
-
-  @override
-  String get safeboxUsageReceived => '收到的文件';
-
-  @override
-  String get safeboxUsageReceivedHint => '收到的分享和保存的副本';
-
-  @override
-  String get safeboxUsageUploads => '上传到保险箱';
-
-  @override
-  String get safeboxUsageUploadsHint => '不计入上限';
-
-  @override
-  String get safeboxUsageReadByOthers => '他人下载的我的分享';
-
-  @override
-  String get safeboxUsageReadByOthersHint => '仅供参考，不计入您的用量';
-
-  @override
-  String get safeboxUsageNote =>
-      '下载一开始即计入，即使中断也一样。2 小时内继续下载同一文件不重复计入。达到上限后，您自己的文件仍可下载。';
 
   @override
   String safeboxDownloadsThisMonth(String used, String total) {
@@ -10466,4 +10421,174 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxPinRemovedBody => '您保险箱的 PIN 码已被移除。如果不是您本人请求的，请联系客服。';
+
+  @override
+  String safeboxCompressionTimes(int n) {
+    return '压缩后体积仅为原来的 1/$n';
+  }
+
+  @override
+  String safeboxCompressionPercent(int p) {
+    return '压缩后节省 $p%';
+  }
+
+  @override
+  String get safeboxCompressionTitle => '压缩为您节省的空间';
+
+  @override
+  String get safeboxCompressionIntro => '以 HD 或压缩画质添加照片和视频时，它们在保险箱中占用的空间更少。';
+
+  @override
+  String get safeboxCompressionIfOriginal => '如果全部为原始画质';
+
+  @override
+  String get safeboxCompressionActual => '您的文件实际占用';
+
+  @override
+  String safeboxCompressionRoomFor(String free) {
+    return '在剩余的 $free 中，还可存放约';
+  }
+
+  @override
+  String safeboxCompressionRoomValue(String size) {
+    return '$size 的原始照片和视频';
+  }
+
+  @override
+  String get safeboxCompressionNote => '这是根据您已压缩的照片和视频得出的估算。文档从不压缩。';
+
+  @override
+  String get safeboxGotIt => '知道了';
+
+  @override
+  String get safeboxDownloadsMonthTitle => '本月下载';
+
+  @override
+  String safeboxDownloadsMonthDetail(String used, String total, String date) {
+    return '$used / $total · $date 重置';
+  }
+
+  @override
+  String safeboxDownloadsMonthNoLimitDetail(String used) {
+    return '本月 $used · 无上限';
+  }
+
+  @override
+  String get safeboxFreeUpSubtitle => '查看最大的文件';
+
+  @override
+  String safeboxTrashSubtitle(String size) {
+    return '$size · 自动清空';
+  }
+
+  @override
+  String get safeboxShortTitle => '保险箱';
+
+  @override
+  String get safeboxUsageSubtitle => '您从保险箱下载的内容';
+
+  @override
+  String get safeboxUsageThisMonth => '本月您已下载';
+
+  @override
+  String safeboxUsageOfAllowed(String total) {
+    return '（上限 $total）';
+  }
+
+  @override
+  String safeboxUsageLeft(String size, String date) {
+    return '到 $date 前还剩 $size。';
+  }
+
+  @override
+  String safeboxUsageWhere(String size) {
+    return '这 $size 来自哪里？';
+  }
+
+  @override
+  String get safeboxUsageOwnTitle => '您自己的文件';
+
+  @override
+  String get safeboxUsageOwnHint => '从保险箱打开的照片、视频和文档';
+
+  @override
+  String get safeboxUsageSharedTitle => '别人分享给您的';
+
+  @override
+  String get safeboxUsageSharedHint => '聊天中收到的文件，以及您保存的文件';
+
+  @override
+  String get safeboxUsageNotCounted => '不计入的内容';
+
+  @override
+  String get safeboxUsageUploadsTitle => '向保险箱添加文件';
+
+  @override
+  String safeboxUsageUploadsHint(String size) {
+    return '本月您添加了 $size：添加文件从不计入此上限。';
+  }
+
+  @override
+  String get safeboxUsageOthersTitle => '联系人打开的您的分享';
+
+  @override
+  String safeboxUsageOthersHint(String size) {
+    return '他们下载了您分享的 $size：计入他们的用量，不计入您的。';
+  }
+
+  @override
+  String get safeboxUsageHowTitle => '如何计算？';
+
+  @override
+  String safeboxUsageRuleLimit(int factor, String limit, String quota) {
+    return '每月最多可下载保险箱空间的 $factor 倍（$quota 对应 $limit）。';
+  }
+
+  @override
+  String get safeboxUsageRuleReset => '计数每月 1 日清零。';
+
+  @override
+  String get safeboxUsageRuleResume => '2 小时内重新打开同一文件只计一次。';
+
+  @override
+  String get safeboxUsageRuleOwn => '达到上限后，您自己的文件始终可用。';
+
+  @override
+  String get safeboxSettingsSecurity => '安全';
+
+  @override
+  String get safeboxSettingsOnThisPhone => '在此手机上';
+
+  @override
+  String get safeboxPinRowHint => '在所有设备上打开保险箱时需要输入';
+
+  @override
+  String get safeboxDevicesRowHint => '查看账户在哪些设备上登录，并可退出某台设备';
+
+  @override
+  String get safeboxBackupRowHint => '手机上的照片和视频会自动存入保险箱';
+
+  @override
+  String get safeboxBackupEnabled => '已开启';
+
+  @override
+  String get safeboxBackupDisabled => '已关闭';
+
+  @override
+  String safeboxPlanFreeHint(String size) {
+    return '您的空间：$size。Alanya Plus 提供更多空间。';
+  }
+
+  @override
+  String safeboxUsageRowHint(String used, String total) {
+    return '本月已下载：$used / $total';
+  }
+
+  @override
+  String safeboxPinDigitsEntered(int count) {
+    return '已输入 $count/6 位';
+  }
+
+  @override
+  String get safeboxPinErase => '删除';
 }

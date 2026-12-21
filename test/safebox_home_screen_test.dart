@@ -115,7 +115,7 @@ void main() {
     expect(find.text(fr.safeboxBackupTitle), findsOneWidget);
     expect(find.text(fr.safeboxBackupActivate), findsOneWidget);
     await tester.scrollUntilVisible(find.text(fr.safeboxNewAlbum), 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text(fr.safeboxMyFolders.toUpperCase()), findsOneWidget);
+    expect(find.text(fr.safeboxMyFolders), findsOneWidget); // 21/12/2026 : titres écrits normalement
     for (final r in [fr.safeboxRootPhotos, fr.safeboxRootVideos, fr.safeboxRootAudios, fr.safeboxRootDocuments, fr.safeboxRootAlbums, fr.safeboxRootShare]) {
       expect(find.text(r), findsWidgets, reason: r);
     }

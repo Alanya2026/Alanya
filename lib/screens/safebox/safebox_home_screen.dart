@@ -25,7 +25,9 @@ import '../../widgets/common/app_bottom_sheet.dart';
 import 'safebox_backup_screens.dart';
 import 'safebox_folder_screen.dart';
 import 'safebox_free_up_screen.dart';
+import 'safebox_compression_details.dart';
 import 'safebox_pin_screens.dart';
+import 'safebox_style.dart';
 import 'safebox_settings_screen.dart';
 import 'safebox_transfers_screen.dart';
 import 'safebox_trash_screen.dart';
@@ -268,7 +270,8 @@ class _Accueil extends StatelessWidget {
             else if (!c.unlocked)
               const _Verrouille()
             else ...[
-              _CarteEspace(quota: vue.quota, egress: vue.egressMonth),
+              _CarteEspace(quota: vue.quota),
+              if (vue.egressMonth case final e?) _CarteTelechargements(egress: e),
               const _CarteEtat(),
               const _CarteMemoire(),
               _Titre(l10n.safeboxMyFolders),
@@ -283,12 +286,22 @@ class _Accueil extends StatelessWidget {
   }
 }
 
-class _CarteEspace extends StatelessWidget {
-  const _CarteEspace({required this.quota, this.egress});
-  final SafeboxQuota quota;
+/// Teinte claire d'un dossier racine, lisible sur la carte indigo.
+Color _teinteSurIndigo(SafeboxRoot r) => switch (r) {
+      SafeboxRoot.photos => const Color(0xFFE8EAF6),
+      SafeboxRoot.videos => const Color(0xFF9FA8DA),
+      SafeboxRoot.audios => const Color(0xFF7986CB),
+      SafeboxRoot.documents => const Color(0xFFB197FC),
+      SafeboxRoot.albums => const Color(0xFFE1BEE7),
+      SafeboxRoot.partager => const Color(0xFF80DEEA),
+    };
 
-  /// Téléchargements du mois (21/12/2026) ; null avec un ancien serveur.
-  final SafeboxEgressWindow? egress;
+/// La carte indigo de l'espace (refonte du 21/12/2026) : ce qui est occupé
+/// sur ce qui est offert, une barre par type de fichier, ce qui reste libre,
+/// et ce que la compression a fait gagner, en un bouton qui ouvre le détail.
+class _CarteEspace extends StatelessWidget {
+  const _CarteEspace({required this.quota});
+  final SafeboxQuota quota;
 
   @override
   Widget build(BuildContext context) {
@@ -304,35 +317,37 @@ class _CarteEspace extends StatelessWidget {
     final plan = quota.plus
         ? l10n.safeboxPlanPlus(formatBytes(quota.quotaBytes, l10n))
         : l10n.safeboxPlanFree(formatBytes(quota.quotaBytes, l10n));
-    return _Carte(
+    final gain = safeboxCompressionLabel(l10n, quota);
+    const blanc = Colors.white;
+    return SafeboxCard(
+      color: kSafeboxHero,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
               Expanded(
-                child: Text(l10n.safeboxSpaceTitle,
-                    style: context.text.labelLarge?.copyWith(color: context.colors.onSurfaceVariant)),
+                child: Text(l10n.safeboxSpaceTitle, style: context.text.bodyMedium?.copyWith(color: kSafeboxHeroMuted)),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-                decoration: BoxDecoration(color: context.semantic.brandContainer, borderRadius: AppRadius.brPill),
-                child: Text(plan, style: context.text.labelMedium?.copyWith(color: context.colors.primary)),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(color: blanc.withValues(alpha: 0.14), borderRadius: AppRadius.brPill),
+                child: Text(plan, style: context.text.labelMedium?.copyWith(color: blanc, fontWeight: FontWeight.w500)),
               ),
             ],
           ),
-          AppSpacing.vGapSm,
+          AppSpacing.vGapMd,
           Text.rich(TextSpan(children: [
             TextSpan(
               text: formatBytes(quota.usedBytes, l10n),
-              style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+              style: context.text.headlineMedium?.copyWith(color: blanc, fontWeight: FontWeight.w700, letterSpacing: -0.5),
             ),
             TextSpan(
-              text: '  ${l10n.safeboxQuotaOutOf(formatBytes(quota.quotaBytes, l10n))}',
-              style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+              text: ' ${l10n.safeboxQuotaOutOf(formatBytes(quota.quotaBytes, l10n))}',
+              style: context.text.titleSmall?.copyWith(color: kSafeboxHeroMuted),
             ),
           ])),
-          AppSpacing.vGapSm,
+          AppSpacing.vGapMd,
           ClipRRect(
             borderRadius: AppRadius.brPill,
             child: SizedBox(
@@ -343,51 +358,81 @@ class _CarteEspace extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   for (var i = 0; i < parts.length; i += 1) ...[
-                    if (i > 0) const SizedBox(width: 2),
-                    Expanded(flex: flex[i], child: ColoredBox(color: safeboxRootColor(parts[i].root))),
+                    if (i > 0) const SizedBox(width: 3),
+                    Expanded(flex: flex[i], child: ColoredBox(color: _teinteSurIndigo(parts[i].root))),
                   ],
-                  if (reste > 0) Expanded(flex: reste, child: ColoredBox(color: context.colors.surfaceContainerHighest)),
+                  if (reste > 0) Expanded(flex: reste, child: ColoredBox(color: blanc.withValues(alpha: 0.14))),
                 ],
               ),
             ),
           ),
-          AppSpacing.vGapSm,
-          Wrap(
-            spacing: AppSpacing.md,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (final p in parts)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
+          if (parts.isNotEmpty) ...[
+            AppSpacing.vGapMd,
+            LayoutBuilder(
+              builder: (context, c) {
+                final largeur = (c.maxWidth - AppSpacing.lg) / 2;
+                return Wrap(
+                  spacing: AppSpacing.lg,
+                  runSpacing: AppSpacing.sm,
                   children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(color: safeboxRootColor(p.root), shape: BoxShape.circle),
-                    ),
-                    const SizedBox(width: 6),
-                    Text('${SafeboxController.rootLabel(p.root, l10n)} ${formatBytes(p.bytes, l10n)}',
-                        style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+                    for (final p in parts)
+                      SizedBox(
+                        width: largeur,
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(color: _teinteSurIndigo(p.root), shape: BoxShape.circle),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(SafeboxController.rootLabel(p.root, l10n),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: context.text.bodySmall?.copyWith(color: const Color(0xFFE8EAF6))),
+                            ),
+                            Text(formatBytes(p.bytes, l10n),
+                                style: context.text.bodySmall?.copyWith(color: blanc, fontWeight: FontWeight.w500)),
+                          ],
+                        ),
+                      ),
                   ],
-                ),
-            ],
-          ),
-          AppSpacing.vGapSm,
+                );
+              },
+            ),
+          ],
+          AppSpacing.vGapMd,
+          Divider(height: 1, color: blanc.withValues(alpha: 0.14)),
+          AppSpacing.vGapMd,
           Text(l10n.safeboxFreeSpace(formatBytes(quota.freeBytes, l10n)),
-              style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
-          // 21/12/2026 : ce que la compression a fait gagner, et ce que
-          // l'espace libre peut encore recevoir en photos et vidéos d'origine.
-          if (quota.originalBytesToShow case final origine?) ...[
-            AppSpacing.vGapXs,
-            Text(l10n.safeboxOriginalSize(formatBytes(origine, l10n)),
-                style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+              style: context.text.bodySmall?.copyWith(color: kSafeboxHeroMuted)),
+          // Ce que la compression a fait gagner : un bouton, le détail à un toucher.
+          if (gain != null) ...[
+            AppSpacing.vGapSm,
+            Material(
+              color: blanc.withValues(alpha: 0.14),
+              borderRadius: AppRadius.brPill,
+              child: InkWell(
+                borderRadius: AppRadius.brPill,
+                onTap: () => showSafeboxCompressionDetails(context, quota),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(gain,
+                            style: context.text.bodySmall?.copyWith(color: blanc, fontWeight: FontWeight.w500)),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(Icons.info_outline, size: 18, color: blanc, semanticLabel: l10n.safeboxCompressionTitle),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
-          if (quota.freeBytesAsOriginals case final contenance?) ...[
-            AppSpacing.vGapXs,
-            Text(l10n.safeboxFreeAsOriginals(formatBytes(contenance, l10n)),
-                style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
-          ],
-          if (egress case final e?) _LigneTelechargements(egress: e),
           if (quota.overQuota) ...[
             AppSpacing.vGapSm,
             _Depassement(purgeAfter: context.watch<EntitlementService>().current.purgeAfter),
@@ -398,32 +443,67 @@ class _CarteEspace extends StatelessWidget {
   }
 }
 
-/// « Téléchargements : 2,1 Go sur 3 Go ce mois-ci » (21/12/2026), orange dès
-/// 80 %, rouge à 100 % ; un appui ouvre « Ma consommation ».
-class _LigneTelechargements extends StatelessWidget {
-  const _LigneTelechargements({required this.egress});
+/// « Téléchargements du mois » (21/12/2026) : un anneau, orange dès 80 %,
+/// rouge à 100 % ; un appui ouvre « Ma consommation ».
+class _CarteTelechargements extends StatelessWidget {
+  const _CarteTelechargements({required this.egress});
   final SafeboxEgressWindow egress;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final limite = egress.limitBytes;
-    final couleur = egress.nearLimit ? safeboxEgressColor(context, egress) : context.colors.onSurfaceVariant;
-    final texte = limite == null
-        ? l10n.safeboxDownloadsThisMonthNoLimit(formatBytes(egress.usedBytes, l10n))
-        : l10n.safeboxDownloadsThisMonth(formatBytes(egress.usedBytes, l10n), formatBytes(limite, l10n));
-    return InkWell(
-      onTap: () => showSafeboxUsage(context),
-      borderRadius: AppRadius.brSm,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-        child: Row(
-          children: [
-            Icon(Icons.download_outlined, size: 16, color: couleur),
-            AppSpacing.hGapXs,
-            Expanded(child: Text(texte, style: context.text.bodySmall?.copyWith(color: couleur))),
-            Icon(Icons.chevron_right, size: 16, color: context.colors.onSurfaceVariant),
-          ],
+    final couleur = safeboxEgressColor(context, egress);
+    final ratio = egress.ratio;
+    final detail = limite == null
+        ? l10n.safeboxDownloadsMonthNoLimitDetail(formatBytes(egress.usedBytes, l10n))
+        : l10n.safeboxDownloadsMonthDetail(
+            formatBytes(egress.usedBytes, l10n), formatBytes(limite, l10n), safeboxDayMonth(l10n, egress.resetsAt));
+    return SafeboxCard(
+      padding: EdgeInsets.zero,
+      child: InkWell(
+        onTap: () => showSafeboxUsage(context),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.lg, AppSpacing.md, AppSpacing.lg),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 56,
+                height: 56,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox.expand(
+                      child: CircularProgressIndicator(
+                        value: ratio ?? 0,
+                        strokeWidth: 6,
+                        strokeCap: StrokeCap.round,
+                        color: couleur,
+                        backgroundColor: context.colors.surfaceContainerHighest,
+                      ),
+                    ),
+                    if (ratio != null)
+                      Text('${(egress.usedBytes * 100 / limite!).round()} %',
+                          style: context.text.labelMedium?.copyWith(color: couleur, fontWeight: FontWeight.w700))
+                    else
+                      Icon(Icons.download_outlined, color: couleur),
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.lg),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.safeboxDownloadsMonthTitle, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w500)),
+                    const SizedBox(height: 2),
+                    Text(detail, style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: context.colors.outline),
+            ],
+          ),
         ),
       ),
     );
@@ -688,57 +768,52 @@ class _GrilleRacines extends StatelessWidget {
     final l10n = context.l10n;
     final vue = context.watch<SafeboxController>().overview;
     if (vue == null) return const SizedBox.shrink();
+    // Trois colonnes (refonte du 21/12/2026) : une tuile par dossier, l'icône
+    // au-dessus, le nombre puis la taille.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
       child: GridView.count(
-        crossAxisCount: 2,
+        crossAxisCount: 3,
         shrinkWrap: true,
         physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: AppSpacing.sm,
-        crossAxisSpacing: AppSpacing.sm,
-        childAspectRatio: 2.0,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 0.92,
         children: [
           for (final r in roots)
-            Material(
-              color: context.colors.surface,
-              borderRadius: AppRadius.brMd,
-              child: InkWell(
-                borderRadius: AppRadius.brMd,
-                onTap: vue.rootIds[r] == null ? null : () => _ouvrirRacine(context, r),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(color: context.semantic.brandContainer, borderRadius: AppRadius.brSm),
-                        child: Icon(safeboxRootIcon(r), color: context.colors.primary, size: AppIconSize.sm),
-                      ),
-                      AppSpacing.hGapSm,
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(SafeboxController.rootLabel(r, l10n),
-                                maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
-                            // Le nombre et la taille sur deux lignes : sur une seule, la taille
-                            // était coupée dans une demi-largeur d'écran.
-                            Text(
-                              switch (vue.quota.byRoot[r]) {
-                                final u? when u.files > 0 =>
-                                  '${l10n.safeboxFilesCount(u.files)}\n${formatBytes(u.bytes, l10n)}',
-                                _ => l10n.safeboxRootSummary(0, ''),
-                              },
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
-                            ),
-                          ],
+            Container(
+              decoration: const BoxDecoration(borderRadius: BorderRadius.all(Radius.circular(16)), boxShadow: AppShadows.subtle),
+              child: Material(
+                color: context.colors.surface,
+                borderRadius: const BorderRadius.all(Radius.circular(16)),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: vue.rootIds[r] == null ? null : () => _ouvrirRacine(context, r),
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SafeboxIconTile(
+                          icon: safeboxRootIcon(r),
+                          color: r == SafeboxRoot.partager ? AppColors.safeboxShare : null,
+                          background: r == SafeboxRoot.partager ? AppColors.safeboxShareContainer : null,
                         ),
-                      ),
-                    ],
+                        const Spacer(),
+                        Text(SafeboxController.rootLabel(r, l10n),
+                            maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
+                        const SizedBox(height: 2),
+                        Text(
+                          switch (vue.quota.byRoot[r]) {
+                            final u? when u.files > 0 => '${l10n.safeboxFilesCount(u.files)}\n${formatBytes(u.bytes, l10n)}',
+                            _ => l10n.safeboxRootSummary(0, ''),
+                          },
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -940,32 +1015,31 @@ class _LignesBas extends StatelessWidget {
     final l10n = context.l10n;
     final c = context.watch<SafeboxController>();
     final corbeille = c.overview?.quota.trashBytes ?? 0;
-    return _Carte(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          ListTile(
-            leading: Icon(Icons.cleaning_services_outlined, color: context.colors.onSurfaceVariant),
-            title: Text(l10n.safeboxFreeUpTitle),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              await Navigator.push(context, MaterialPageRoute(builder: (_) => const SafeboxFreeUpScreen()));
-              if (context.mounted) await c.refreshOverview();
-            },
-          ),
-          const Divider(height: 1),
-          ListTile(
-            leading: Icon(Icons.delete_outline, color: context.colors.onSurfaceVariant),
-            title: Text(l10n.safeboxTrash),
-            subtitle: corbeille > 0 ? Text(formatBytes(corbeille, l10n)) : null,
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () async {
-              await Navigator.push(context, MaterialPageRoute(builder: (_) => const SafeboxTrashScreen()));
-              if (context.mounted) await c.refreshOverview();
-            },
-          ),
-        ],
-      ),
+    return SafeboxRowGroup(
+      rows: [
+        SafeboxRow(
+          icon: Icons.cleaning_services_outlined,
+          iconColor: context.semantic.warning,
+          iconBackground: context.semantic.warningContainer,
+          title: l10n.safeboxFreeUpTitle,
+          subtitle: l10n.safeboxFreeUpSubtitle,
+          onTap: () async {
+            await Navigator.push(context, MaterialPageRoute(builder: (_) => const SafeboxFreeUpScreen()));
+            if (context.mounted) await c.refreshOverview();
+          },
+        ),
+        SafeboxRow(
+          icon: Icons.delete_outline,
+          iconColor: context.colors.onSurfaceVariant,
+          iconBackground: context.semantic.surfaceMuted,
+          title: l10n.safeboxTrash,
+          subtitle: corbeille > 0 ? l10n.safeboxTrashSubtitle(formatBytes(corbeille, l10n)) : l10n.safeboxTrashEmpty,
+          onTap: () async {
+            await Navigator.push(context, MaterialPageRoute(builder: (_) => const SafeboxTrashScreen()));
+            if (context.mounted) await c.refreshOverview();
+          },
+        ),
+      ],
     );
   }
 }
@@ -978,11 +1052,8 @@ class _Titre extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.sm),
-        child: Text(
-          texte.toUpperCase(),
-          style: context.text.labelMedium?.copyWith(color: context.colors.onSurfaceVariant, letterSpacing: 0.4),
-        ),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.lg, AppSpacing.sm),
+        child: Text(texte, style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w500)),
       );
 }
 

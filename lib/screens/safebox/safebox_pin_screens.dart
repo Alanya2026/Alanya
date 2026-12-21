@@ -152,6 +152,122 @@ class SafeboxPinFieldState extends State<SafeboxPinField> {
   }
 }
 
+/// Le code PIN au clavier de l'application (refonte du 21/12/2026) : six
+/// points et un pavé de chiffres, comme une application bancaire ; pas de
+/// clavier du téléphone. [onCompleted] au sixième chiffre.
+class SafeboxPinPad extends StatefulWidget {
+  const SafeboxPinPad({super.key, required this.onCompleted, this.enabled = true});
+
+  final ValueChanged<String> onCompleted;
+  final bool enabled;
+
+  @override
+  State<SafeboxPinPad> createState() => SafeboxPinPadState();
+}
+
+class SafeboxPinPadState extends State<SafeboxPinPad> {
+  String _code = '';
+
+  /// Vide les points (après un code faux).
+  void clear() => setState(() => _code = '');
+
+  void _taper(String chiffre) {
+    if (!widget.enabled || _code.length >= 6) return;
+    HapticFeedback.selectionClick();
+    setState(() => _code += chiffre);
+    if (_code.length == 6) widget.onCompleted(_code);
+  }
+
+  void _effacer() {
+    if (!widget.enabled || _code.isEmpty) return;
+    HapticFeedback.selectionClick();
+    setState(() => _code = _code.substring(0, _code.length - 1));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    Widget touche(String chiffre) => _Touche(
+          label: chiffre,
+          onTap: widget.enabled ? () => _taper(chiffre) : null,
+          child: Text(chiffre, style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w400)),
+        );
+    return Column(
+      children: [
+        Semantics(
+          label: l10n.safeboxPinDigitsEntered(_code.length),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              for (var i = 0; i < 6; i += 1)
+                Container(
+                  width: 16,
+                  height: 16,
+                  margin: const EdgeInsets.symmetric(horizontal: 8),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i < _code.length ? context.colors.primary : Colors.transparent,
+                    border: Border.all(color: context.colors.primary, width: 2),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        AppSpacing.vGapXl,
+        for (final rangee in const [
+          ['1', '2', '3'],
+          ['4', '5', '6'],
+          ['7', '8', '9'],
+        ])
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.md),
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (final c in rangee) touche(c)]),
+          ),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const SizedBox(width: 72 + 2 * 14),
+            touche('0'),
+            _Touche(
+              label: l10n.safeboxPinErase,
+              fond: Colors.transparent,
+              onTap: widget.enabled ? _effacer : null,
+              child: Icon(Icons.backspace_outlined, color: context.colors.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _Touche extends StatelessWidget {
+  const _Touche({required this.label, required this.child, this.onTap, this.fond});
+  final String label;
+  final Widget child;
+  final VoidCallback? onTap;
+  final Color? fond;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: Semantics(
+          button: true,
+          label: label,
+          excludeSemantics: true,
+          child: Material(
+            color: fond ?? context.semantic.surfaceMuted,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(width: 72, height: 72, child: Center(child: child)),
+            ),
+          ),
+        ),
+      );
+}
+
 /// Une page qui demande un code à 6 chiffres et le rend (null si on quitte).
 class _PagePin extends StatefulWidget {
   const _PagePin({required this.title, required this.subtitle, this.check});
@@ -167,7 +283,7 @@ class _PagePin extends StatefulWidget {
 }
 
 class _PagePinState extends State<_PagePin> {
-  final _champ = GlobalKey<SafeboxPinFieldState>();
+  final _champ = GlobalKey<SafeboxPinPadState>();
   String? _erreur;
   bool _occupe = false;
 
@@ -197,7 +313,7 @@ class _PagePinState extends State<_PagePin> {
           titre: widget.title,
           sousTitre: widget.subtitle,
           erreur: _erreur,
-          champ: SafeboxPinField(key: _champ, onCompleted: _saisi, enabled: !_occupe),
+          champ: SafeboxPinPad(key: _champ, onCompleted: _saisi, enabled: !_occupe),
           occupe: _occupe,
         ),
       );
@@ -225,9 +341,16 @@ class _CorpsPin extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(AppSpacing.xl),
           children: [
-            Icon(Icons.lock_outline, size: 48, color: context.colors.primary),
+            Center(
+              child: Container(
+                width: 80,
+                height: 80,
+                decoration: BoxDecoration(color: context.semantic.brandContainer, shape: BoxShape.circle),
+                child: Icon(Icons.lock_outline, size: 36, color: context.colors.primary),
+              ),
+            ),
             AppSpacing.vGapLg,
-            Text(titre, textAlign: TextAlign.center, style: context.text.titleLarge),
+            Text(titre, textAlign: TextAlign.center, style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w500)),
             AppSpacing.vGapSm,
             Text(sousTitre,
                 textAlign: TextAlign.center,
@@ -290,7 +413,7 @@ class SafeboxUnlockScreen extends StatefulWidget {
 }
 
 class _SafeboxUnlockScreenState extends State<SafeboxUnlockScreen> {
-  final _champ = GlobalKey<SafeboxPinFieldState>();
+  final _champ = GlobalKey<SafeboxPinPadState>();
   String? _erreur;
   bool _occupe = false;
 
@@ -324,7 +447,7 @@ class _SafeboxUnlockScreenState extends State<SafeboxUnlockScreen> {
         sousTitre: l10n.safeboxUnlockSubtitle,
         erreur: _erreur,
         occupe: _occupe,
-        champ: SafeboxPinField(key: _champ, onCompleted: _saisi, enabled: !_occupe),
+        champ: SafeboxPinPad(key: _champ, onCompleted: _saisi, enabled: !_occupe),
         bas: [
           Center(child: TextButton(onPressed: _occupe ? null : _oublie, child: Text(l10n.safeboxPinForgot))),
         ],

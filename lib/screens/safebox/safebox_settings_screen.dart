@@ -14,9 +14,12 @@ import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/services/billing/entitlement_service.dart';
+import '../../providers/auth_provider.dart';
+import '../../talky_models.dart' show User;
 import '../../core/services/billing/entitlements.dart';
 import '../../core/services/safebox/safebox_controller.dart';
 import '../../core/services/safebox/safebox_phone_cleanup.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
@@ -24,6 +27,7 @@ import '../billing/subscription_screen.dart';
 import '../profile/connected_devices_screen.dart';
 import 'safebox_backup_screens.dart';
 import 'safebox_pin_screens.dart';
+import 'safebox_style.dart';
 import 'safebox_usage_screen.dart';
 
 Future<void> showSafeboxSettings(BuildContext context) =>
@@ -58,81 +62,173 @@ class _SafeboxSettingsScreenState extends State<SafeboxSettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final muet = context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant);
+    final c = context.watch<SafeboxController>();
+    final muet = context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant, height: 1.4);
     Widget choix(SafeboxPhoneCleanup valeur, String titre, String detail) => RadioListTile<SafeboxPhoneCleanup>(
           value: valeur,
+          contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           title: Text(titre),
           subtitle: Text(detail),
         );
+    // Refonte du 21/12/2026 (maquette validée) : le profil en tête, puis des
+    // groupes de lignes, chacune avec une phrase qui dit ce qu'elle fait.
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.safeboxSettingsTitle)),
+      backgroundColor: context.semantic.surfaceMuted,
+      appBar: safeboxHeroAppBar(context, title: l10n.safeboxSettingsTitle),
       body: _choix == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
               children: [
-                const _MonOffre(),
-                const _MaConsommation(),
-                // Code PIN (21/12/2026) et appareils du compte (déconnexion).
-                ListTile(
-                  leading: const Icon(Icons.lock_outline),
-                  title: Text(l10n.safeboxPinTitle),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(context.watch<SafeboxController>().pinEnabled ? l10n.safeboxPinOn : l10n.safeboxPinOff,
-                          style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
-                      const Icon(Icons.chevron_right),
-                    ],
-                  ),
-                  onTap: () => showSafeboxPinSettings(context),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.devices_outlined),
-                  title: Text(l10n.qrDevicesTitle),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ConnectedDevicesScreen())),
-                ),
-                const Divider(height: 1),
+                const _EnTeteProfil(),
                 AppSpacing.vGapLg,
-                Padding(
-                  padding: AppSpacing.screenH,
-                  child: Text(l10n.safeboxCleanupSection.toUpperCase(),
-                      style: context.text.labelMedium?.copyWith(color: context.colors.onSurfaceVariant, letterSpacing: 0.8)),
+                const SafeboxRowGroup(rows: [_MonOffre(), _MaConsommation()]),
+                SafeboxRowGroup(
+                  title: l10n.safeboxSettingsSecurity,
+                  rows: [
+                    SafeboxRow(
+                      icon: Icons.lock_outline,
+                      iconColor: context.semantic.success,
+                      iconBackground: context.semantic.successContainer,
+                      title: l10n.safeboxPinTitle,
+                      subtitle: l10n.safeboxPinRowHint,
+                      value: c.pinEnabled ? l10n.safeboxPinOn : l10n.safeboxPinOff,
+                      valueColor: c.pinEnabled ? context.semantic.success : null,
+                      onTap: () => showSafeboxPinSettings(context),
+                    ),
+                    SafeboxRow(
+                      icon: Icons.devices_outlined,
+                      title: l10n.qrDevicesTitle,
+                      subtitle: l10n.safeboxDevicesRowHint,
+                      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ConnectedDevicesScreen())),
+                    ),
+                  ],
                 ),
-                RadioGroup<SafeboxPhoneCleanup>(
-                  groupValue: _choix,
-                  onChanged: _choisir,
+                SafeboxRowGroup(
+                  title: l10n.safeboxSettingsOnThisPhone,
+                  rows: [
+                    SafeboxRow(
+                      icon: Icons.cloud_sync_outlined,
+                      title: l10n.safeboxBackupTitle,
+                      subtitle: l10n.safeboxBackupRowHint,
+                      value: c.backupSettings.enabled ? l10n.safeboxBackupEnabled : l10n.safeboxBackupDisabled,
+                      onTap: () => showSafeboxBackupSetup(context),
+                    ),
+                    // L'application de bureau (Windows, Linux) : sa page de téléchargement.
+                    SafeboxRow(
+                      icon: Icons.computer_outlined,
+                      iconColor: AppColors.safeboxShare,
+                      iconBackground: AppColors.safeboxShareContainer,
+                      title: l10n.safeboxDesktopTitle,
+                      subtitle: l10n.safeboxDesktopHint,
+                      trailingIcon: Icons.open_in_new,
+                      onTap: () => launchUrl(Uri.parse('https://www.alanya237.com/coffre'), mode: LaunchMode.externalApplication),
+                    ),
+                  ],
+                ),
+                // Les trois choix restent affichés, chacun avec ce qu'il fait :
+                // aucune photo ne doit quitter le téléphone par surprise.
+                SafeboxCard(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      choix(SafeboxPhoneCleanup.keep, l10n.safeboxCleanupKeep, l10n.safeboxCleanupKeepHint),
-                      choix(SafeboxPhoneCleanup.ask, l10n.safeboxCleanupAsk, l10n.safeboxCleanupAskHint),
-                      choix(SafeboxPhoneCleanup.always, l10n.safeboxCleanupAlways, l10n.safeboxCleanupAlwaysHint),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, AppSpacing.xs),
+                        child: Text(l10n.safeboxCleanupSection.toUpperCase(),
+                            style: context.text.labelMedium?.copyWith(
+                                color: context.colors.onSurfaceVariant, letterSpacing: 0.4, fontWeight: FontWeight.w500)),
+                      ),
+                      RadioGroup<SafeboxPhoneCleanup>(
+                        groupValue: _choix,
+                        onChanged: _choisir,
+                        child: Column(
+                          children: [
+                            choix(SafeboxPhoneCleanup.keep, l10n.safeboxCleanupKeep, l10n.safeboxCleanupKeepHint),
+                            choix(SafeboxPhoneCleanup.ask, l10n.safeboxCleanupAsk, l10n.safeboxCleanupAskHint),
+                            choix(SafeboxPhoneCleanup.always, l10n.safeboxCleanupAlways, l10n.safeboxCleanupAlwaysHint),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.sm),
+                        child: Text(l10n.safeboxCleanupNote, style: muet),
+                      ),
                     ],
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.sm, AppSpacing.md, AppSpacing.lg),
-                  child: Text(l10n.safeboxCleanupNote, style: muet),
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.cloud_sync_outlined),
-                  title: Text(l10n.safeboxBackupTitle),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => showSafeboxBackupSetup(context),
-                ),
-                const Divider(height: 1),
-                // L'application de bureau (Windows, Linux) : sa page de téléchargement.
-                ListTile(
-                  leading: const Icon(Icons.computer_outlined),
-                  title: Text(l10n.safeboxDesktopTitle),
-                  subtitle: Text(l10n.safeboxDesktopHint),
-                  trailing: const Icon(Icons.open_in_new),
-                  onTap: () => launchUrl(Uri.parse('https://www.alanya237.com/coffre'), mode: LaunchMode.externalApplication),
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// L'en-tête indigo : l'initiale, le nom, l'adresse (masquée) ou le numéro,
+/// et l'offre.
+class _EnTeteProfil extends StatelessWidget {
+  const _EnTeteProfil();
+
+  /// « cl******@exemple.cm » : de quoi reconnaître son adresse.
+  static String? _masquer(String email) {
+    final e = email.trim();
+    final at = e.lastIndexOf('@');
+    if (at < 1) return null;
+    final debut = e.substring(0, at.clamp(1, 2));
+    return '$debut${'*' * (at - debut.length).clamp(3, 8)}${e.substring(at)}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    // Sans le service de connexion (tests d'écran) : pas de nom ni d'adresse.
+    User? user;
+    try {
+      user = context.watch<AuthProvider>().currentUser;
+    } on ProviderNotFoundException {
+      user = null;
+    }
+    final quota = context.watch<SafeboxController>().overview?.quota;
+    final nom = (user?.nom.trim().isNotEmpty ?? false) ? user!.nom.trim() : (user?.pseudo ?? '');
+    final contact = user == null ? '' : (_masquer(user.email) ?? user.alanyaPhone);
+    final plan = quota == null
+        ? null
+        : quota.plus
+            ? l10n.safeboxPlanPlus(formatBytes(quota.quotaBytes, l10n))
+            : l10n.safeboxPlanFree(formatBytes(quota.quotaBytes, l10n));
+    return Container(
+      color: kSafeboxHero,
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.xl),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 28,
+            backgroundColor: Colors.white,
+            child: Text(nom.isEmpty ? '?' : nom.characters.first.toUpperCase(),
+                style: context.text.titleLarge?.copyWith(color: kSafeboxHero, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(nom, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: context.text.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w500)),
+                if (contact.isNotEmpty)
+                  Text(contact, maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: context.text.bodySmall?.copyWith(color: kSafeboxHeroMuted)),
+                if (plan != null) ...[
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.16), borderRadius: AppRadius.brPill),
+                    child: Text(plan, style: context.text.labelMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w500)),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -163,20 +259,13 @@ class _MonOffre extends StatelessWidget {
       final date = safeboxDayMonth(l10n, fin);
       detail = periode!.autoRenew ? l10n.safeboxPlanRenews(date) : l10n.safeboxPlanEnds(date);
     } else {
-      detail = plus ? l10n.safeboxPlanPlus(espace) : l10n.safeboxPlanFree(espace);
+      detail = plus ? l10n.safeboxPlanPlus(espace) : l10n.safeboxPlanFreeHint(espace);
     }
-    return ListTile(
-      leading: const Icon(Icons.workspace_premium_outlined),
-      title: Text(l10n.safeboxSettingsMyPlan),
-      subtitle: Text(detail),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(plus ? 'Alanya Plus' : l10n.safeboxPlanFreeName,
-              style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
-          const Icon(Icons.chevron_right),
-        ],
-      ),
+    return SafeboxRow(
+      icon: Icons.workspace_premium_outlined,
+      title: l10n.safeboxSettingsMyPlan,
+      subtitle: detail,
+      value: plus ? 'Alanya Plus' : l10n.safeboxPlanFreeName,
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
     );
   }
@@ -194,19 +283,21 @@ class _MaConsommation extends StatelessWidget {
     final mois = vue?.egressMonth;
     final quota = vue?.quota;
     String? detail;
+    String? valeur;
     if (mois != null && mois.limitBytes != null) {
-      detail = l10n.safeboxDownloadsThisMonth(formatBytes(mois.usedBytes, l10n), formatBytes(mois.limitBytes!, l10n));
+      detail = l10n.safeboxUsageRowHint(formatBytes(mois.usedBytes, l10n), formatBytes(mois.limitBytes!, l10n));
+      valeur = '${(mois.usedBytes * 100 / mois.limitBytes!).round()} %';
     } else if (quota != null) {
       detail = l10n.safeboxQuotaUsed(formatBytes(quota.usedBytes, l10n), formatBytes(quota.quotaBytes, l10n));
     }
-    final alerte = mois != null && mois.nearLimit;
-    return ListTile(
-      leading: Icon(Icons.data_usage_outlined, color: alerte ? safeboxEgressColor(context, mois) : null),
-      title: Text(l10n.safeboxUsageTitle),
-      subtitle: detail == null
-          ? null
-          : Text(detail, style: alerte ? TextStyle(color: safeboxEgressColor(context, mois)) : null),
-      trailing: const Icon(Icons.chevron_right),
+    return SafeboxRow(
+      icon: Icons.bar_chart_rounded,
+      iconColor: AppColors.safeboxShare,
+      iconBackground: AppColors.safeboxShareContainer,
+      title: l10n.safeboxUsageTitle,
+      subtitle: detail,
+      value: valeur,
+      valueColor: mois == null ? null : safeboxEgressColor(context, mois),
       onTap: () => showSafeboxUsage(context),
     );
   }

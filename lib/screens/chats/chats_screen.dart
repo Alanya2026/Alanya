@@ -35,6 +35,7 @@ import '../../widgets/chat/message_status_icon.dart';
 import '../home/glass_nav_bar.dart' show kGlassNavBarSpace;
 import 'chat_detail_screen.dart';
 import 'new_chat_screen.dart';
+import '../safebox/safebox_home_screen.dart';
 import 'select_members_screen.dart';
 import '../../core/errors/app_error.dart';
 import '../../core/utils/contact_aliases.dart';
@@ -389,6 +390,29 @@ class _ChatsScreenState extends State<ChatsScreen> {
               },
             ),
           ] else ...[
+            // Le coffre-fort, fonctionnalité phare (21/12/2026) : à un toucher
+            // depuis les discussions, sans passer par le profil.
+            if (!_searchOpen)
+              Padding(
+                padding: const EdgeInsets.only(right: AppSpacing.xs),
+                child: FilledButton.tonalIcon(
+                  key: const ValueKey('chats-open-safebox'),
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SafeboxHomeScreen()),
+                  ),
+                  // Le thème donne aux boutons pleins toute la largeur : dans la
+                  // barre, elle est sans limite et la barre entière disparaissait.
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 40),
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  ),
+                  icon: const Icon(Icons.lock_outline, size: 18),
+                  label: Text(context.l10n.safeboxShortTitle),
+                ),
+              ),
             IconButton(
               icon: Icon(_searchOpen ? Icons.close_rounded : Icons.search_rounded),
               tooltip: _searchOpen ? context.l10n.closeSearch : context.l10n.commonSearch,

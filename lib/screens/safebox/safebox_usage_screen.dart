@@ -1,8 +1,8 @@
-//  « Ma consommation » (21/12/2026) : l'espace du coffre, puis ce que
-//  l'inscrit a téléchargé ce mois-ci face à sa limite (3 fois l'espace offert
-//  par défaut, réglé dans l'admin), jour par jour, et d'où ça vient. Les envois
-//  vers le coffre et ses partages lus par d'autres sont montrés pour
-//  information : ils ne comptent pas pour lui.
+//  « Ma consommation » (refonte du 21/12/2026, maquette validée) : en mots
+//  simples, ce que l'inscrit a téléchargé ce mois-ci face à sa limite, d'où
+//  ça vient, ce qui ne compte pas, et comment ça marche. Ses envois vers le
+//  coffre et ses partages ouverts par d'autres sont dits pour information :
+//  ils ne comptent pas pour lui.
 
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
@@ -17,13 +17,12 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
 import '../../l10n/app_localizations.dart';
 import 'safebox_pin_screens.dart';
+import 'safebox_style.dart';
 
 Future<void> showSafeboxUsage(BuildContext context) =>
     Navigator.push(context, MaterialPageRoute(builder: (_) => const SafeboxUsageScreen()));
 
-/// « le 1er janvier » est trop propre à chaque langue : la date seule, comme
-/// le reste de l'application (« 1 janvier »), ou « 01/01 » sans données de
-/// langue.
+/// « 1 janvier », ou « 01/01 » sans données de langue.
 String safeboxDayMonth(AppLocalizations l10n, DateTime? d) {
   if (d == null) return '';
   final t = d.toLocal();
@@ -34,14 +33,11 @@ String safeboxDayMonth(AppLocalizations l10n, DateTime? d) {
   }
 }
 
-String _nomDuMois(AppLocalizations l10n, SafeboxUsage u) {
-  final ym = u.yearMonth;
-  if (ym == null) return u.period;
-  try {
-    return DateFormat.MMMM(l10n.localeName).format(DateTime(ym.year, ym.month));
-  } catch (_) {
-    return u.period;
-  }
+/// Couleur d'une jauge de téléchargement : orange dès 80 %, rouge à 100 %.
+Color safeboxEgressColor(BuildContext context, SafeboxEgressWindow w) {
+  if (w.reached) return context.colors.error;
+  if (w.nearLimit) return Colors.orange.shade700;
+  return context.colors.primary;
 }
 
 class SafeboxUsageScreen extends StatefulWidget {
@@ -80,9 +76,10 @@ class _SafeboxUsageScreenState extends State<SafeboxUsageScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final vue = context.watch<SafeboxController>().overview;
+    final quota = context.watch<SafeboxController>().overview?.quota;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.safeboxUsageTitle)),
+      backgroundColor: context.semantic.surfaceMuted,
+      appBar: safeboxHeroAppBar(context, title: l10n.safeboxUsageTitle, subtitle: l10n.safeboxUsageSubtitle),
       body: RefreshIndicator(
         onRefresh: _recharger,
         child: FutureBuilder<SafeboxUsage>(
@@ -90,9 +87,8 @@ class _SafeboxUsageScreenState extends State<SafeboxUsageScreen> {
           builder: (context, snap) {
             final u = snap.data;
             return ListView(
-              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
               children: [
-                if (vue != null) _CarteEspace(quota: vue.quota),
                 if (snap.connectionState != ConnectionState.done)
                   const Padding(padding: EdgeInsets.all(AppSpacing.xxxl), child: Center(child: CircularProgressIndicator()))
                 else if (u == null)
@@ -105,13 +101,10 @@ class _SafeboxUsageScreenState extends State<SafeboxUsageScreen> {
                     ),
                   )
                 else ...[
-                  _CarteMois(usage: u),
-                  _Lignes(usage: u),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.lg),
-                    child: Text(l10n.safeboxUsageNote,
-                        style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
-                  ),
+                  _CeMois(usage: u),
+                  _DouViennent(usage: u),
+                  _NeComptePas(usage: u),
+                  _CommentCaMarche(usage: u, quotaBytes: quota?.quotaBytes),
                 ],
               ],
             );
@@ -122,122 +115,68 @@ class _SafeboxUsageScreenState extends State<SafeboxUsageScreen> {
   }
 }
 
-class _Carte extends StatelessWidget {
-  const _Carte({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
-        decoration: BoxDecoration(borderRadius: AppRadius.brMd, boxShadow: AppShadows.subtle),
-        child: Material(
-          color: context.colors.surface,
-          borderRadius: AppRadius.brMd,
-          clipBehavior: Clip.antiAlias,
-          child: Padding(padding: AppSpacing.card, child: child),
-        ),
-      );
-}
-
-class _Jauge extends StatelessWidget {
-  const _Jauge({required this.ratio, required this.color});
-  final double ratio;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => ClipRRect(
-        borderRadius: AppRadius.brPill,
-        child: LinearProgressIndicator(
-          value: ratio,
-          minHeight: 8,
-          color: color,
-          backgroundColor: context.colors.surfaceContainerHighest,
-        ),
-      );
-}
-
-/// Couleur d'une jauge de téléchargement : orange dès 80 %, rouge à 100 %.
-Color safeboxEgressColor(BuildContext context, SafeboxEgressWindow w) {
-  if (w.reached) return context.colors.error;
-  if (w.nearLimit) return Colors.orange.shade700;
-  return context.colors.primary;
-}
-
-class _CarteEspace extends StatelessWidget {
-  const _CarteEspace({required this.quota});
-  final SafeboxQuota quota;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return _Carte(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.safeboxSpaceTitle, style: context.text.labelLarge?.copyWith(color: context.colors.onSurfaceVariant)),
-          AppSpacing.vGapSm,
-          Text(l10n.safeboxQuotaUsed(formatBytes(quota.usedBytes, l10n), formatBytes(quota.quotaBytes, l10n)),
-              style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-          AppSpacing.vGapSm,
-          _Jauge(ratio: quota.ratio, color: quota.overQuota ? context.colors.error : context.colors.primary),
-        ],
-      ),
-    );
-  }
-}
-
-class _CarteMois extends StatelessWidget {
-  const _CarteMois({required this.usage});
+/// « Ce mois-ci, vous avez téléchargé 2,1 Go sur les 3 Go permis. »
+class _CeMois extends StatelessWidget {
+  const _CeMois({required this.usage});
   final SafeboxUsage usage;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final w = usage.window;
-    final ratio = w.ratio;
-    final couleur = safeboxEgressColor(context, w);
     final limite = usage.limitBytes;
-    return _Carte(
+    final couleur = safeboxEgressColor(context, w);
+    final date = safeboxDayMonth(l10n, usage.resetsAt);
+    final reste = limite == null ? null : (limite - usage.usedBytes).clamp(0, limite);
+    return SafeboxCard(
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(l10n.safeboxUsageDownloadsIn(_nomDuMois(l10n, usage)),
-                    style: context.text.labelLarge?.copyWith(color: context.colors.onSurfaceVariant)),
-              ),
-              if (ratio != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 2),
-                  decoration: BoxDecoration(color: couleur.withValues(alpha: 0.12), borderRadius: AppRadius.brPill),
-                  child: Text('${(usage.usedBytes * 100 / limite!).round()} %',
-                      style: context.text.labelMedium?.copyWith(color: couleur, fontWeight: FontWeight.w600)),
-                ),
-            ],
-          ),
+          Text(l10n.safeboxUsageThisMonth, style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
           AppSpacing.vGapSm,
           Text.rich(TextSpan(children: [
             TextSpan(
               text: formatBytes(usage.usedBytes, l10n),
-              style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+              style: context.text.headlineMedium?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.5),
             ),
             TextSpan(
-              text: limite == null ? '  ${l10n.safeboxUsageNoLimit}' : '  ${l10n.safeboxQuotaOutOf(formatBytes(limite, l10n))}',
-              style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+              text: ' ${limite == null ? l10n.safeboxUsageNoLimit : l10n.safeboxUsageOfAllowed(formatBytes(limite, l10n))}',
+              style: context.text.titleSmall?.copyWith(color: context.colors.onSurfaceVariant),
             ),
           ])),
-          if (ratio != null) ...[
-            AppSpacing.vGapSm,
-            _Jauge(ratio: ratio, color: couleur),
-          ],
-          AppSpacing.vGapLg,
-          _Barres(usage: usage),
-          if (usage.current && usage.resetsAt != null) ...[
+          if (w.ratio case final ratio?) ...[
             AppSpacing.vGapMd,
-            Text(
-              w.reached ? l10n.safeboxUsageReached(safeboxDayMonth(l10n, usage.resetsAt)) : l10n.safeboxUsageResets(safeboxDayMonth(l10n, usage.resetsAt)),
-              style: context.text.bodySmall?.copyWith(color: w.reached ? couleur : context.colors.onSurfaceVariant),
+            ClipRRect(
+              borderRadius: AppRadius.brPill,
+              child: LinearProgressIndicator(
+                value: ratio,
+                minHeight: 12,
+                color: couleur,
+                backgroundColor: context.colors.surfaceContainerHighest,
+              ),
+            ),
+          ],
+          if (usage.current && reste != null && date.isNotEmpty) ...[
+            AppSpacing.vGapMd,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: AppSpacing.md),
+              decoration: BoxDecoration(
+                color: w.reached ? context.colors.errorContainer : context.semantic.brandContainer.withValues(alpha: 0.6),
+                borderRadius: AppRadius.brMd,
+              ),
+              child: Row(
+                children: [
+                  Icon(w.reached ? Icons.block : Icons.event_outlined,
+                      size: 20, color: w.reached ? context.colors.error : context.colors.primary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      w.reached ? l10n.safeboxUsageReached(date) : l10n.safeboxUsageLeft(formatBytes(reste, l10n), date),
+                      style: context.text.bodyMedium?.copyWith(height: 1.4),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ],
@@ -246,97 +185,179 @@ class _CarteMois extends StatelessWidget {
   }
 }
 
-/// Une barre par jour du mois : ses fichiers en bas, ce qu'il a reçu au-dessus.
-class _Barres extends StatelessWidget {
-  const _Barres({required this.usage});
+class _LigneExpliquee extends StatelessWidget {
+  const _LigneExpliquee({required this.marque, required this.titre, required this.detail, this.valeur});
+  final Widget marque;
+  final String titre;
+  final String detail;
+  final String? valeur;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          marque,
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(titre, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w500)),
+                const SizedBox(height: 2),
+                Text(detail, style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant, height: 1.4)),
+              ],
+            ),
+          ),
+          if (valeur != null) ...[
+            AppSpacing.hGapSm,
+            Text(valeur!, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+          ],
+        ],
+      );
+}
+
+Widget _pastille(Color c) => Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Container(width: 12, height: 12, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
+    );
+
+/// « D'où viennent ces 2,1 Go ? » : ses propres fichiers, ce qu'on lui a partagé.
+class _DouViennent extends StatelessWidget {
+  const _DouViennent({required this.usage});
   final SafeboxUsage usage;
 
   @override
   Widget build(BuildContext context) {
-    final ym = usage.yearMonth;
-    if (ym == null) return const SizedBox.shrink();
-    final nbJours = DateUtils.getDaysInMonth(ym.year, ym.month);
-    final parJour = {for (final d in usage.days) d.dayOfMonth: d};
-    final max = usage.days.fold<int>(0, (m, d) => d.totalBytes > m ? d.totalBytes : m);
-    final sien = context.colors.primary;
-    final recu = context.colors.tertiary;
     final l10n = context.l10n;
-    String jour(int j) => safeboxDayMonth(l10n, DateTime(ym.year, ym.month, j));
-    return Column(
-      children: [
-        SizedBox(
-          height: 72,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (var j = 1; j <= nbJours; j += 1)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 1),
-                    child: Builder(builder: (_) {
-                      final d = parJour[j];
-                      if (d == null || max == 0 || d.totalBytes == 0) {
-                        return Container(height: 2, color: context.colors.surfaceContainerHighest);
-                      }
-                      final h = 72 * d.totalBytes / max;
-                      final hSien = h * d.ownBytes / d.totalBytes;
-                      return Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Container(height: h - hSien, color: recu),
-                          Container(height: hSien, color: sien),
-                        ],
-                      );
-                    }),
-                  ),
+    final sien = usage.ownBytes;
+    final recu = usage.receivedBytes + usage.keptBytes;
+    final partage = context.semantic.info;
+    return SafeboxCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.safeboxUsageWhere(formatBytes(usage.usedBytes, l10n)),
+              style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w500)),
+          if (sien + recu > 0) ...[
+            AppSpacing.vGapMd,
+            ClipRRect(
+              borderRadius: AppRadius.brPill,
+              child: SizedBox(
+                height: 10,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (sien > 0) Expanded(flex: _part(sien, sien + recu), child: ColoredBox(color: context.colors.primary)),
+                    if (sien > 0 && recu > 0) const SizedBox(width: 2),
+                    if (recu > 0) Expanded(flex: _part(recu, sien + recu), child: ColoredBox(color: partage)),
+                  ],
                 ),
-            ],
-          ),
-        ),
-        AppSpacing.vGapXs,
-        Row(
-          children: [
-            Text(jour(1), style: context.text.labelSmall?.copyWith(color: context.colors.onSurfaceVariant)),
-            const Spacer(),
-            Text(jour(nbJours), style: context.text.labelSmall?.copyWith(color: context.colors.onSurfaceVariant)),
+              ),
+            ),
           ],
-        ),
-      ],
+          AppSpacing.vGapLg,
+          _LigneExpliquee(
+            marque: _pastille(context.colors.primary),
+            titre: l10n.safeboxUsageOwnTitle,
+            detail: l10n.safeboxUsageOwnHint,
+            valeur: formatBytes(sien, l10n),
+          ),
+          AppSpacing.vGapLg,
+          _LigneExpliquee(
+            marque: _pastille(partage),
+            titre: l10n.safeboxUsageSharedTitle,
+            detail: l10n.safeboxUsageSharedHint,
+            valeur: formatBytes(recu, l10n),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _Lignes extends StatelessWidget {
-  const _Lignes({required this.usage});
+/// Une part sur mille, jamais nulle (les flex de Flutter sont des entiers).
+int _part(int octets, int total) => (octets * 1000 / total).round().clamp(1, 1000);
+
+/// « Ce qui ne compte pas » : ses ajouts, et ses partages ouverts par d'autres.
+class _NeComptePas extends StatelessWidget {
+  const _NeComptePas({required this.usage});
   final SafeboxUsage usage;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    Widget ligne(Color couleur, String titre, String? detail, int octets) => ListTile(
-          leading: Container(
-            width: 12,
-            height: 12,
-            decoration: BoxDecoration(color: couleur, borderRadius: BorderRadius.circular(3)),
-          ),
-          minLeadingWidth: 12,
-          title: Text(titre),
-          subtitle: detail == null ? null : Text(detail),
-          trailing: Text(formatBytes(octets, l10n),
-              style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w600)),
-        );
-    return _Carte(
+    final coche = Container(
+      width: 32,
+      height: 32,
+      decoration: BoxDecoration(color: context.semantic.successContainer, shape: BoxShape.circle),
+      child: Icon(Icons.check, size: 18, color: context.semantic.success),
+    );
+    return SafeboxCard(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ligne(context.colors.primary, l10n.safeboxUsageOwn, null, usage.ownBytes),
-          const Divider(height: 1),
-          ligne(context.colors.tertiary, l10n.safeboxUsageReceived, l10n.safeboxUsageReceivedHint,
-              usage.receivedBytes + usage.keptBytes),
-          const Divider(height: 1),
-          ligne(Colors.teal, l10n.safeboxUsageUploads, l10n.safeboxUsageUploadsHint, usage.uploadBytes),
-          const Divider(height: 1),
-          ligne(context.colors.outline, l10n.safeboxUsageReadByOthers, l10n.safeboxUsageReadByOthersHint,
-              usage.readByOthersBytes),
+          Text(l10n.safeboxUsageNotCounted, style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w500)),
+          AppSpacing.vGapLg,
+          _LigneExpliquee(
+            marque: coche,
+            titre: l10n.safeboxUsageUploadsTitle,
+            detail: l10n.safeboxUsageUploadsHint(formatBytes(usage.uploadBytes, l10n)),
+          ),
+          AppSpacing.vGapLg,
+          _LigneExpliquee(
+            marque: coche,
+            titre: l10n.safeboxUsageOthersTitle,
+            detail: l10n.safeboxUsageOthersHint(formatBytes(usage.readByOthersBytes, l10n)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// « Comment ça marche ? » en quatre règles courtes.
+class _CommentCaMarche extends StatelessWidget {
+  const _CommentCaMarche({required this.usage, required this.quotaBytes});
+  final SafeboxUsage usage;
+  final int? quotaBytes;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final limite = usage.limitBytes;
+    final espace = quotaBytes;
+    final regles = [
+      if (limite != null && usage.factor > 0 && espace != null)
+        l10n.safeboxUsageRuleLimit(usage.factor, formatBytes(limite, l10n), formatBytes(espace, l10n)),
+      l10n.safeboxUsageRuleReset,
+      l10n.safeboxUsageRuleResume,
+      l10n.safeboxUsageRuleOwn,
+    ];
+    return SafeboxCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.safeboxUsageHowTitle, style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w500)),
+          AppSpacing.vGapMd,
+          for (final r in regles)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(color: context.colors.primary, shape: BoxShape.circle),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(r, style: context.text.bodyMedium?.copyWith(height: 1.45))),
+                ],
+              ),
+            ),
         ],
       ),
     );

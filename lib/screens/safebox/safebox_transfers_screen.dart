@@ -15,6 +15,7 @@ import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
 import '../../talky_api_client.dart';
+import 'safebox_style.dart';
 import 'safebox_widgets.dart';
 
 /// Ouvre les transferts en plein écran (depuis un dossier).
@@ -50,8 +51,15 @@ class SafeboxTransfersView extends StatelessWidget {
       length: 2,
       initialIndex: initialTab,
       child: Scaffold(
+        backgroundColor: context.semantic.surfaceMuted,
+        // Refonte du 21/12/2026 : en-tête indigo, onglets en pilules.
         appBar: AppBar(
-          title: Text(l10n.safeboxTabTransfers),
+          backgroundColor: kSafeboxHero,
+          foregroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          title: Text(l10n.safeboxTabTransfers,
+              style: context.text.titleLarge?.copyWith(color: Colors.white, fontWeight: FontWeight.w500)),
+          actionsIconTheme: const IconThemeData(color: Colors.white),
           actions: [
             if (finis)
               TextButton(
@@ -59,13 +67,31 @@ class SafeboxTransfersView extends StatelessWidget {
                   c.uploads.clearFinished();
                   c.exports.clearFinished();
                 },
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
                 child: Text(l10n.safeboxClearFinished),
               ),
           ],
-          bottom: TabBar(tabs: [
-            Tab(text: '${l10n.safeboxUploadsTab} · ${envois.where(safeboxUploadActive).length}'),
-            Tab(text: '${l10n.safeboxDownloadsTab} · ${telechargements.where((t) => !t.finished).length}'),
-          ]),
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(64),
+            child: Container(
+              height: 48,
+              margin: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.lg),
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
+              child: TabBar(
+                indicator: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                indicatorSize: TabBarIndicatorSize.tab,
+                dividerColor: Colors.transparent,
+                labelColor: kSafeboxHero,
+                unselectedLabelColor: const Color(0xFFE8EAF6),
+                labelStyle: context.text.labelLarge?.copyWith(fontWeight: FontWeight.w500),
+                tabs: [
+                  Tab(text: '${l10n.safeboxUploadsTab} · ${envois.where(safeboxUploadActive).length}'),
+                  Tab(text: '${l10n.safeboxDownloadsTab} · ${telechargements.where((t) => !t.finished).length}'),
+                ],
+              ),
+            ),
+          ),
         ),
         body: TabBarView(children: [
           _Envois(jobs: envois),
@@ -124,31 +150,39 @@ class _Envois extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(l10n.safeboxBytesOf(formatBytes(envoye, l10n), formatBytes(total, l10n)),
-                    style: context.text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-                AppSpacing.vGapSm,
+                    style: context.text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
+                AppSpacing.vGapMd,
                 ClipRRect(
                   borderRadius: AppRadius.brPill,
-                  child: LinearProgressIndicator(value: total <= 0 ? 0 : envoye / total, minHeight: 6),
+                  child: LinearProgressIndicator(
+                    value: total <= 0 ? 0 : envoye / total,
+                    minHeight: 8,
+                    backgroundColor: context.colors.surfaceContainerHighest,
+                  ),
                 ),
-                AppSpacing.vGapXs,
+                AppSpacing.vGapMd,
                 Wrap(
-                  alignment: WrapAlignment.end,
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
                   children: [
                     if (enPause)
-                      TextButton.icon(
+                      OutlinedButton.icon(
+                        style: _pilule,
                         onPressed: c.uploads.resumePaused,
-                        icon: const Icon(Icons.play_arrow),
+                        icon: const Icon(Icons.play_arrow, size: 18),
                         label: Text(l10n.safeboxResumeAll),
                       ),
                     if (enMarche)
-                      TextButton.icon(
+                      OutlinedButton.icon(
+                        style: _pilule,
                         onPressed: c.uploads.pauseAll,
-                        icon: const Icon(Icons.pause),
+                        icon: const Icon(Icons.pause, size: 18),
                         label: Text(l10n.safeboxPauseAll),
                       ),
-                    TextButton.icon(
+                    OutlinedButton.icon(
                       onPressed: () => _toutAnnuler(context, enCours),
-                      icon: const Icon(Icons.close),
+                      style: _pilule.copyWith(foregroundColor: WidgetStatePropertyAll(context.colors.error)),
+                      icon: const Icon(Icons.close, size: 18),
                       label: Text(l10n.safeboxCancelAll),
                     ),
                   ],
@@ -168,6 +202,14 @@ class _Envois extends StatelessWidget {
     );
   }
 }
+
+/// Un bouton en pilule, à sa largeur : le thème donne aux boutons toute la
+/// largeur disponible, et ils s'empilaient au lieu de tenir côte à côte.
+final ButtonStyle _pilule = OutlinedButton.styleFrom(
+  minimumSize: const Size(0, 40),
+  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+);
 
 /// « Tout annuler » (07/12/2026, retours d'un testeur) : après
 /// confirmation, tous les envois pas encore arrivés partent de la liste ;
@@ -417,11 +459,8 @@ class _Titre extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, AppSpacing.xs),
-        child: Text(
-          texte.toUpperCase(),
-          style: context.text.labelMedium?.copyWith(color: context.colors.onSurfaceVariant, letterSpacing: 0.4),
-        ),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.lg, AppSpacing.sm),
+        child: Text(texte, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w500)),
       );
 }
 
@@ -433,14 +472,5 @@ class _Carte extends StatelessWidget {
   // Le fond est un Material, et non une décoration : les ListTile y peignent
   // leur effet d'appui.
   @override
-  Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
-        decoration: BoxDecoration(borderRadius: AppRadius.brMd, boxShadow: AppShadows.subtle),
-        child: Material(
-          color: context.colors.surface,
-          borderRadius: AppRadius.brMd,
-          clipBehavior: Clip.antiAlias,
-          child: Padding(padding: padding, child: child),
-        ),
-      );
+  Widget build(BuildContext context) => SafeboxCard(padding: padding, child: child);
 }

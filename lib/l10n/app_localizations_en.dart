@@ -10195,16 +10195,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String safeboxOriginalSize(String size) {
-    return 'Without compression, your files would take up $size';
-  }
-
-  @override
-  String safeboxFreeAsOriginals(String size) {
-    return 'Room for about $size more of original photos and videos';
-  }
-
-  @override
   String get safeboxNotifChannel => 'Uploads to SafeBox';
 
   @override
@@ -10883,49 +10873,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safeboxUsageTitle => 'My usage';
 
   @override
-  String safeboxUsageDownloadsIn(String month) {
-    return 'Downloads in $month';
-  }
-
-  @override
   String get safeboxUsageNoLimit => 'no limit';
-
-  @override
-  String safeboxUsageResets(String date) {
-    return 'The counter resets on $date.';
-  }
 
   @override
   String safeboxUsageReached(String date) {
     return 'Limit reached: you can download received files again on $date. Your own files stay available.';
   }
-
-  @override
-  String get safeboxUsageOwn => 'My files';
-
-  @override
-  String get safeboxUsageReceived => 'Received files';
-
-  @override
-  String get safeboxUsageReceivedHint =>
-      'Shares you received and copies you kept';
-
-  @override
-  String get safeboxUsageUploads => 'Uploads to SafeBox';
-
-  @override
-  String get safeboxUsageUploadsHint => 'Not counted';
-
-  @override
-  String get safeboxUsageReadByOthers => 'My shares downloaded by others';
-
-  @override
-  String get safeboxUsageReadByOthersHint =>
-      'For your information, not counted for you';
-
-  @override
-  String get safeboxUsageNote =>
-      'A download counts as soon as it starts, even if it\'s interrupted. Resuming the same file within 2 hours doesn\'t count. When the limit is reached, your own files stay available.';
 
   @override
   String safeboxDownloadsThisMonth(String used, String total) {
@@ -11132,4 +11085,185 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get safeboxPinRemovedBody =>
       'Your SafeBox PIN code was removed. If you didn\'t ask for this, contact support.';
+
+  @override
+  String safeboxCompressionTimes(int n) {
+    return '$n× lighter thanks to compression';
+  }
+
+  @override
+  String safeboxCompressionPercent(int p) {
+    return '$p% lighter thanks to compression';
+  }
+
+  @override
+  String get safeboxCompressionTitle => 'What compression saves you';
+
+  @override
+  String get safeboxCompressionIntro =>
+      'When you add photos and videos in HD or Compressed, they take up less space in your SafeBox.';
+
+  @override
+  String get safeboxCompressionIfOriginal =>
+      'If everything were in original quality';
+
+  @override
+  String get safeboxCompressionActual => 'What your files take up';
+
+  @override
+  String safeboxCompressionRoomFor(String free) {
+    return 'Your $free of free space still fits about';
+  }
+
+  @override
+  String safeboxCompressionRoomValue(String size) {
+    return '$size of original photos and videos';
+  }
+
+  @override
+  String get safeboxCompressionNote =>
+      'This is an estimate, based on the photos and videos you\'ve already compressed. Documents are never compressed.';
+
+  @override
+  String get safeboxGotIt => 'Got it';
+
+  @override
+  String get safeboxDownloadsMonthTitle => 'Downloads this month';
+
+  @override
+  String safeboxDownloadsMonthDetail(String used, String total, String date) {
+    return '$used of $total · resets on $date';
+  }
+
+  @override
+  String safeboxDownloadsMonthNoLimitDetail(String used) {
+    return '$used this month · no limit';
+  }
+
+  @override
+  String get safeboxFreeUpSubtitle => 'See your largest files';
+
+  @override
+  String safeboxTrashSubtitle(String size) {
+    return '$size · emptied automatically';
+  }
+
+  @override
+  String get safeboxShortTitle => 'SafeBox';
+
+  @override
+  String get safeboxUsageSubtitle => 'What you download from your SafeBox';
+
+  @override
+  String get safeboxUsageThisMonth => 'This month, you\'ve downloaded';
+
+  @override
+  String safeboxUsageOfAllowed(String total) {
+    return 'of the $total allowed';
+  }
+
+  @override
+  String safeboxUsageLeft(String size, String date) {
+    return 'You have $size left until $date.';
+  }
+
+  @override
+  String safeboxUsageWhere(String size) {
+    return 'Where do these $size come from?';
+  }
+
+  @override
+  String get safeboxUsageOwnTitle => 'Your own files';
+
+  @override
+  String get safeboxUsageOwnHint =>
+      'Photos, videos and documents opened from your SafeBox';
+
+  @override
+  String get safeboxUsageSharedTitle => 'What others shared with you';
+
+  @override
+  String get safeboxUsageSharedHint =>
+      'Files received in your chats, and the ones you kept';
+
+  @override
+  String get safeboxUsageNotCounted => 'What doesn\'t count';
+
+  @override
+  String get safeboxUsageUploadsTitle => 'Adding files to your SafeBox';
+
+  @override
+  String safeboxUsageUploadsHint(String size) {
+    return 'You added $size this month: adding files never counts toward this limit.';
+  }
+
+  @override
+  String get safeboxUsageOthersTitle => 'Your shares opened by your contacts';
+
+  @override
+  String safeboxUsageOthersHint(String size) {
+    return 'They downloaded $size of what you shared: it counts for them, not for you.';
+  }
+
+  @override
+  String get safeboxUsageHowTitle => 'How does it work?';
+
+  @override
+  String safeboxUsageRuleLimit(int factor, String limit, String quota) {
+    return 'Each month, you can download up to $factor times your SafeBox space ($limit for $quota).';
+  }
+
+  @override
+  String get safeboxUsageRuleReset =>
+      'The counter resets on the 1st of each month.';
+
+  @override
+  String get safeboxUsageRuleResume =>
+      'Reopening the same file within 2 hours counts only once.';
+
+  @override
+  String get safeboxUsageRuleOwn =>
+      'If the limit is reached, your own files always stay available.';
+
+  @override
+  String get safeboxSettingsSecurity => 'Security';
+
+  @override
+  String get safeboxSettingsOnThisPhone => 'On this phone';
+
+  @override
+  String get safeboxPinRowHint =>
+      'Asked to open your SafeBox, on all your devices';
+
+  @override
+  String get safeboxDevicesRowHint =>
+      'See where your account is open, and sign out a device';
+
+  @override
+  String get safeboxBackupRowHint =>
+      'Your phone\'s photos and videos go to your SafeBox on their own';
+
+  @override
+  String get safeboxBackupEnabled => 'On';
+
+  @override
+  String get safeboxBackupDisabled => 'Off';
+
+  @override
+  String safeboxPlanFreeHint(String size) {
+    return 'Your space: $size. Alanya Plus gives you more.';
+  }
+
+  @override
+  String safeboxUsageRowHint(String used, String total) {
+    return 'Downloaded this month: $used of $total';
+  }
+
+  @override
+  String safeboxPinDigitsEntered(int count) {
+    return '$count of 6 digits entered';
+  }
+
+  @override
+  String get safeboxPinErase => 'Delete';
 }

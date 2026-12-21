@@ -10048,7 +10048,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String safeboxCompressOriginal(String size) {
-    return 'Qualité d\'origine · $size';
+    return 'Qualité originale · $size';
   }
 
   @override
@@ -10306,16 +10306,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String safeboxFreeSpace(String size) {
     return '$size libres';
-  }
-
-  @override
-  String safeboxOriginalSize(String size) {
-    return 'Sans compression, vos fichiers occuperaient $size';
-  }
-
-  @override
-  String safeboxFreeAsOriginals(String size) {
-    return 'De quoi ranger encore environ $size de photos et vidéos d\'origine';
   }
 
   @override
@@ -10986,7 +10976,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String safeboxEgressMonthlyLimit(String date) {
-    return 'Vous avez atteint votre limite de téléchargement du mois. Elle repart le $date. Vos propres fichiers restent disponibles.';
+    return 'Vous avez atteint votre limite de téléchargement du mois. Elle se réinitialise le $date. Vos propres fichiers restent disponibles.';
   }
 
   @override
@@ -11002,49 +10992,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get safeboxUsageTitle => 'Ma consommation';
 
   @override
-  String safeboxUsageDownloadsIn(String month) {
-    return 'Téléchargements en $month';
-  }
-
-  @override
   String get safeboxUsageNoLimit => 'sans limite';
-
-  @override
-  String safeboxUsageResets(String date) {
-    return 'Le compteur repart le $date.';
-  }
 
   @override
   String safeboxUsageReached(String date) {
     return 'Limite atteinte : les fichiers reçus pourront de nouveau être téléchargés le $date. Vos propres fichiers restent disponibles.';
   }
-
-  @override
-  String get safeboxUsageOwn => 'Mes fichiers';
-
-  @override
-  String get safeboxUsageReceived => 'Fichiers reçus';
-
-  @override
-  String get safeboxUsageReceivedHint => 'Partages reçus et copies gardées';
-
-  @override
-  String get safeboxUsageUploads => 'Envois vers le coffre';
-
-  @override
-  String get safeboxUsageUploadsHint => 'Hors limite';
-
-  @override
-  String get safeboxUsageReadByOthers =>
-      'Mes partages téléchargés par d\'autres';
-
-  @override
-  String get safeboxUsageReadByOthersHint =>
-      'Pour information, ne compte pas pour vous';
-
-  @override
-  String get safeboxUsageNote =>
-      'Un téléchargement compte dès qu\'il commence, même s\'il est interrompu. Reprendre le même fichier dans les 2 heures ne compte pas. Quand la limite est atteinte, vos propres fichiers restent disponibles.';
 
   @override
   String safeboxDownloadsThisMonth(String used, String total) {
@@ -11252,4 +11205,186 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get safeboxPinRemovedBody =>
       'Le code PIN de votre coffre a été retiré. Si vous ne l\'avez pas demandé, contactez le support.';
+
+  @override
+  String safeboxCompressionTimes(int n) {
+    return '$n fois moins lourd grâce à la compression';
+  }
+
+  @override
+  String safeboxCompressionPercent(int p) {
+    return '$p % plus léger grâce à la compression';
+  }
+
+  @override
+  String get safeboxCompressionTitle =>
+      'Ce que la compression vous fait gagner';
+
+  @override
+  String get safeboxCompressionIntro =>
+      'Quand vous ajoutez des photos et des vidéos en HD ou en Compressé, elles prennent moins de place dans votre coffre.';
+
+  @override
+  String get safeboxCompressionIfOriginal =>
+      'Si tout était en qualité originale';
+
+  @override
+  String get safeboxCompressionActual => 'Ce que vos fichiers occupent';
+
+  @override
+  String safeboxCompressionRoomFor(String free) {
+    return 'Dans vos $free libres, il reste de la place pour environ';
+  }
+
+  @override
+  String safeboxCompressionRoomValue(String size) {
+    return '$size de photos et vidéos en qualité originale';
+  }
+
+  @override
+  String get safeboxCompressionNote =>
+      'C\'est une estimation, calculée d\'après les photos et vidéos que vous avez déjà compressées. Les documents ne sont jamais compressés.';
+
+  @override
+  String get safeboxGotIt => 'J\'ai compris';
+
+  @override
+  String get safeboxDownloadsMonthTitle => 'Téléchargements du mois';
+
+  @override
+  String safeboxDownloadsMonthDetail(String used, String total, String date) {
+    return '$used sur $total · se réinitialise le $date';
+  }
+
+  @override
+  String safeboxDownloadsMonthNoLimitDetail(String used) {
+    return '$used ce mois-ci · sans limite';
+  }
+
+  @override
+  String get safeboxFreeUpSubtitle => 'Voir les fichiers les plus lourds';
+
+  @override
+  String safeboxTrashSubtitle(String size) {
+    return '$size · vidée automatiquement';
+  }
+
+  @override
+  String get safeboxShortTitle => 'Coffre';
+
+  @override
+  String get safeboxUsageSubtitle => 'Ce que vous téléchargez depuis le coffre';
+
+  @override
+  String get safeboxUsageThisMonth => 'Ce mois-ci, vous avez téléchargé';
+
+  @override
+  String safeboxUsageOfAllowed(String total) {
+    return 'sur les $total permis';
+  }
+
+  @override
+  String safeboxUsageLeft(String size, String date) {
+    return 'Il vous reste $size jusqu\'au $date.';
+  }
+
+  @override
+  String safeboxUsageWhere(String size) {
+    return 'D\'où viennent ces $size ?';
+  }
+
+  @override
+  String get safeboxUsageOwnTitle => 'Vos propres fichiers';
+
+  @override
+  String get safeboxUsageOwnHint =>
+      'Photos, vidéos et documents ouverts depuis votre coffre';
+
+  @override
+  String get safeboxUsageSharedTitle => 'Ce qu\'on vous a partagé';
+
+  @override
+  String get safeboxUsageSharedHint =>
+      'Fichiers reçus dans vos discussions, et ceux que vous avez gardés';
+
+  @override
+  String get safeboxUsageNotCounted => 'Ce qui ne compte pas';
+
+  @override
+  String get safeboxUsageUploadsTitle => 'Ajouter des fichiers au coffre';
+
+  @override
+  String safeboxUsageUploadsHint(String size) {
+    return 'Vous avez ajouté $size ce mois-ci : les ajouts ne comptent jamais dans cette limite.';
+  }
+
+  @override
+  String get safeboxUsageOthersTitle => 'Vos partages ouverts par vos contacts';
+
+  @override
+  String safeboxUsageOthersHint(String size) {
+    return 'Ils ont téléchargé $size de ce que vous avez partagé : cela compte pour eux, pas pour vous.';
+  }
+
+  @override
+  String get safeboxUsageHowTitle => 'Comment ça marche ?';
+
+  @override
+  String safeboxUsageRuleLimit(int factor, String limit, String quota) {
+    return 'Chaque mois, vous pouvez télécharger jusqu\'à $factor fois l\'espace de votre coffre ($limit pour $quota).';
+  }
+
+  @override
+  String get safeboxUsageRuleReset =>
+      'Le compteur se réinitialise le 1er de chaque mois.';
+
+  @override
+  String get safeboxUsageRuleResume =>
+      'Rouvrir le même fichier dans les 2 heures ne compte qu\'une fois.';
+
+  @override
+  String get safeboxUsageRuleOwn =>
+      'Si la limite est atteinte, vos propres fichiers restent toujours disponibles.';
+
+  @override
+  String get safeboxSettingsSecurity => 'Sécurité';
+
+  @override
+  String get safeboxSettingsOnThisPhone => 'Sur ce téléphone';
+
+  @override
+  String get safeboxPinRowHint =>
+      'Demandé pour ouvrir le coffre, sur tous vos appareils';
+
+  @override
+  String get safeboxDevicesRowHint =>
+      'Voir où votre compte est ouvert, et déconnecter un appareil';
+
+  @override
+  String get safeboxBackupRowHint =>
+      'Les photos et vidéos du téléphone partent seules dans le coffre';
+
+  @override
+  String get safeboxBackupEnabled => 'Activée';
+
+  @override
+  String get safeboxBackupDisabled => 'Désactivée';
+
+  @override
+  String safeboxPlanFreeHint(String size) {
+    return 'Votre espace : $size. Alanya Plus en donne davantage.';
+  }
+
+  @override
+  String safeboxUsageRowHint(String used, String total) {
+    return 'Téléchargé ce mois-ci : $used sur $total';
+  }
+
+  @override
+  String safeboxPinDigitsEntered(int count) {
+    return '$count chiffres saisis sur 6';
+  }
+
+  @override
+  String get safeboxPinErase => 'Effacer';
 }

@@ -16723,7 +16723,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxCompressOriginal.
   ///
   /// In fr, this message translates to:
-  /// **'Qualité d\'origine · {size}'**
+  /// **'Qualité originale · {size}'**
   String safeboxCompressOriginal(String size);
 
   /// No description provided for @safeboxCompressOriginalHint.
@@ -17061,18 +17061,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'{size} libres'**
   String safeboxFreeSpace(String size);
-
-  /// No description provided for @safeboxOriginalSize.
-  ///
-  /// In fr, this message translates to:
-  /// **'Sans compression, vos fichiers occuperaient {size}'**
-  String safeboxOriginalSize(String size);
-
-  /// No description provided for @safeboxFreeAsOriginals.
-  ///
-  /// In fr, this message translates to:
-  /// **'De quoi ranger encore environ {size} de photos et vidéos d\'origine'**
-  String safeboxFreeAsOriginals(String size);
 
   /// Nom du canal Android de la notification d'envoi.
   ///
@@ -18067,7 +18055,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxEgressMonthlyLimit.
   ///
   /// In fr, this message translates to:
-  /// **'Vous avez atteint votre limite de téléchargement du mois. Elle repart le {date}. Vos propres fichiers restent disponibles.'**
+  /// **'Vous avez atteint votre limite de téléchargement du mois. Elle se réinitialise le {date}. Vos propres fichiers restent disponibles.'**
   String safeboxEgressMonthlyLimit(String date);
 
   /// No description provided for @safeboxEgressMonthlyLimitNoDate.
@@ -18088,77 +18076,17 @@ abstract class AppLocalizations {
   /// **'Ma consommation'**
   String get safeboxUsageTitle;
 
-  /// No description provided for @safeboxUsageDownloadsIn.
-  ///
-  /// In fr, this message translates to:
-  /// **'Téléchargements en {month}'**
-  String safeboxUsageDownloadsIn(String month);
-
   /// No description provided for @safeboxUsageNoLimit.
   ///
   /// In fr, this message translates to:
   /// **'sans limite'**
   String get safeboxUsageNoLimit;
 
-  /// No description provided for @safeboxUsageResets.
-  ///
-  /// In fr, this message translates to:
-  /// **'Le compteur repart le {date}.'**
-  String safeboxUsageResets(String date);
-
   /// No description provided for @safeboxUsageReached.
   ///
   /// In fr, this message translates to:
   /// **'Limite atteinte : les fichiers reçus pourront de nouveau être téléchargés le {date}. Vos propres fichiers restent disponibles.'**
   String safeboxUsageReached(String date);
-
-  /// No description provided for @safeboxUsageOwn.
-  ///
-  /// In fr, this message translates to:
-  /// **'Mes fichiers'**
-  String get safeboxUsageOwn;
-
-  /// No description provided for @safeboxUsageReceived.
-  ///
-  /// In fr, this message translates to:
-  /// **'Fichiers reçus'**
-  String get safeboxUsageReceived;
-
-  /// No description provided for @safeboxUsageReceivedHint.
-  ///
-  /// In fr, this message translates to:
-  /// **'Partages reçus et copies gardées'**
-  String get safeboxUsageReceivedHint;
-
-  /// No description provided for @safeboxUsageUploads.
-  ///
-  /// In fr, this message translates to:
-  /// **'Envois vers le coffre'**
-  String get safeboxUsageUploads;
-
-  /// No description provided for @safeboxUsageUploadsHint.
-  ///
-  /// In fr, this message translates to:
-  /// **'Hors limite'**
-  String get safeboxUsageUploadsHint;
-
-  /// No description provided for @safeboxUsageReadByOthers.
-  ///
-  /// In fr, this message translates to:
-  /// **'Mes partages téléchargés par d\'autres'**
-  String get safeboxUsageReadByOthers;
-
-  /// No description provided for @safeboxUsageReadByOthersHint.
-  ///
-  /// In fr, this message translates to:
-  /// **'Pour information, ne compte pas pour vous'**
-  String get safeboxUsageReadByOthersHint;
-
-  /// No description provided for @safeboxUsageNote.
-  ///
-  /// In fr, this message translates to:
-  /// **'Un téléchargement compte dès qu\'il commence, même s\'il est interrompu. Reprendre le même fichier dans les 2 heures ne compte pas. Quand la limite est atteinte, vos propres fichiers restent disponibles.'**
-  String get safeboxUsageNote;
 
   /// No description provided for @safeboxDownloadsThisMonth.
   ///
@@ -18477,6 +18405,282 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Le code PIN de votre coffre a été retiré. Si vous ne l\'avez pas demandé, contactez le support.'**
   String get safeboxPinRemovedBody;
+
+  /// No description provided for @safeboxCompressionTimes.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} fois moins lourd grâce à la compression'**
+  String safeboxCompressionTimes(int n);
+
+  /// No description provided for @safeboxCompressionPercent.
+  ///
+  /// In fr, this message translates to:
+  /// **'{p} % plus léger grâce à la compression'**
+  String safeboxCompressionPercent(int p);
+
+  /// No description provided for @safeboxCompressionTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que la compression vous fait gagner'**
+  String get safeboxCompressionTitle;
+
+  /// No description provided for @safeboxCompressionIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand vous ajoutez des photos et des vidéos en HD ou en Compressé, elles prennent moins de place dans votre coffre.'**
+  String get safeboxCompressionIntro;
+
+  /// No description provided for @safeboxCompressionIfOriginal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si tout était en qualité originale'**
+  String get safeboxCompressionIfOriginal;
+
+  /// No description provided for @safeboxCompressionActual.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vos fichiers occupent'**
+  String get safeboxCompressionActual;
+
+  /// No description provided for @safeboxCompressionRoomFor.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans vos {free} libres, il reste de la place pour environ'**
+  String safeboxCompressionRoomFor(String free);
+
+  /// No description provided for @safeboxCompressionRoomValue.
+  ///
+  /// In fr, this message translates to:
+  /// **'{size} de photos et vidéos en qualité originale'**
+  String safeboxCompressionRoomValue(String size);
+
+  /// No description provided for @safeboxCompressionNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'C\'est une estimation, calculée d\'après les photos et vidéos que vous avez déjà compressées. Les documents ne sont jamais compressés.'**
+  String get safeboxCompressionNote;
+
+  /// No description provided for @safeboxGotIt.
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'ai compris'**
+  String get safeboxGotIt;
+
+  /// No description provided for @safeboxDownloadsMonthTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargements du mois'**
+  String get safeboxDownloadsMonthTitle;
+
+  /// No description provided for @safeboxDownloadsMonthDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'{used} sur {total} · se réinitialise le {date}'**
+  String safeboxDownloadsMonthDetail(String used, String total, String date);
+
+  /// No description provided for @safeboxDownloadsMonthNoLimitDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'{used} ce mois-ci · sans limite'**
+  String safeboxDownloadsMonthNoLimitDetail(String used);
+
+  /// No description provided for @safeboxFreeUpSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir les fichiers les plus lourds'**
+  String get safeboxFreeUpSubtitle;
+
+  /// No description provided for @safeboxTrashSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{size} · vidée automatiquement'**
+  String safeboxTrashSubtitle(String size);
+
+  /// No description provided for @safeboxShortTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coffre'**
+  String get safeboxShortTitle;
+
+  /// No description provided for @safeboxUsageSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous téléchargez depuis le coffre'**
+  String get safeboxUsageSubtitle;
+
+  /// No description provided for @safeboxUsageThisMonth.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce mois-ci, vous avez téléchargé'**
+  String get safeboxUsageThisMonth;
+
+  /// No description provided for @safeboxUsageOfAllowed.
+  ///
+  /// In fr, this message translates to:
+  /// **'sur les {total} permis'**
+  String safeboxUsageOfAllowed(String total);
+
+  /// No description provided for @safeboxUsageLeft.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il vous reste {size} jusqu\'au {date}.'**
+  String safeboxUsageLeft(String size, String date);
+
+  /// No description provided for @safeboxUsageWhere.
+  ///
+  /// In fr, this message translates to:
+  /// **'D\'où viennent ces {size} ?'**
+  String safeboxUsageWhere(String size);
+
+  /// No description provided for @safeboxUsageOwnTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos propres fichiers'**
+  String get safeboxUsageOwnTitle;
+
+  /// No description provided for @safeboxUsageOwnHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photos, vidéos et documents ouverts depuis votre coffre'**
+  String get safeboxUsageOwnHint;
+
+  /// No description provided for @safeboxUsageSharedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qu\'on vous a partagé'**
+  String get safeboxUsageSharedTitle;
+
+  /// No description provided for @safeboxUsageSharedHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichiers reçus dans vos discussions, et ceux que vous avez gardés'**
+  String get safeboxUsageSharedHint;
+
+  /// No description provided for @safeboxUsageNotCounted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui ne compte pas'**
+  String get safeboxUsageNotCounted;
+
+  /// No description provided for @safeboxUsageUploadsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter des fichiers au coffre'**
+  String get safeboxUsageUploadsTitle;
+
+  /// No description provided for @safeboxUsageUploadsHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez ajouté {size} ce mois-ci : les ajouts ne comptent jamais dans cette limite.'**
+  String safeboxUsageUploadsHint(String size);
+
+  /// No description provided for @safeboxUsageOthersTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos partages ouverts par vos contacts'**
+  String get safeboxUsageOthersTitle;
+
+  /// No description provided for @safeboxUsageOthersHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ils ont téléchargé {size} de ce que vous avez partagé : cela compte pour eux, pas pour vous.'**
+  String safeboxUsageOthersHint(String size);
+
+  /// No description provided for @safeboxUsageHowTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment ça marche ?'**
+  String get safeboxUsageHowTitle;
+
+  /// No description provided for @safeboxUsageRuleLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque mois, vous pouvez télécharger jusqu\'à {factor} fois l\'espace de votre coffre ({limit} pour {quota}).'**
+  String safeboxUsageRuleLimit(int factor, String limit, String quota);
+
+  /// No description provided for @safeboxUsageRuleReset.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le compteur se réinitialise le 1er de chaque mois.'**
+  String get safeboxUsageRuleReset;
+
+  /// No description provided for @safeboxUsageRuleResume.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rouvrir le même fichier dans les 2 heures ne compte qu\'une fois.'**
+  String get safeboxUsageRuleResume;
+
+  /// No description provided for @safeboxUsageRuleOwn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si la limite est atteinte, vos propres fichiers restent toujours disponibles.'**
+  String get safeboxUsageRuleOwn;
+
+  /// No description provided for @safeboxSettingsSecurity.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sécurité'**
+  String get safeboxSettingsSecurity;
+
+  /// No description provided for @safeboxSettingsOnThisPhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur ce téléphone'**
+  String get safeboxSettingsOnThisPhone;
+
+  /// No description provided for @safeboxPinRowHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demandé pour ouvrir le coffre, sur tous vos appareils'**
+  String get safeboxPinRowHint;
+
+  /// No description provided for @safeboxDevicesRowHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir où votre compte est ouvert, et déconnecter un appareil'**
+  String get safeboxDevicesRowHint;
+
+  /// No description provided for @safeboxBackupRowHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les photos et vidéos du téléphone partent seules dans le coffre'**
+  String get safeboxBackupRowHint;
+
+  /// No description provided for @safeboxBackupEnabled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activée'**
+  String get safeboxBackupEnabled;
+
+  /// No description provided for @safeboxBackupDisabled.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactivée'**
+  String get safeboxBackupDisabled;
+
+  /// No description provided for @safeboxPlanFreeHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre espace : {size}. Alanya Plus en donne davantage.'**
+  String safeboxPlanFreeHint(String size);
+
+  /// No description provided for @safeboxUsageRowHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargé ce mois-ci : {used} sur {total}'**
+  String safeboxUsageRowHint(String used, String total);
+
+  /// No description provided for @safeboxPinDigitsEntered.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} chiffres saisis sur 6'**
+  String safeboxPinDigitsEntered(int count);
+
+  /// No description provided for @safeboxPinErase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer'**
+  String get safeboxPinErase;
 }
 
 class _AppLocalizationsDelegate

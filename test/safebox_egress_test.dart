@@ -53,7 +53,7 @@ void main() {
         'resetsAt': DateTime(2027, 1, 1, 12).toUtc().toIso8601String(),
       });
       final texte = presenter(fr, e);
-      expect(texte, startsWith('Vous avez atteint votre limite de téléchargement du mois. Elle repart le '));
+      expect(texte, startsWith('Vous avez atteint votre limite de téléchargement du mois. Elle se réinitialise le '));
       expect(texte, endsWith('Vos propres fichiers restent disponibles.'));
       expect(texte, anyOf(contains('janvier'), contains('01/01')));
       expect(presenter(en, TalkyException('limite', 429, code: 'SAFEBOX_MONTHLY_EGRESS_LIMIT', details: const {})),

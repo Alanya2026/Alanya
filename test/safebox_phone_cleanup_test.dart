@@ -116,10 +116,15 @@ void main() {
 
   testWidgets('réglages : les trois choix expliqués, le choix gardé', (tester) async {
     await monter(tester, const SafeboxSettingsScreen());
+    // Refonte du 21/12/2026 : les trois choix sont plus bas, sous le profil
+    // et les autres réglages.
+    await tester.scrollUntilVisible(find.text(fr.safeboxCleanupNote), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text(fr.safeboxCleanupKeepHint), findsOneWidget);
     expect(find.text(fr.safeboxCleanupAskHint), findsOneWidget);
     expect(find.text(fr.safeboxCleanupAlwaysHint), findsOneWidget);
     expect(find.text(fr.safeboxCleanupNote), findsOneWidget);
+    await tester.ensureVisible(find.text(fr.safeboxCleanupAlways));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(fr.safeboxCleanupAlways));
     await tester.pumpAndSettle();
     expect(await SafeboxPhoneCleanup.load(), SafeboxPhoneCleanup.always);
