@@ -1174,4 +1174,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pcBackupResend => 'Send again';
+
+  @override
+  String spaceDownloadsMonth(String used, String total) {
+    return 'Downloads: $used of $total this month';
+  }
+
+  @override
+  String spaceDownloadsMonthNoLimit(String used) {
+    return 'Downloads this month: $used';
+  }
 }

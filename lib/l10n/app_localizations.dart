@@ -18051,6 +18051,138 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Demandes d\'adhésion'**
   String get notifGroupJoinRequestChannel;
+
+  /// No description provided for @safeboxEgressMonthlyLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez atteint votre limite de téléchargement du mois. Elle repart le {date}. Vos propres fichiers restent disponibles.'**
+  String safeboxEgressMonthlyLimit(String date);
+
+  /// No description provided for @safeboxEgressMonthlyLimitNoDate.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez atteint votre limite de téléchargement du mois. Vos propres fichiers restent disponibles.'**
+  String get safeboxEgressMonthlyLimitNoDate;
+
+  /// No description provided for @safeboxShareDownloadLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez déjà téléchargé ce partage {count} fois aujourd\'hui. Réessayez {when}.'**
+  String safeboxShareDownloadLimit(int count, String when);
+
+  /// No description provided for @safeboxUsageTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ma consommation'**
+  String get safeboxUsageTitle;
+
+  /// No description provided for @safeboxUsageDownloadsIn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargements en {month}'**
+  String safeboxUsageDownloadsIn(String month);
+
+  /// No description provided for @safeboxUsageNoLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'sans limite'**
+  String get safeboxUsageNoLimit;
+
+  /// No description provided for @safeboxUsageResets.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le compteur repart le {date}.'**
+  String safeboxUsageResets(String date);
+
+  /// No description provided for @safeboxUsageReached.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limite atteinte : les fichiers reçus pourront de nouveau être téléchargés le {date}. Vos propres fichiers restent disponibles.'**
+  String safeboxUsageReached(String date);
+
+  /// No description provided for @safeboxUsageOwn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes fichiers'**
+  String get safeboxUsageOwn;
+
+  /// No description provided for @safeboxUsageReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichiers reçus'**
+  String get safeboxUsageReceived;
+
+  /// No description provided for @safeboxUsageReceivedHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Partages reçus et copies gardées'**
+  String get safeboxUsageReceivedHint;
+
+  /// No description provided for @safeboxUsageUploads.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envois vers le coffre'**
+  String get safeboxUsageUploads;
+
+  /// No description provided for @safeboxUsageUploadsHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Hors limite'**
+  String get safeboxUsageUploadsHint;
+
+  /// No description provided for @safeboxUsageReadByOthers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes partages téléchargés par d\'autres'**
+  String get safeboxUsageReadByOthers;
+
+  /// No description provided for @safeboxUsageReadByOthersHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pour information, ne compte pas pour vous'**
+  String get safeboxUsageReadByOthersHint;
+
+  /// No description provided for @safeboxUsageNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un téléchargement compte dès qu\'il commence, même s\'il est interrompu. Reprendre le même fichier dans les 2 heures ne compte pas. Quand la limite est atteinte, vos propres fichiers restent disponibles.'**
+  String get safeboxUsageNote;
+
+  /// No description provided for @safeboxDownloadsThisMonth.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargements : {used} sur {total} ce mois-ci'**
+  String safeboxDownloadsThisMonth(String used, String total);
+
+  /// No description provided for @safeboxDownloadsThisMonthNoLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargements ce mois-ci : {used}'**
+  String safeboxDownloadsThisMonthNoLimit(String used);
+
+  /// No description provided for @safeboxSettingsMyPlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon offre'**
+  String get safeboxSettingsMyPlan;
+
+  /// No description provided for @safeboxPlanRenews.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renouvellement le {date}'**
+  String safeboxPlanRenews(String date);
+
+  /// No description provided for @safeboxPlanEnds.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jusqu\'au {date}'**
+  String safeboxPlanEnds(String date);
+
+  /// No description provided for @safeboxPlanFreeName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gratuit'**
+  String get safeboxPlanFreeName;
 }
 
 class _AppLocalizationsDelegate

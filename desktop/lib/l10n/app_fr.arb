@@ -783,5 +783,9 @@
   "pcBackupCancelled": "{n, plural, =1{1 fichier de la sauvegarde annulé : il ne repart pas de lui-même.} other{{n} fichiers de la sauvegarde annulés : ils ne repartent pas d'eux-mêmes.}}",
   "pcBackupResend": "Les renvoyer",
   "@cancelAllConfirm": {"placeholders": {"n": {"type": "int"}}},
-  "@pcBackupCancelled": {"placeholders": {"n": {"type": "int"}}}
+  "@pcBackupCancelled": {"placeholders": {"n": {"type": "int"}}},
+  "spaceDownloadsMonth": "Téléchargements : {used} sur {total} ce mois-ci",
+  "spaceDownloadsMonthNoLimit": "Téléchargements ce mois-ci : {used}",
+  "@spaceDownloadsMonth": {"placeholders": {"used": {"type": "String"}, "total": {"type": "String"}}},
+  "@spaceDownloadsMonthNoLimit": {"placeholders": {"used": {"type": "String"}}}
 }

@@ -41,6 +41,7 @@ import '../../core/services/safebox/safebox_controller.dart';
 import '../../providers/connectivity_provider.dart';
 import '../safebox/safebox_free_up_screen.dart';
 import '../chats/group_invite/group_join_requests_screen.dart';
+import '../safebox/safebox_usage_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.initialTab = 0});
@@ -413,6 +414,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           MaterialPageRoute(builder: (_) => const SubscriptionScreen()),
         ));
       }
+    } else if (type == 'safebox_egress_alert') {
+      // 80 % ou 100 % des téléchargements du mois (21/12/2026) : « Ma consommation ».
+      if (action.fromTap) unawaited(showSafeboxUsage(context));
     } else if (type == 'broadcast') {
       if (action.fromTap) {
         unawaited(_handleBroadcastTap(action.data));

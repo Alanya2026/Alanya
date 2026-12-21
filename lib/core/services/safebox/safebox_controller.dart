@@ -318,6 +318,10 @@ class SafeboxController extends ChangeNotifier {
   bool _demarre = false;
 
   SafeboxOverview? get overview => _overview;
+
+  /// « Ma consommation » (21/12/2026) : le mois [period] (« AAAA-MM »), ou le
+  /// mois en cours.
+  Future<SafeboxUsage> fetchUsage({String? period}) => _api.fetchSafeboxUsage(period: period);
   Object? get overviewError => _overviewError;
   TalkyApiClient get api => _api;
 

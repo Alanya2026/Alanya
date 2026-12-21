@@ -10973,4 +10973,92 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notifGroupJoinRequestChannel => 'Demandes d\'adhésion';
+
+  @override
+  String safeboxEgressMonthlyLimit(String date) {
+    return 'Vous avez atteint votre limite de téléchargement du mois. Elle repart le $date. Vos propres fichiers restent disponibles.';
+  }
+
+  @override
+  String get safeboxEgressMonthlyLimitNoDate =>
+      'Vous avez atteint votre limite de téléchargement du mois. Vos propres fichiers restent disponibles.';
+
+  @override
+  String safeboxShareDownloadLimit(int count, String when) {
+    return 'Vous avez déjà téléchargé ce partage $count fois aujourd\'hui. Réessayez $when.';
+  }
+
+  @override
+  String get safeboxUsageTitle => 'Ma consommation';
+
+  @override
+  String safeboxUsageDownloadsIn(String month) {
+    return 'Téléchargements en $month';
+  }
+
+  @override
+  String get safeboxUsageNoLimit => 'sans limite';
+
+  @override
+  String safeboxUsageResets(String date) {
+    return 'Le compteur repart le $date.';
+  }
+
+  @override
+  String safeboxUsageReached(String date) {
+    return 'Limite atteinte : les fichiers reçus pourront de nouveau être téléchargés le $date. Vos propres fichiers restent disponibles.';
+  }
+
+  @override
+  String get safeboxUsageOwn => 'Mes fichiers';
+
+  @override
+  String get safeboxUsageReceived => 'Fichiers reçus';
+
+  @override
+  String get safeboxUsageReceivedHint => 'Partages reçus et copies gardées';
+
+  @override
+  String get safeboxUsageUploads => 'Envois vers le coffre';
+
+  @override
+  String get safeboxUsageUploadsHint => 'Hors limite';
+
+  @override
+  String get safeboxUsageReadByOthers =>
+      'Mes partages téléchargés par d\'autres';
+
+  @override
+  String get safeboxUsageReadByOthersHint =>
+      'Pour information, ne compte pas pour vous';
+
+  @override
+  String get safeboxUsageNote =>
+      'Un téléchargement compte dès qu\'il commence, même s\'il est interrompu. Reprendre le même fichier dans les 2 heures ne compte pas. Quand la limite est atteinte, vos propres fichiers restent disponibles.';
+
+  @override
+  String safeboxDownloadsThisMonth(String used, String total) {
+    return 'Téléchargements : $used sur $total ce mois-ci';
+  }
+
+  @override
+  String safeboxDownloadsThisMonthNoLimit(String used) {
+    return 'Téléchargements ce mois-ci : $used';
+  }
+
+  @override
+  String get safeboxSettingsMyPlan => 'Mon offre';
+
+  @override
+  String safeboxPlanRenews(String date) {
+    return 'Renouvellement le $date';
+  }
+
+  @override
+  String safeboxPlanEnds(String date) {
+    return 'Jusqu\'au $date';
+  }
+
+  @override
+  String get safeboxPlanFreeName => 'Gratuit';
 }

@@ -1183,4 +1183,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pcBackupResend => 'Les renvoyer';
+
+  @override
+  String spaceDownloadsMonth(String used, String total) {
+    return 'Téléchargements : $used sur $total ce mois-ci';
+  }
+
+  @override
+  String spaceDownloadsMonthNoLimit(String used) {
+    return 'Téléchargements ce mois-ci : $used';
+  }
 }

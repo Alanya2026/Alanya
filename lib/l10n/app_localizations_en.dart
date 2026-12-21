@@ -10848,4 +10848,98 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notifGroupJoinRequestChannel => 'Join requests';
+
+  @override
+  String safeboxEgressMonthlyLimit(String date) {
+    return 'You\'ve reached your monthly download limit. It resets on $date. Your own files stay available.';
+  }
+
+  @override
+  String get safeboxEgressMonthlyLimitNoDate =>
+      'You\'ve reached your monthly download limit. Your own files stay available.';
+
+  @override
+  String safeboxShareDownloadLimit(int count, String when) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'You\'ve already downloaded this share $count times today.',
+      one: 'You\'ve already downloaded this share once today.',
+    );
+    return '$_temp0 Try again $when.';
+  }
+
+  @override
+  String get safeboxUsageTitle => 'My usage';
+
+  @override
+  String safeboxUsageDownloadsIn(String month) {
+    return 'Downloads in $month';
+  }
+
+  @override
+  String get safeboxUsageNoLimit => 'no limit';
+
+  @override
+  String safeboxUsageResets(String date) {
+    return 'The counter resets on $date.';
+  }
+
+  @override
+  String safeboxUsageReached(String date) {
+    return 'Limit reached: you can download received files again on $date. Your own files stay available.';
+  }
+
+  @override
+  String get safeboxUsageOwn => 'My files';
+
+  @override
+  String get safeboxUsageReceived => 'Received files';
+
+  @override
+  String get safeboxUsageReceivedHint =>
+      'Shares you received and copies you kept';
+
+  @override
+  String get safeboxUsageUploads => 'Uploads to SafeBox';
+
+  @override
+  String get safeboxUsageUploadsHint => 'Not counted';
+
+  @override
+  String get safeboxUsageReadByOthers => 'My shares downloaded by others';
+
+  @override
+  String get safeboxUsageReadByOthersHint =>
+      'For your information, not counted for you';
+
+  @override
+  String get safeboxUsageNote =>
+      'A download counts as soon as it starts, even if it\'s interrupted. Resuming the same file within 2 hours doesn\'t count. When the limit is reached, your own files stay available.';
+
+  @override
+  String safeboxDownloadsThisMonth(String used, String total) {
+    return 'Downloads: $used of $total this month';
+  }
+
+  @override
+  String safeboxDownloadsThisMonthNoLimit(String used) {
+    return 'Downloads this month: $used';
+  }
+
+  @override
+  String get safeboxSettingsMyPlan => 'My plan';
+
+  @override
+  String safeboxPlanRenews(String date) {
+    return 'Renews on $date';
+  }
+
+  @override
+  String safeboxPlanEnds(String date) {
+    return 'Until $date';
+  }
+
+  @override
+  String get safeboxPlanFreeName => 'Free';
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:intl/intl.dart';
 
 import '../../talky_api_client.dart' show TalkyException;
 
@@ -73,17 +74,39 @@ String? _messageAvecDetails(AppLocalizations l10n, AppError err) {
   final code = err.code;
   if (code != 'SAFEBOX_FILE_EGRESS_LIMIT'
       && code != 'SAFEBOX_SENDER_EGRESS_LIMIT'
-      && code != 'SAFEBOX_PERSONAL_EGRESS_LIMIT') {
+      && code != 'SAFEBOX_PERSONAL_EGRESS_LIMIT'
+      && code != 'SAFEBOX_MONTHLY_EGRESS_LIMIT'
+      && code != 'SAFEBOX_DOWNLOAD_LIMIT') {
     return null;
   }
   final cause = err.cause;
   final details = cause is TalkyException ? cause.details : null;
+  // Limite du mois (21/12/2026) : la date du 1er, pas une heure.
+  if (code == 'SAFEBOX_MONTHLY_EGRESS_LIMIT') {
+    final d = details == null ? null : DateTime.tryParse('${details['resetsAt'] ?? details['retryAt'] ?? ''}');
+    return d == null ? l10n.safeboxEgressMonthlyLimitNoDate : l10n.safeboxEgressMonthlyLimit(safeboxResetDay(l10n, d));
+  }
   final quand = safeboxRetryWhen(l10n, details == null ? null : details['retryAt']);
+  if (code == 'SAFEBOX_DOWNLOAD_LIMIT') {
+    final n = details == null ? null : int.tryParse('${details['limit'] ?? ''}');
+    return l10n.safeboxShareDownloadLimit(n ?? 3, quand);
+  }
   return switch (code) {
     'SAFEBOX_FILE_EGRESS_LIMIT' => l10n.safeboxEgressFileLimit(quand),
     'SAFEBOX_SENDER_EGRESS_LIMIT' => l10n.safeboxEgressSenderLimit(quand),
     _ => l10n.safeboxEgressPersonalLimit(quand),
   };
+}
+
+/// « 1 janvier », ou « 01/01 » sans données de langue (service hors écran).
+@visibleForTesting
+String safeboxResetDay(AppLocalizations l10n, DateTime d) {
+  final t = d.toLocal();
+  try {
+    return DateFormat.MMMMd(l10n.localeName).format(t);
+  } catch (_) {
+    return '${t.day.toString().padLeft(2, '0')}/${t.month.toString().padLeft(2, '0')}';
+  }
 }
 
 /// « à 14:05 », « demain à 14:05 », ou « plus tard » sans heure lisible.

@@ -26,6 +26,7 @@ import 'safebox_free_up_screen.dart';
 import 'safebox_settings_screen.dart';
 import 'safebox_transfers_screen.dart';
 import 'safebox_trash_screen.dart';
+import 'safebox_usage_screen.dart';
 import 'safebox_widgets.dart';
 
 /// Couleur d'un dossier racine dans la barre de l'espace.
@@ -186,7 +187,7 @@ class _Accueil extends StatelessWidget {
             else if (vue == null)
               const Padding(padding: EdgeInsets.all(AppSpacing.xxxl), child: Center(child: CircularProgressIndicator()))
             else ...[
-              _CarteEspace(quota: vue.quota),
+              _CarteEspace(quota: vue.quota, egress: vue.egressMonth),
               const _CarteEtat(),
               const _CarteMemoire(),
               _Titre(l10n.safeboxMyFolders),
@@ -202,8 +203,11 @@ class _Accueil extends StatelessWidget {
 }
 
 class _CarteEspace extends StatelessWidget {
-  const _CarteEspace({required this.quota});
+  const _CarteEspace({required this.quota, this.egress});
   final SafeboxQuota quota;
+
+  /// Téléchargements du mois (21/12/2026) ; null avec un ancien serveur.
+  final SafeboxEgressWindow? egress;
 
   @override
   Widget build(BuildContext context) {
@@ -290,11 +294,44 @@ class _CarteEspace extends StatelessWidget {
           AppSpacing.vGapSm,
           Text(l10n.safeboxFreeSpace(formatBytes(quota.freeBytes, l10n)),
               style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+          if (egress case final e?) _LigneTelechargements(egress: e),
           if (quota.overQuota) ...[
             AppSpacing.vGapSm,
             _Depassement(purgeAfter: context.watch<EntitlementService>().current.purgeAfter),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// « Téléchargements : 2,1 Go sur 3 Go ce mois-ci » (21/12/2026), orange dès
+/// 80 %, rouge à 100 % ; un appui ouvre « Ma consommation ».
+class _LigneTelechargements extends StatelessWidget {
+  const _LigneTelechargements({required this.egress});
+  final SafeboxEgressWindow egress;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final limite = egress.limitBytes;
+    final couleur = egress.nearLimit ? safeboxEgressColor(context, egress) : context.colors.onSurfaceVariant;
+    final texte = limite == null
+        ? l10n.safeboxDownloadsThisMonthNoLimit(formatBytes(egress.usedBytes, l10n))
+        : l10n.safeboxDownloadsThisMonth(formatBytes(egress.usedBytes, l10n), formatBytes(limite, l10n));
+    return InkWell(
+      onTap: () => showSafeboxUsage(context),
+      borderRadius: AppRadius.brSm,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Row(
+          children: [
+            Icon(Icons.download_outlined, size: 16, color: couleur),
+            AppSpacing.hGapXs,
+            Expanded(child: Text(texte, style: context.text.bodySmall?.copyWith(color: couleur))),
+            Icon(Icons.chevron_right, size: 16, color: context.colors.onSurfaceVariant),
+          ],
+        ),
       ),
     );
   }

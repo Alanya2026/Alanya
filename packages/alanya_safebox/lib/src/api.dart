@@ -30,6 +30,10 @@ mixin SafeboxCalls {
   /// Ouvre le coffre : espace, dossiers racines (créés à la première visite), limites.
   Future<SafeboxOverview> fetchSafebox() async => SafeboxOverview.fromJson(await _json('GET', ''));
 
+  /// « Ma consommation » : le mois `period` (« AAAA-MM »), ou le mois en cours.
+  Future<SafeboxUsage> fetchSafeboxUsage({String? period}) async =>
+      SafeboxUsage.fromJson(await _json('GET', '/usage', query: period == null ? null : {'period': period}));
+
   Future<SafeboxFolderPage> fetchSafeboxFolder(int folderId, {int? cursor}) async => SafeboxFolderPage.fromJson(
         await _json('GET', '/folders/$folderId', query: cursor == null ? null : {'cursor': '$cursor'}),
       );

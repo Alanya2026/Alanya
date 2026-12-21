@@ -10202,4 +10202,89 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get notifGroupJoinRequestChannel => '入群申请';
+
+  @override
+  String safeboxEgressMonthlyLimit(String date) {
+    return '您已达到本月下载上限，将于 $date 重置。您自己的文件仍可下载。';
+  }
+
+  @override
+  String get safeboxEgressMonthlyLimitNoDate => '您已达到本月下载上限。您自己的文件仍可下载。';
+
+  @override
+  String safeboxShareDownloadLimit(int count, String when) {
+    return '您今天已下载此分享 $count 次。请$when再试。';
+  }
+
+  @override
+  String get safeboxUsageTitle => '我的用量';
+
+  @override
+  String safeboxUsageDownloadsIn(String month) {
+    return '$month的下载';
+  }
+
+  @override
+  String get safeboxUsageNoLimit => '无上限';
+
+  @override
+  String safeboxUsageResets(String date) {
+    return '计数将于 $date 重置。';
+  }
+
+  @override
+  String safeboxUsageReached(String date) {
+    return '已达上限：$date 起可再次下载收到的文件。您自己的文件仍可下载。';
+  }
+
+  @override
+  String get safeboxUsageOwn => '我的文件';
+
+  @override
+  String get safeboxUsageReceived => '收到的文件';
+
+  @override
+  String get safeboxUsageReceivedHint => '收到的分享和保存的副本';
+
+  @override
+  String get safeboxUsageUploads => '上传到保险箱';
+
+  @override
+  String get safeboxUsageUploadsHint => '不计入上限';
+
+  @override
+  String get safeboxUsageReadByOthers => '他人下载的我的分享';
+
+  @override
+  String get safeboxUsageReadByOthersHint => '仅供参考，不计入您的用量';
+
+  @override
+  String get safeboxUsageNote =>
+      '下载一开始即计入，即使中断也一样。2 小时内继续下载同一文件不重复计入。达到上限后，您自己的文件仍可下载。';
+
+  @override
+  String safeboxDownloadsThisMonth(String used, String total) {
+    return '本月下载：$used / $total';
+  }
+
+  @override
+  String safeboxDownloadsThisMonthNoLimit(String used) {
+    return '本月下载：$used';
+  }
+
+  @override
+  String get safeboxSettingsMyPlan => '我的套餐';
+
+  @override
+  String safeboxPlanRenews(String date) {
+    return '$date 续订';
+  }
+
+  @override
+  String safeboxPlanEnds(String date) {
+    return '有效期至 $date';
+  }
+
+  @override
+  String get safeboxPlanFreeName => '免费';
 }

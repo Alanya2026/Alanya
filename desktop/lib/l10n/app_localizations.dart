@@ -1663,6 +1663,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Les renvoyer'**
   String get pcBackupResend;
+
+  /// No description provided for @spaceDownloadsMonth.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargements : {used} sur {total} ce mois-ci'**
+  String spaceDownloadsMonth(String used, String total);
+
+  /// No description provided for @spaceDownloadsMonthNoLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargements ce mois-ci : {used}'**
+  String spaceDownloadsMonthNoLimit(String used);
 }
 
 class _AppLocalizationsDelegate

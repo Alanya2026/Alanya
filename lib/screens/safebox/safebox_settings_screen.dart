@@ -3,16 +3,26 @@
 //  ou sauvegardées (un seul réglage depuis le 14/12/2026), et l'accès à la
 //  sauvegarde automatique. Chaque choix dit ce qu'il fait,
 //  pour qu'aucune photo ne disparaisse du téléphone par surprise.
+//
+//  21/12/2026 : en tête, comme la maquette de l'écran Réglages, « Mon offre »
+//  (l'abonnement et son renouvellement) et « Ma consommation » (l'espace, et
+//  les téléchargements du mois face à la limite).
 
+import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/services/billing/entitlement_service.dart';
+import '../../core/services/billing/entitlements.dart';
 import '../../core/services/safebox/safebox_controller.dart';
 import '../../core/services/safebox/safebox_phone_cleanup.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/byte_format.dart';
+import '../billing/subscription_screen.dart';
 import 'safebox_backup_screens.dart';
+import 'safebox_usage_screen.dart';
 
 Future<void> showSafeboxSettings(BuildContext context) =>
     Navigator.push(context, MaterialPageRoute(builder: (_) => const SafeboxSettingsScreen()));
@@ -59,6 +69,10 @@ class _SafeboxSettingsScreenState extends State<SafeboxSettingsScreen> {
           : ListView(
               padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
               children: [
+                const _MonOffre(),
+                const _MaConsommation(),
+                const Divider(height: 1),
+                AppSpacing.vGapLg,
                 Padding(
                   padding: AppSpacing.screenH,
                   child: Text(l10n.safeboxCleanupSection.toUpperCase(),
@@ -97,6 +111,81 @@ class _SafeboxSettingsScreenState extends State<SafeboxSettingsScreen> {
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// « Mon offre » : Gratuit ou Alanya Plus, l'espace, et la date du prochain
+/// renouvellement (ou de fin, sans renouvellement automatique).
+class _MonOffre extends StatelessWidget {
+  const _MonOffre();
+
+  @override
+  Widget build(BuildContext context) {
+    final quota = context.watch<SafeboxController>().overview?.quota;
+    // Sans le service (tests d'écran), l'offre se lit seulement dans l'espace.
+    final service = EntitlementService.maybeInstance;
+    if (service != null) {
+      return ListenableBuilder(listenable: service, builder: (context, _) => _ligne(context, quota, service.current.period));
+    }
+    return _ligne(context, quota, null);
+  }
+
+  Widget _ligne(BuildContext context, SafeboxQuota? quota, PlusPeriod? periode) {
+    final l10n = context.l10n;
+    final fin = periode?.endsAt;
+    final plus = quota?.plus ?? false;
+    final espace = quota == null ? '' : formatBytes(quota.quotaBytes, l10n);
+    final String detail;
+    if (plus && fin != null) {
+      final date = safeboxDayMonth(l10n, fin);
+      detail = periode!.autoRenew ? l10n.safeboxPlanRenews(date) : l10n.safeboxPlanEnds(date);
+    } else {
+      detail = plus ? l10n.safeboxPlanPlus(espace) : l10n.safeboxPlanFree(espace);
+    }
+    return ListTile(
+      leading: const Icon(Icons.workspace_premium_outlined),
+      title: Text(l10n.safeboxSettingsMyPlan),
+      subtitle: Text(detail),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(plus ? 'Alanya Plus' : l10n.safeboxPlanFreeName,
+              style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
+      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
+    );
+  }
+}
+
+/// « Ma consommation » : les téléchargements du mois face à la limite, ou
+/// l'espace avec un ancien serveur.
+class _MaConsommation extends StatelessWidget {
+  const _MaConsommation();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final vue = context.watch<SafeboxController>().overview;
+    final mois = vue?.egressMonth;
+    final quota = vue?.quota;
+    String? detail;
+    if (mois != null && mois.limitBytes != null) {
+      detail = l10n.safeboxDownloadsThisMonth(formatBytes(mois.usedBytes, l10n), formatBytes(mois.limitBytes!, l10n));
+    } else if (quota != null) {
+      detail = l10n.safeboxQuotaUsed(formatBytes(quota.usedBytes, l10n), formatBytes(quota.quotaBytes, l10n));
+    }
+    final alerte = mois != null && mois.nearLimit;
+    return ListTile(
+      leading: Icon(Icons.data_usage_outlined, color: alerte ? safeboxEgressColor(context, mois) : null),
+      title: Text(l10n.safeboxUsageTitle),
+      subtitle: detail == null
+          ? null
+          : Text(detail, style: alerte ? TextStyle(color: safeboxEgressColor(context, mois)) : null),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => showSafeboxUsage(context),
     );
   }
 }

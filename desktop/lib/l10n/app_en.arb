@@ -260,5 +260,7 @@
   "cancelAllKeep": "Keep uploading",
   "cancelBackupNote": "PC backup files won't restart on their own; “Send again”, in PC backup, will restart them.",
   "pcBackupCancelled": "{n, plural, =1{1 backup file cancelled: it won't restart on its own.} other{{n} backup files cancelled: they won't restart on their own.}}",
-  "pcBackupResend": "Send again"
+  "pcBackupResend": "Send again",
+  "spaceDownloadsMonth": "Downloads: {used} of {total} this month",
+  "spaceDownloadsMonthNoLimit": "Downloads this month: {used}"
 }

@@ -208,10 +208,142 @@ String safeboxExtensionOf(String name) {
   return RegExp(r'^[a-z0-9]{1,10}$').hasMatch(ext) ? ext : '';
 }
 
+/// Téléchargements face à une limite (21/12/2026) : le jour (repart à
+/// minuit, heure de Douala) ou le mois (repart le 1er).
+class SafeboxEgressWindow {
+  const SafeboxEgressWindow({required this.usedBytes, required this.limitBytes, required this.resetsAt});
+
+  static SafeboxEgressWindow? fromJson(dynamic v) {
+    if (v is! Map) return null;
+    final j = Map<String, dynamic>.from(v);
+    return SafeboxEgressWindow(
+      usedBytes: _int(j['usedBytes']),
+      limitBytes: _intOrNull(j['limitBytes']),
+      resetsAt: _date(j['resetsAt']),
+    );
+  }
+
+  final int usedBytes;
+
+  /// null : sans limite.
+  final int? limitBytes;
+  final DateTime? resetsAt;
+
+  /// Part utilisée, entre 0 et 1 ; null sans limite.
+  double? get ratio {
+    final l = limitBytes;
+    if (l == null || l <= 0) return null;
+    return (usedBytes / l).clamp(0.0, 1.0);
+  }
+
+  /// Comme les alertes du serveur : dès 80 % (sans division, comme lui).
+  bool get nearLimit {
+    final l = limitBytes;
+    return l != null && l > 0 && usedBytes * 5 >= l * 4;
+  }
+
+  bool get reached {
+    final l = limitBytes;
+    return l != null && l > 0 && usedBytes >= l;
+  }
+}
+
+/// « Ma consommation » d'un mois (`GET /api/safebox/usage`, migration 123).
+class SafeboxUsage {
+  const SafeboxUsage({
+    required this.period,
+    required this.current,
+    required this.factor,
+    required this.limitBytes,
+    required this.usedBytes,
+    required this.resetsAt,
+    required this.ownBytes,
+    required this.receivedBytes,
+    required this.keptBytes,
+    required this.uploadBytes,
+    required this.readByOthersBytes,
+    required this.days,
+  });
+
+  factory SafeboxUsage.fromJson(Map<String, dynamic> j) => SafeboxUsage(
+        period: '${j['period'] ?? ''}',
+        current: j['current'] == true,
+        factor: _int(j['factor']),
+        limitBytes: _intOrNull(j['limitBytes']),
+        usedBytes: _int(j['usedBytes']),
+        resetsAt: _date(j['resetsAt']),
+        ownBytes: _int(j['ownBytes']),
+        receivedBytes: _int(j['receivedBytes']),
+        keptBytes: _int(j['keptBytes']),
+        uploadBytes: _int(j['uploadBytes']),
+        readByOthersBytes: _int(j['readByOthersBytes']),
+        days: [for (final d in _list(j['days'])) SafeboxUsageDay.fromJson(d)],
+      );
+
+  /// « AAAA-MM », heure de Douala.
+  final String period;
+  final bool current;
+  final int factor;
+  final int? limitBytes;
+
+  /// Ses fichiers + reçus + copies gardées.
+  final int usedBytes;
+  final DateTime? resetsAt;
+  final int ownBytes;
+  final int receivedBytes;
+  final int keptBytes;
+
+  /// Envois vers le coffre ce mois-ci : hors limite.
+  final int uploadBytes;
+
+  /// Ses partages téléchargés par d'autres : pour information.
+  final int readByOthersBytes;
+  final List<SafeboxUsageDay> days;
+
+  SafeboxEgressWindow get window => SafeboxEgressWindow(usedBytes: usedBytes, limitBytes: limitBytes, resetsAt: resetsAt);
+
+  /// L'année et le mois (1 à 12) de [period], ou null.
+  ({int year, int month})? get yearMonth {
+    final m = RegExp(r'^(\d{4})-(\d{2})$').firstMatch(period);
+    if (m == null) return null;
+    return (year: int.parse(m.group(1)!), month: int.parse(m.group(2)!));
+  }
+}
+
+class SafeboxUsageDay {
+  const SafeboxUsageDay({required this.day, required this.ownBytes, required this.receivedBytes, required this.keptBytes});
+
+  factory SafeboxUsageDay.fromJson(Map<String, dynamic> j) => SafeboxUsageDay(
+        day: '${j['day'] ?? ''}',
+        ownBytes: _int(j['ownBytes']),
+        receivedBytes: _int(j['receivedBytes']),
+        keptBytes: _int(j['keptBytes']),
+      );
+
+  /// « AAAA-MM-JJ ».
+  final String day;
+  final int ownBytes;
+  final int receivedBytes;
+  final int keptBytes;
+
+  int get totalBytes => ownBytes + receivedBytes + keptBytes;
+
+  /// Le numéro du jour dans le mois, ou 0.
+  int get dayOfMonth => int.tryParse(day.length >= 10 ? day.substring(8, 10) : '') ?? 0;
+}
+
 class SafeboxOverview {
-  const SafeboxOverview({required this.quota, required this.rootIds, required this.limits});
+  const SafeboxOverview({
+    required this.quota,
+    required this.rootIds,
+    required this.limits,
+    this.egressDay,
+    this.egressMonth,
+  });
 
   factory SafeboxOverview.fromJson(Map<String, dynamic> j) => SafeboxOverview(
+        egressDay: SafeboxEgressWindow.fromJson(_map(j['egress'])['day']),
+        egressMonth: SafeboxEgressWindow.fromJson(_map(j['egress'])['month']),
         quota: SafeboxQuota.fromJson(_map(j['quota'])),
         rootIds: {
           for (final r in _list(j['roots']))
@@ -224,6 +356,11 @@ class SafeboxOverview {
   final SafeboxQuota quota;
   final Map<SafeboxRoot, int> rootIds;
   final SafeboxLimits limits;
+
+  /// Téléchargements du jour et du mois (21/12/2026) ; null avec un ancien
+  /// serveur ou sans la migration.
+  final SafeboxEgressWindow? egressDay;
+  final SafeboxEgressWindow? egressMonth;
 }
 
 class SafeboxFolder {

@@ -48,7 +48,7 @@ class HomeView extends StatelessWidget {
                 ),
               ]),
               const SizedBox(height: 20),
-              _Espace(quota: o.quota, onFreeUp: onFreeUp),
+              _Espace(quota: o.quota, egress: o.egressMonth, onFreeUp: onFreeUp),
               _SauvegardePc(onOpen: onPcBackup),
               const SizedBox(height: 28),
               _Titre(l.homeFolders),
@@ -91,8 +91,9 @@ class _Titre extends StatelessWidget {
 }
 
 class _Espace extends StatelessWidget {
-  const _Espace({required this.quota, required this.onFreeUp});
+  const _Espace({required this.quota, required this.onFreeUp, this.egress});
   final SafeboxQuota quota;
+  final SafeboxEgressWindow? egress;
   final VoidCallback onFreeUp;
 
   static const _couleurs = {
@@ -155,6 +156,18 @@ class _Espace extends StatelessWidget {
             if (quota.trashBytes > 0)
               Text(l.spaceTrash(formatBytes(context, quota.trashBytes)), style: Theme.of(context).textTheme.bodySmall),
           ]),
+          // 21/12/2026 : téléchargements du mois face à la limite ; orange dès 80 %.
+          if (egress case final e?) ...[
+            const SizedBox(height: 8),
+            Text(
+              e.limitBytes == null
+                  ? l.spaceDownloadsMonthNoLimit(formatBytes(context, e.usedBytes))
+                  : l.spaceDownloadsMonth(formatBytes(context, e.usedBytes), formatBytes(context, e.limitBytes!)),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: e.reached ? Palette.danger : e.nearLimit ? Palette.warning : null,
+                  ),
+            ),
+          ],
           const SizedBox(height: 12),
           Align(
             alignment: Alignment.centerLeft,

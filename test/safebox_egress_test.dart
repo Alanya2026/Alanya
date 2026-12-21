@@ -47,6 +47,27 @@ void main() {
           "You've downloaded a lot from your SafeBox today. Try again later.");
     });
 
+    test('limite du mois (21/12/2026) : la date du 1er, ses fichiers restent', () {
+      final e = TalkyException('limite', 429, code: 'SAFEBOX_MONTHLY_EGRESS_LIMIT', details: {
+        'code': 'SAFEBOX_MONTHLY_EGRESS_LIMIT',
+        'resetsAt': DateTime(2027, 1, 1, 12).toUtc().toIso8601String(),
+      });
+      final texte = presenter(fr, e);
+      expect(texte, startsWith('Vous avez atteint votre limite de téléchargement du mois. Elle repart le '));
+      expect(texte, endsWith('Vos propres fichiers restent disponibles.'));
+      expect(texte, anyOf(contains('janvier'), contains('01/01')));
+      expect(presenter(en, TalkyException('limite', 429, code: 'SAFEBOX_MONTHLY_EGRESS_LIMIT', details: const {})),
+          "You've reached your monthly download limit. Your own files stay available.");
+    });
+
+    test('3 téléchargements par partage et par jour (21/12/2026)', () {
+      final e = TalkyException('limite', 429, code: 'SAFEBOX_DOWNLOAD_LIMIT', details: const {'code': 'SAFEBOX_DOWNLOAD_LIMIT', 'limit': 3});
+      expect(presenter(fr, e), "Vous avez déjà téléchargé ce partage 3 fois aujourd'hui. Réessayez plus tard.");
+      expect(presenter(en, e), "You've already downloaded this share 3 times today. Try again later.");
+      final une = TalkyException('limite', 429, code: 'SAFEBOX_DOWNLOAD_LIMIT', details: const {'limit': 1});
+      expect(presenter(en, une), "You've already downloaded this share once today. Try again later.");
+    });
+
     test('aujourd\'hui, demain, ou plus tard', () {
       final maintenant = DateTime(2026, 12, 13, 10, 0);
       expect(safeboxRetryWhen(fr, DateTime(2026, 12, 13, 18, 5).toUtc().toIso8601String(), now: maintenant), 'à 18:05');
