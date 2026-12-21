@@ -230,18 +230,6 @@ abstract class AppLocalizations {
   /// **'{free} libres'**
   String spaceFree(String free);
 
-  /// No description provided for @spaceOriginal.
-  ///
-  /// In fr, this message translates to:
-  /// **'Sans compression, vos fichiers occuperaient {size}'**
-  String spaceOriginal(String size);
-
-  /// No description provided for @spaceFreeAsOriginals.
-  ///
-  /// In fr, this message translates to:
-  /// **'De quoi ranger encore environ {size} de photos et vidéos d\'origine'**
-  String spaceFreeAsOriginals(String size);
-
   /// No description provided for @spaceTrash.
   ///
   /// In fr, this message translates to:
@@ -1676,18 +1664,6 @@ abstract class AppLocalizations {
   /// **'Les renvoyer'**
   String get pcBackupResend;
 
-  /// No description provided for @spaceDownloadsMonth.
-  ///
-  /// In fr, this message translates to:
-  /// **'Téléchargements : {used} sur {total} ce mois-ci'**
-  String spaceDownloadsMonth(String used, String total);
-
-  /// No description provided for @spaceDownloadsMonthNoLimit.
-  ///
-  /// In fr, this message translates to:
-  /// **'Téléchargements ce mois-ci : {used}'**
-  String spaceDownloadsMonthNoLimit(String used);
-
   /// No description provided for @pinLockedTitle.
   ///
   /// In fr, this message translates to:
@@ -1747,6 +1723,366 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'J\'ai compris'**
   String get pinRemovedOk;
+
+  /// No description provided for @transfersTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Transferts'**
+  String get transfersTitle;
+
+  /// No description provided for @transfersUploads.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envois'**
+  String get transfersUploads;
+
+  /// No description provided for @transfersDownloads.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargements'**
+  String get transfersDownloads;
+
+  /// No description provided for @transfersInProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'En cours'**
+  String get transfersInProgress;
+
+  /// No description provided for @transfersFinished.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminés'**
+  String get transfersFinished;
+
+  /// No description provided for @transfersNoUploads.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun envoi en cours.'**
+  String get transfersNoUploads;
+
+  /// No description provided for @transfersNoDownloads.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien n\'est en cours d\'enregistrement sur l\'ordinateur.'**
+  String get transfersNoDownloads;
+
+  /// No description provided for @navUsage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ma consommation'**
+  String get navUsage;
+
+  /// No description provided for @planPlus.
+  ///
+  /// In fr, this message translates to:
+  /// **'Alanya Plus · {size}'**
+  String planPlus(String size);
+
+  /// No description provided for @planFree.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gratuit · {size}'**
+  String planFree(String size);
+
+  /// No description provided for @spaceTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Espace du coffre'**
+  String get spaceTitle;
+
+  /// No description provided for @spaceOutOf.
+  ///
+  /// In fr, this message translates to:
+  /// **'sur {total}'**
+  String spaceOutOf(String total);
+
+  /// No description provided for @compressionTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que la compression vous fait gagner'**
+  String get compressionTitle;
+
+  /// No description provided for @compressionIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Quand vous ajoutez des photos et des vidéos en HD ou en Compressé, elles prennent moins de place dans votre coffre.'**
+  String get compressionIntro;
+
+  /// No description provided for @compressionIfOriginal.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si tout était en qualité originale'**
+  String get compressionIfOriginal;
+
+  /// No description provided for @compressionActual.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vos fichiers occupent'**
+  String get compressionActual;
+
+  /// No description provided for @compressionRoomFor.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans vos {free} libres, il reste de la place pour environ'**
+  String compressionRoomFor(String free);
+
+  /// No description provided for @compressionRoomValue.
+  ///
+  /// In fr, this message translates to:
+  /// **'{size} de photos et vidéos en qualité originale'**
+  String compressionRoomValue(String size);
+
+  /// No description provided for @compressionNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'C\'est une estimation, calculée d\'après les photos et vidéos que vous avez déjà compressées. Les documents ne sont jamais compressés.'**
+  String get compressionNote;
+
+  /// No description provided for @compressionTimes.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} fois moins lourd grâce à la compression'**
+  String compressionTimes(int n);
+
+  /// No description provided for @compressionPercent.
+  ///
+  /// In fr, this message translates to:
+  /// **'{p} % plus léger grâce à la compression'**
+  String compressionPercent(int p);
+
+  /// No description provided for @gotIt.
+  ///
+  /// In fr, this message translates to:
+  /// **'J\'ai compris'**
+  String get gotIt;
+
+  /// No description provided for @downloadsMonthTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargements du mois'**
+  String get downloadsMonthTitle;
+
+  /// No description provided for @downloadsMonthDetail.
+  ///
+  /// In fr, this message translates to:
+  /// **'{used} sur {total} · se réinitialise le {date}'**
+  String downloadsMonthDetail(String used, String total, String date);
+
+  /// No description provided for @downloadsMonthNoLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'{used} ce mois-ci · sans limite'**
+  String downloadsMonthNoLimit(String used);
+
+  /// No description provided for @pcBackupOffHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactivée : copiez des dossiers de l\'ordinateur dans le coffre, au fur et à mesure.'**
+  String get pcBackupOffHint;
+
+  /// No description provided for @usageSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous téléchargez depuis le coffre'**
+  String get usageSubtitle;
+
+  /// No description provided for @usageThisMonth.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce mois-ci, vous avez téléchargé'**
+  String get usageThisMonth;
+
+  /// No description provided for @usageNoLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'sans limite'**
+  String get usageNoLimit;
+
+  /// No description provided for @usageOfAllowed.
+  ///
+  /// In fr, this message translates to:
+  /// **'sur les {total} permis'**
+  String usageOfAllowed(String total);
+
+  /// No description provided for @usageReached.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limite atteinte : les fichiers reçus pourront de nouveau être téléchargés le {date}. Vos propres fichiers restent disponibles.'**
+  String usageReached(String date);
+
+  /// No description provided for @usageLeft.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il vous reste {size} jusqu\'au {date}.'**
+  String usageLeft(String size, String date);
+
+  /// No description provided for @usageWhere.
+  ///
+  /// In fr, this message translates to:
+  /// **'D\'où viennent ces {size} ?'**
+  String usageWhere(String size);
+
+  /// No description provided for @usageOwnTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos propres fichiers'**
+  String get usageOwnTitle;
+
+  /// No description provided for @usageOwnHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photos, vidéos et documents ouverts depuis votre coffre'**
+  String get usageOwnHint;
+
+  /// No description provided for @usageSharedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qu\'on vous a partagé'**
+  String get usageSharedTitle;
+
+  /// No description provided for @usageSharedHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichiers reçus dans vos discussions, et ceux que vous avez gardés'**
+  String get usageSharedHint;
+
+  /// No description provided for @usageNotCounted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui ne compte pas'**
+  String get usageNotCounted;
+
+  /// No description provided for @usageUploadsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter des fichiers au coffre'**
+  String get usageUploadsTitle;
+
+  /// No description provided for @usageUploadsHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez ajouté {size} ce mois-ci : les ajouts ne comptent jamais dans cette limite.'**
+  String usageUploadsHint(String size);
+
+  /// No description provided for @usageOthersTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos partages ouverts par vos contacts'**
+  String get usageOthersTitle;
+
+  /// No description provided for @usageOthersHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ils ont téléchargé {size} de ce que vous avez partagé : cela compte pour eux, pas pour vous.'**
+  String usageOthersHint(String size);
+
+  /// No description provided for @usageHowTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment ça marche ?'**
+  String get usageHowTitle;
+
+  /// No description provided for @usageRuleLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chaque mois, vous pouvez télécharger jusqu\'à {factor} fois l\'espace de votre coffre ({limit} pour {quota}).'**
+  String usageRuleLimit(int factor, String limit, String quota);
+
+  /// No description provided for @usageRuleReset.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le compteur se réinitialise le 1er de chaque mois.'**
+  String get usageRuleReset;
+
+  /// No description provided for @usageRuleResume.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rouvrir le même fichier dans les 2 heures ne compte qu\'une fois.'**
+  String get usageRuleResume;
+
+  /// No description provided for @usageRuleOwn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Si la limite est atteinte, vos propres fichiers restent toujours disponibles.'**
+  String get usageRuleOwn;
+
+  /// No description provided for @settingsMyPlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon offre'**
+  String get settingsMyPlan;
+
+  /// No description provided for @settingsPlanFree.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gratuit'**
+  String get settingsPlanFree;
+
+  /// No description provided for @settingsPlanFreeHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre espace : {size}. Alanya Plus en donne davantage.'**
+  String settingsPlanFreeHint(String size);
+
+  /// No description provided for @settingsUsageHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléchargé ce mois-ci : {used} sur {total}'**
+  String settingsUsageHint(String used, String total);
+
+  /// No description provided for @settingsSecurity.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sécurité'**
+  String get settingsSecurity;
+
+  /// No description provided for @settingsPin.
+  ///
+  /// In fr, this message translates to:
+  /// **'Code PIN'**
+  String get settingsPin;
+
+  /// No description provided for @settingsPinHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demandé pour ouvrir le coffre. Il se choisit et se change sur votre téléphone.'**
+  String get settingsPinHint;
+
+  /// No description provided for @settingsPinOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activé'**
+  String get settingsPinOn;
+
+  /// No description provided for @settingsPinOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Désactivé'**
+  String get settingsPinOff;
+
+  /// No description provided for @settingsThisComputer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur cet ordinateur'**
+  String get settingsThisComputer;
+
+  /// No description provided for @settingsVersionTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Version'**
+  String get settingsVersionTitle;
+
+  /// No description provided for @pinDigitsEntered.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} chiffres saisis sur 6'**
+  String pinDigitsEntered(int count);
+
+  /// No description provided for @pinErase.
+  ///
+  /// In fr, this message translates to:
+  /// **'Effacer'**
+  String get pinErase;
 }
 
 class _AppLocalizationsDelegate

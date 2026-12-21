@@ -13,9 +13,13 @@ import '../core/pc_backup.dart';
 import '../settings/settings_view.dart';
 import '../ui/common.dart';
 import '../ui/system.dart';
+import '../browse/usage_view.dart';
+import '../core/exporter.dart';
+import '../ui/style.dart';
 import 'export_bar.dart';
 import 'lock_gate.dart';
 import 'transfer_bar.dart';
+import 'transfers_view.dart';
 
 /// Ce que montre la partie droite.
 sealed class Destination {
@@ -47,6 +51,16 @@ class FreeUpDestination extends Destination {
 
 class PcBackupDestination extends Destination {
   const PcBackupDestination();
+}
+
+/// « Ma consommation » (21/12/2026).
+class UsageDestination extends Destination {
+  const UsageDestination();
+}
+
+/// Les transferts : envois et enregistrements sur l'ordinateur (21/12/2026).
+class TransfersDestination extends Destination {
+  const TransfersDestination();
 }
 
 class Shell extends StatefulWidget {
@@ -144,14 +158,24 @@ class _ShellState extends State<Shell> {
             onTrash: () => _principal(const TrashDestination()),
             onFreeUp: () => _principal(const FreeUpDestination()),
             onPcBackup: () => _principal(const PcBackupDestination()),
+            onUsage: () => _principal(const UsageDestination()),
           ),
         ),
         Expanded(
           child: Column(children: [
             const _NouvelleVersion(),
             Expanded(
-              // Code PIN (21/12/2026) : le contenu attend le code.
-              child: LockGate(child: switch (_ici) {
+              // Code PIN (21/12/2026) : le contenu attend le code. Chaque écran
+              // peut ouvrir les transferts et « Ma consommation » (ShellNav).
+              child: ListenableBuilder(
+                listenable: Listenable.merge([vault.uploads, vault.exporter]),
+                builder: (context, _) => ShellNav(
+                  openTransfers: () => _aller(const TransfersDestination()),
+                  openUsage: () => _principal(const UsageDestination()),
+                  transfersCount: vault.uploads.jobs.where((j) =>
+                          j.state != SafeboxUploadState.completed && j.state != SafeboxUploadState.failed).length +
+                      (vault.exporter.task?.state == ExportState.running ? 1 : 0),
+                  child: LockGate(child: switch (_ici) {
             HomeDestination() => HomeView(
                 onOpenRoot: _racine,
                 onOpenFolder: (root, id) => _aller(FolderDestination(root, id)),
@@ -169,7 +193,11 @@ class _ShellState extends State<Shell> {
             TrashDestination() => const TrashView(),
             PcBackupDestination() => const PcBackupView(),
             FreeUpDestination() => FreeUpView(onOpenTrash: () => _aller(const TrashDestination())),
+            UsageDestination() => const UsageView(),
+            TransfersDestination() => const TransfersView(),
               }),
+                ),
+              ),
             ),
             const TransferBar(),
             const ExportBar(),
@@ -189,6 +217,7 @@ class _Barre extends StatelessWidget {
     required this.onTrash,
     required this.onFreeUp,
     required this.onPcBackup,
+    required this.onUsage,
   });
 
   final Destination ici;
@@ -198,6 +227,7 @@ class _Barre extends StatelessWidget {
   final VoidCallback onTrash;
   final VoidCallback onFreeUp;
   final VoidCallback onPcBackup;
+  final VoidCallback onUsage;
 
   @override
   Widget build(BuildContext context) {
@@ -229,21 +259,26 @@ class _Barre extends StatelessWidget {
         Expanded(
           child: ListView(children: [
             _Entree(icon: Icons.home_outlined, label: l.navHome, active: ici is HomeDestination, onTap: onHome),
+            const _Separateur(),
             for (final r in SafeboxRoot.values)
               _Entree(
                 icon: rootIcon(r),
                 label: rootName(context, r),
+                count: quota?.byRoot[r]?.files,
                 active: ici is FolderDestination && ici.root == r,
                 onTap: vault.rootId(r) == null ? null : () => onRoot(r),
               ),
-            _Entree(icon: Icons.delete_outline, label: l.navTrash, active: ici is TrashDestination, onTap: onTrash),
+            const _Separateur(),
             _Entree(
               icon: Icons.backup_outlined,
               label: l.navPcBackup,
               active: ici is PcBackupDestination,
               onTap: onPcBackup,
             ),
-            const Padding(padding: EdgeInsets.symmetric(vertical: 10, horizontal: 8), child: Divider(height: 1)),
+            _Entree(icon: Icons.cleaning_services_outlined, label: l.freeUp, active: ici is FreeUpDestination, onTap: onFreeUp),
+            _Entree(icon: Icons.delete_outline, label: l.navTrash, active: ici is TrashDestination, onTap: onTrash),
+            const _Separateur(),
+            _Entree(icon: Icons.bar_chart_rounded, label: l.navUsage, active: ici is UsageDestination, onTap: onUsage),
             _Entree(
               icon: Icons.settings_outlined,
               label: l.navSettings,
@@ -271,11 +306,6 @@ class _Barre extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              TextButton(
-                style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
-                onPressed: onFreeUp,
-                child: Text(l.freeUp, style: TextStyle(fontWeight: ici is FreeUpDestination ? FontWeight.w700 : null)),
-              ),
             ]),
           ),
       ]),
@@ -283,12 +313,23 @@ class _Barre extends StatelessWidget {
   }
 }
 
+class _Separateur extends StatelessWidget {
+  const _Separateur();
+
+  @override
+  Widget build(BuildContext context) =>
+      const Padding(padding: EdgeInsets.symmetric(vertical: 8, horizontal: 8), child: Divider(height: 1));
+}
+
 class _Entree extends StatelessWidget {
-  const _Entree({required this.icon, required this.label, required this.active, required this.onTap});
+  const _Entree({required this.icon, required this.label, required this.active, required this.onTap, this.count});
   final IconData icon;
   final String label;
   final bool active;
   final VoidCallback? onTap;
+
+  /// Le nombre de fichiers d'un dossier, en gris à droite.
+  final int? count;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -314,6 +355,8 @@ class _Entree extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (count != null && count! > 0)
+                  Text('$count', style: const TextStyle(fontSize: 12, color: Palette.muted)),
               ]),
             ),
           ),

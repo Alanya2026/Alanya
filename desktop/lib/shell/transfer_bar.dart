@@ -82,7 +82,8 @@ class _Preparation extends StatelessWidget {
   }
 }
 
-bool _actif(SafeboxUploadJob j) =>
+/// Un envoi pas encore arrivé ni en pause ni en échec.
+bool uploadActive(SafeboxUploadJob j) =>
     j.state == SafeboxUploadState.running ||
     j.state == SafeboxUploadState.queued ||
     j.state == SafeboxUploadState.waitingNetwork ||
@@ -96,7 +97,7 @@ class _Envois extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l;
-    final actifs = jobs.where(_actif).toList();
+    final actifs = jobs.where(uploadActive).toList();
     final enPause = jobs.where((j) => j.state == SafeboxUploadState.paused).length;
     final echecs = jobs.where((j) => j.state == SafeboxUploadState.failed).length;
     final finis = jobs.where((j) => j.state == SafeboxUploadState.completed).length;
@@ -226,7 +227,7 @@ Future<void> showUploadsDialog(BuildContext context) {
               return ListView.separated(
                 itemCount: jobs.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (context, i) => _LigneEnvoi(job: jobs[i], uploads: uploads),
+                itemBuilder: (context, i) => UploadRow(job: jobs[i], uploads: uploads),
               );
             },
           ),
@@ -246,8 +247,8 @@ Future<void> showUploadsDialog(BuildContext context) {
   );
 }
 
-class _LigneEnvoi extends StatelessWidget {
-  const _LigneEnvoi({required this.job, required this.uploads});
+class UploadRow extends StatelessWidget {
+  const UploadRow({super.key, required this.job, required this.uploads});
   final SafeboxUploadJob job;
   final SafeboxUploadManager uploads;
 
@@ -294,7 +295,7 @@ class _LigneEnvoi extends StatelessWidget {
           ]),
         ),
         const SizedBox(width: 8),
-        if (_actif(j)) IconButton(tooltip: l.pause, onPressed: () => uploads.pause(j.id), icon: const Icon(Icons.pause)),
+        if (uploadActive(j)) IconButton(tooltip: l.pause, onPressed: () => uploads.pause(j.id), icon: const Icon(Icons.pause)),
         if (j.state == SafeboxUploadState.paused)
           IconButton(tooltip: l.resume, onPressed: () => uploads.resume(j.id), icon: const Icon(Icons.play_arrow)),
         if (j.state == SafeboxUploadState.failed)

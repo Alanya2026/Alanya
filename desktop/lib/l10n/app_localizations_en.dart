@@ -88,16 +88,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String spaceOriginal(String size) {
-    return 'Without compression, your files would take up $size';
-  }
-
-  @override
-  String spaceFreeAsOriginals(String size) {
-    return 'Room for about $size more of original photos and videos';
-  }
-
-  @override
   String spaceTrash(String size) {
     return 'Trash · $size';
   }
@@ -1186,16 +1176,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pcBackupResend => 'Send again';
 
   @override
-  String spaceDownloadsMonth(String used, String total) {
-    return 'Downloads: $used of $total this month';
-  }
-
-  @override
-  String spaceDownloadsMonthNoLimit(String used) {
-    return 'Downloads this month: $used';
-  }
-
-  @override
   String get pinLockedTitle => 'SafeBox locked';
 
   @override
@@ -1229,4 +1209,230 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinRemovedOk => 'Got it';
+
+  @override
+  String get transfersTitle => 'Transfers';
+
+  @override
+  String get transfersUploads => 'Uploads';
+
+  @override
+  String get transfersDownloads => 'Downloads';
+
+  @override
+  String get transfersInProgress => 'In progress';
+
+  @override
+  String get transfersFinished => 'Finished';
+
+  @override
+  String get transfersNoUploads => 'No uploads right now.';
+
+  @override
+  String get transfersNoDownloads => 'Nothing is being saved to the computer.';
+
+  @override
+  String get navUsage => 'My usage';
+
+  @override
+  String planPlus(String size) {
+    return 'Alanya Plus · $size';
+  }
+
+  @override
+  String planFree(String size) {
+    return 'Free · $size';
+  }
+
+  @override
+  String get spaceTitle => 'SafeBox space';
+
+  @override
+  String spaceOutOf(String total) {
+    return 'of $total';
+  }
+
+  @override
+  String get compressionTitle => 'What compression saves you';
+
+  @override
+  String get compressionIntro =>
+      'When you add photos and videos in HD or Compressed, they take up less space in your SafeBox.';
+
+  @override
+  String get compressionIfOriginal => 'If everything were in original quality';
+
+  @override
+  String get compressionActual => 'What your files take up';
+
+  @override
+  String compressionRoomFor(String free) {
+    return 'Your $free of free space still fits about';
+  }
+
+  @override
+  String compressionRoomValue(String size) {
+    return '$size of original-quality photos and videos';
+  }
+
+  @override
+  String get compressionNote =>
+      'This is an estimate, based on the photos and videos you\'ve already compressed. Documents are never compressed.';
+
+  @override
+  String compressionTimes(int n) {
+    return '$n× lighter thanks to compression';
+  }
+
+  @override
+  String compressionPercent(int p) {
+    return '$p% lighter thanks to compression';
+  }
+
+  @override
+  String get gotIt => 'Got it';
+
+  @override
+  String get downloadsMonthTitle => 'Downloads this month';
+
+  @override
+  String downloadsMonthDetail(String used, String total, String date) {
+    return '$used of $total · resets on $date';
+  }
+
+  @override
+  String downloadsMonthNoLimit(String used) {
+    return '$used this month · no limit';
+  }
+
+  @override
+  String get pcBackupOffHint =>
+      'Off: copy folders from your computer to your SafeBox as they change.';
+
+  @override
+  String get usageSubtitle => 'What you download from your SafeBox';
+
+  @override
+  String get usageThisMonth => 'This month, you\'ve downloaded';
+
+  @override
+  String get usageNoLimit => 'no limit';
+
+  @override
+  String usageOfAllowed(String total) {
+    return 'of the $total allowed';
+  }
+
+  @override
+  String usageReached(String date) {
+    return 'Limit reached: you can download received files again on $date. Your own files stay available.';
+  }
+
+  @override
+  String usageLeft(String size, String date) {
+    return 'You have $size left until $date.';
+  }
+
+  @override
+  String usageWhere(String size) {
+    return 'Where do these $size come from?';
+  }
+
+  @override
+  String get usageOwnTitle => 'Your own files';
+
+  @override
+  String get usageOwnHint =>
+      'Photos, videos and documents opened from your SafeBox';
+
+  @override
+  String get usageSharedTitle => 'What others shared with you';
+
+  @override
+  String get usageSharedHint =>
+      'Files received in your chats, and the ones you kept';
+
+  @override
+  String get usageNotCounted => 'What doesn\'t count';
+
+  @override
+  String get usageUploadsTitle => 'Adding files to your SafeBox';
+
+  @override
+  String usageUploadsHint(String size) {
+    return 'You added $size this month: adding files never counts toward this limit.';
+  }
+
+  @override
+  String get usageOthersTitle => 'Your shares opened by your contacts';
+
+  @override
+  String usageOthersHint(String size) {
+    return 'They downloaded $size of what you shared: it counts for them, not for you.';
+  }
+
+  @override
+  String get usageHowTitle => 'How does it work?';
+
+  @override
+  String usageRuleLimit(int factor, String limit, String quota) {
+    return 'Each month, you can download up to $factor times your SafeBox space ($limit for $quota).';
+  }
+
+  @override
+  String get usageRuleReset => 'The counter resets on the 1st of each month.';
+
+  @override
+  String get usageRuleResume =>
+      'Reopening the same file within 2 hours counts only once.';
+
+  @override
+  String get usageRuleOwn =>
+      'If the limit is reached, your own files always stay available.';
+
+  @override
+  String get settingsMyPlan => 'My plan';
+
+  @override
+  String get settingsPlanFree => 'Free';
+
+  @override
+  String settingsPlanFreeHint(String size) {
+    return 'Your space: $size. Alanya Plus gives you more.';
+  }
+
+  @override
+  String settingsUsageHint(String used, String total) {
+    return 'Downloaded this month: $used of $total';
+  }
+
+  @override
+  String get settingsSecurity => 'Security';
+
+  @override
+  String get settingsPin => 'PIN code';
+
+  @override
+  String get settingsPinHint =>
+      'Asked to open your SafeBox. You choose and change it on your phone.';
+
+  @override
+  String get settingsPinOn => 'On';
+
+  @override
+  String get settingsPinOff => 'Off';
+
+  @override
+  String get settingsThisComputer => 'On this computer';
+
+  @override
+  String get settingsVersionTitle => 'Version';
+
+  @override
+  String pinDigitsEntered(int count) {
+    return '$count of 6 digits entered';
+  }
+
+  @override
+  String get pinErase => 'Delete';
 }

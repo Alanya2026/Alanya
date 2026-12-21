@@ -89,16 +89,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String spaceOriginal(String size) {
-    return 'Sans compression, vos fichiers occuperaient $size';
-  }
-
-  @override
-  String spaceFreeAsOriginals(String size) {
-    return 'De quoi ranger encore environ $size de photos et vidéos d\'origine';
-  }
-
-  @override
   String spaceTrash(String size) {
     return 'Corbeille · $size';
   }
@@ -1195,16 +1185,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pcBackupResend => 'Les renvoyer';
 
   @override
-  String spaceDownloadsMonth(String used, String total) {
-    return 'Téléchargements : $used sur $total ce mois-ci';
-  }
-
-  @override
-  String spaceDownloadsMonthNoLimit(String used) {
-    return 'Téléchargements ce mois-ci : $used';
-  }
-
-  @override
   String get pinLockedTitle => 'Coffre verrouillé';
 
   @override
@@ -1238,4 +1218,232 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pinRemovedOk => 'J\'ai compris';
+
+  @override
+  String get transfersTitle => 'Transferts';
+
+  @override
+  String get transfersUploads => 'Envois';
+
+  @override
+  String get transfersDownloads => 'Téléchargements';
+
+  @override
+  String get transfersInProgress => 'En cours';
+
+  @override
+  String get transfersFinished => 'Terminés';
+
+  @override
+  String get transfersNoUploads => 'Aucun envoi en cours.';
+
+  @override
+  String get transfersNoDownloads =>
+      'Rien n\'est en cours d\'enregistrement sur l\'ordinateur.';
+
+  @override
+  String get navUsage => 'Ma consommation';
+
+  @override
+  String planPlus(String size) {
+    return 'Alanya Plus · $size';
+  }
+
+  @override
+  String planFree(String size) {
+    return 'Gratuit · $size';
+  }
+
+  @override
+  String get spaceTitle => 'Espace du coffre';
+
+  @override
+  String spaceOutOf(String total) {
+    return 'sur $total';
+  }
+
+  @override
+  String get compressionTitle => 'Ce que la compression vous fait gagner';
+
+  @override
+  String get compressionIntro =>
+      'Quand vous ajoutez des photos et des vidéos en HD ou en Compressé, elles prennent moins de place dans votre coffre.';
+
+  @override
+  String get compressionIfOriginal => 'Si tout était en qualité originale';
+
+  @override
+  String get compressionActual => 'Ce que vos fichiers occupent';
+
+  @override
+  String compressionRoomFor(String free) {
+    return 'Dans vos $free libres, il reste de la place pour environ';
+  }
+
+  @override
+  String compressionRoomValue(String size) {
+    return '$size de photos et vidéos en qualité originale';
+  }
+
+  @override
+  String get compressionNote =>
+      'C\'est une estimation, calculée d\'après les photos et vidéos que vous avez déjà compressées. Les documents ne sont jamais compressés.';
+
+  @override
+  String compressionTimes(int n) {
+    return '$n fois moins lourd grâce à la compression';
+  }
+
+  @override
+  String compressionPercent(int p) {
+    return '$p % plus léger grâce à la compression';
+  }
+
+  @override
+  String get gotIt => 'J\'ai compris';
+
+  @override
+  String get downloadsMonthTitle => 'Téléchargements du mois';
+
+  @override
+  String downloadsMonthDetail(String used, String total, String date) {
+    return '$used sur $total · se réinitialise le $date';
+  }
+
+  @override
+  String downloadsMonthNoLimit(String used) {
+    return '$used ce mois-ci · sans limite';
+  }
+
+  @override
+  String get pcBackupOffHint =>
+      'Désactivée : copiez des dossiers de l\'ordinateur dans le coffre, au fur et à mesure.';
+
+  @override
+  String get usageSubtitle => 'Ce que vous téléchargez depuis le coffre';
+
+  @override
+  String get usageThisMonth => 'Ce mois-ci, vous avez téléchargé';
+
+  @override
+  String get usageNoLimit => 'sans limite';
+
+  @override
+  String usageOfAllowed(String total) {
+    return 'sur les $total permis';
+  }
+
+  @override
+  String usageReached(String date) {
+    return 'Limite atteinte : les fichiers reçus pourront de nouveau être téléchargés le $date. Vos propres fichiers restent disponibles.';
+  }
+
+  @override
+  String usageLeft(String size, String date) {
+    return 'Il vous reste $size jusqu\'au $date.';
+  }
+
+  @override
+  String usageWhere(String size) {
+    return 'D\'où viennent ces $size ?';
+  }
+
+  @override
+  String get usageOwnTitle => 'Vos propres fichiers';
+
+  @override
+  String get usageOwnHint =>
+      'Photos, vidéos et documents ouverts depuis votre coffre';
+
+  @override
+  String get usageSharedTitle => 'Ce qu\'on vous a partagé';
+
+  @override
+  String get usageSharedHint =>
+      'Fichiers reçus dans vos discussions, et ceux que vous avez gardés';
+
+  @override
+  String get usageNotCounted => 'Ce qui ne compte pas';
+
+  @override
+  String get usageUploadsTitle => 'Ajouter des fichiers au coffre';
+
+  @override
+  String usageUploadsHint(String size) {
+    return 'Vous avez ajouté $size ce mois-ci : les ajouts ne comptent jamais dans cette limite.';
+  }
+
+  @override
+  String get usageOthersTitle => 'Vos partages ouverts par vos contacts';
+
+  @override
+  String usageOthersHint(String size) {
+    return 'Ils ont téléchargé $size de ce que vous avez partagé : cela compte pour eux, pas pour vous.';
+  }
+
+  @override
+  String get usageHowTitle => 'Comment ça marche ?';
+
+  @override
+  String usageRuleLimit(int factor, String limit, String quota) {
+    return 'Chaque mois, vous pouvez télécharger jusqu\'à $factor fois l\'espace de votre coffre ($limit pour $quota).';
+  }
+
+  @override
+  String get usageRuleReset =>
+      'Le compteur se réinitialise le 1er de chaque mois.';
+
+  @override
+  String get usageRuleResume =>
+      'Rouvrir le même fichier dans les 2 heures ne compte qu\'une fois.';
+
+  @override
+  String get usageRuleOwn =>
+      'Si la limite est atteinte, vos propres fichiers restent toujours disponibles.';
+
+  @override
+  String get settingsMyPlan => 'Mon offre';
+
+  @override
+  String get settingsPlanFree => 'Gratuit';
+
+  @override
+  String settingsPlanFreeHint(String size) {
+    return 'Votre espace : $size. Alanya Plus en donne davantage.';
+  }
+
+  @override
+  String settingsUsageHint(String used, String total) {
+    return 'Téléchargé ce mois-ci : $used sur $total';
+  }
+
+  @override
+  String get settingsSecurity => 'Sécurité';
+
+  @override
+  String get settingsPin => 'Code PIN';
+
+  @override
+  String get settingsPinHint =>
+      'Demandé pour ouvrir le coffre. Il se choisit et se change sur votre téléphone.';
+
+  @override
+  String get settingsPinOn => 'Activé';
+
+  @override
+  String get settingsPinOff => 'Désactivé';
+
+  @override
+  String get settingsThisComputer => 'Sur cet ordinateur';
+
+  @override
+  String get settingsVersionTitle => 'Version';
+
+  @override
+  String pinDigitsEntered(int count) {
+    return '$count chiffres saisis sur 6';
+  }
+
+  @override
+  String get pinErase => 'Effacer';
 }
