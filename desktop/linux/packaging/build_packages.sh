@@ -20,11 +20,21 @@ trap 'rm -rf "$TRAVAIL"' EXIT
 [ -x "$BUNDLE/alanya_coffre" ] || { echo "Pas de build : lancez d'abord flutter build linux --release" >&2; exit 1; }
 mkdir -p "$DIST"
 
+# Le build se fait sur Ubuntu 22.04 : le lecteur vidéo demande libmpv.so.1.
+# Les Ubuntu et Debian récents n'ont plus que libmpv.so.2, compatible pour
+# ce qu'utilise l'application. Ce lien, dans lib/ (cherché en premier par les
+# greffons, voir linux/CMakeLists.txt), pointe vers libmpv.so.2 ; là où il
+# n'existe pas, le lien est rompu et le système fournit libmpv.so.1.
+lien_libmpv() {
+  [ -e "$1/lib/libmpv.so.1" ] || ln -s /usr/lib/x86_64-linux-gnu/libmpv.so.2 "$1/lib/libmpv.so.1"
+}
+
 # ── .deb ─────────────────────────────────────────────────────────────────
 RACINE="$TRAVAIL/deb"
 mkdir -p "$RACINE/DEBIAN" "$RACINE/opt/alanya-coffre" "$RACINE/usr/bin" \
   "$RACINE/usr/share/applications" "$RACINE/usr/share/icons/hicolor/512x512/apps"
 cp -a "$BUNDLE/." "$RACINE/opt/alanya-coffre/"
+lien_libmpv "$RACINE/opt/alanya-coffre"
 ln -s /opt/alanya-coffre/alanya_coffre "$RACINE/usr/bin/alanya-coffre"
 cp "$ICI/alanya-coffre.desktop" "$RACINE/usr/share/applications/"
 cp "$ICI/alanya-coffre.png" "$RACINE/usr/share/icons/hicolor/512x512/apps/"
@@ -60,11 +70,23 @@ if [ -n "${APPIMAGETOOL:-}" ]; then
   APPDIR="$TRAVAIL/AlanyaCoffre.AppDir"
   mkdir -p "$APPDIR/usr/bin"
   cp -a "$BUNDLE/." "$APPDIR/usr/bin/"
+  lien_libmpv "$APPDIR/usr/bin"
   cp "$ICI/alanya-coffre.desktop" "$APPDIR/"
   cp "$ICI/alanya-coffre.png" "$APPDIR/alanya-coffre.png"
   cat > "$APPDIR/AppRun" <<'APPRUN'
 #!/bin/sh
 ICI="$(dirname "$(readlink -f "$0")")"
+# Distributions où libmpv.so.2 n'est pas dans /usr/lib/x86_64-linux-gnu
+# (Fedora, Arch…) et sans libmpv.so.1 : lien vers la libmpv.so.2 du système
+# dans un dossier de cache, ajouté au chemin des bibliothèques.
+if [ ! -e "$ICI/usr/bin/lib/libmpv.so.1" ] && ! ldconfig -p 2>/dev/null | grep -q 'libmpv\.so\.1 '; then
+  MPV2="$(ldconfig -p 2>/dev/null | sed -n 's/.*libmpv\.so\.2 .*=> //p' | head -n 1)"
+  if [ -n "$MPV2" ]; then
+    CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/alanya-coffre/lib"
+    mkdir -p "$CACHE" && ln -sf "$MPV2" "$CACHE/libmpv.so.1" \
+      && export LD_LIBRARY_PATH="$CACHE${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+  fi
+fi
 exec "$ICI/usr/bin/alanya_coffre" "$@"
 APPRUN
   chmod 755 "$APPDIR/AppRun"

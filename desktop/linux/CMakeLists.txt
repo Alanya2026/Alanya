@@ -74,6 +74,17 @@ set_target_properties(${BINARY_NAME}
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# Les greffons cherchent leurs bibliothèques d'abord dans leur propre dossier
+# (lib/ du paquet) et non dans le dossier de build de GitHub. Ainsi le lien
+# lib/libmpv.so.1 → libmpv.so.2 posé par linux/packaging/build_packages.sh
+# est trouvé : le build se fait sur Ubuntu 22.04 (libmpv.so.1) alors que les
+# Ubuntu récents n'ont plus que libmpv.so.2.
+foreach(plugin ${FLUTTER_PLUGIN_LIST})
+  set_target_properties(${plugin}_plugin PROPERTIES
+    BUILD_WITH_INSTALL_RPATH ON
+    INSTALL_RPATH "$ORIGIN")
+endforeach(plugin)
+
 # json.hpp, livré avec flutter_secure_storage_linux, déclare ses opérateurs
 # littéraux avec une espace que les clang récents signalent ; les réglages
 # standard font de tout avertissement une erreur. Les clang plus anciens
