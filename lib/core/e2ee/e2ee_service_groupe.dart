@@ -8,7 +8,10 @@
 //   · `dechiffrer` d'un corps qui porte `cleVersion` passe par
 //     `_dechiffrerGroupe` ;
 //   · les clés arrivent par les BOÎTES (`releverBoites`), déposées par un
-//     administrateur ; elles sont gardées ici, scellées par le coffre.
+//     administrateur ou par le membre qui a activé ; elles sont gardées ici,
+//     scellées par le coffre ;
+//   · l'activation est AUTOMATIQUE, comme à deux (`chiffrerGroupeSiPossible`,
+//     à l'ouverture du groupe) : pas de bouton.
 part of 'e2ee_service.dart';
 
 /// Ce que le serveur offre pour les groupes. À part de [E2eeApiPort] : les
@@ -39,14 +42,17 @@ class E2eeGroupeClient implements E2eeGroupePort {
       _api.fetchBoitesE2ee(conversationID: conversationID);
 }
 
-/// Le groupe ne peut pas être chiffré (motif du serveur : `PAS_ADMINISTRATEUR`,
-/// `APPAREIL_SANS_CLES`, `CAPACITE_INSUFFISANTE`…).
+/// Le groupe ne peut pas être chiffré (motif du serveur : `APPAREIL_SANS_CLES`,
+/// `CAPACITE_INSUFFISANTE`, `HORS_COHORTE`…).
 class GroupeNonActivable implements Exception {
   const GroupeNonActivable(this.motif);
   final String motif;
   @override
   String toString() => 'GroupeNonActivable($motif)';
 }
+
+/// Délai entre deux essais d'activation automatique d'un même groupe.
+const Duration _kDelaiEssaiActivation = Duration(minutes: 10);
 
 /// Dépôts par requête (le serveur en accepte 1000).
 const int _kBoitesParDepot = 200;
@@ -359,7 +365,10 @@ extension E2eeGroupes on E2eeService {
     await noterVersionGroupe(conversationID, courante);
     final versions = await _trousseauLocal(conversationID);
     if (versions.isEmpty || versions.last.n < courante) return 0; // je n'ai pas la courante
-    final admin = ((etat['monRole'] as num?)?.toInt() ?? 0) >= 1;
+    // Qui sert la clé aux AUTRES membres : le serveur le dit (`peutDistribuer` :
+    // administrateur, ou membre qui a activé). Repli sur le rôle pour un
+    // serveur d'avant l'activation automatique.
+    final admin = etat['peutDistribuer'] == true || ((etat['monRole'] as num?)?.toInt() ?? 0) >= 1;
     final identite = await _store.getIdentityKeyPair();
     final clair = ecrireTrousseau(conversationID, versions);
     final boites = <Map<String, Object>>[];
@@ -413,8 +422,42 @@ extension E2eeGroupes on E2eeService {
     return _noterEtat(conversationID, await _gp.etat(conversationID));
   }
 
-  /// Chiffre le groupe (administrateur) : le serveur crée la version 1, cet
-  /// appareil tire K1 s'il est celui qui a activé, et la distribue.
+  /// Chiffrement automatique : si le groupe n'est pas encore chiffré et que
+  /// tous les appareils de ses membres sont prêts, l'active. Appelé à
+  /// l'ouverture du groupe. Rien pour un appareil que le chiffrement n'a pas
+  /// inscrit ; au plus un essai toutes les 10 minutes par groupe ; jamais
+  /// d'erreur (un groupe pas prêt reste simplement en clair).
+  ///
+  /// Rend `true` si le groupe est chiffré à la sortie.
+  Future<bool> chiffrerGroupeSiPossible(int conversationID) async {
+    if (_groupes == null || !_inscritEnMemoire || _arrierePlan) return false;
+    if (await estGroupeChiffre(conversationID)) return true;
+    final maintenant = _horloge();
+    final dernier = _essaisActivationGroupe[conversationID];
+    if (dernier != null && maintenant.difference(dernier) < _kDelaiEssaiActivation) return false;
+    _essaisActivationGroupe[conversationID] = maintenant;
+    try {
+      final etat = await etatGroupe(conversationID);
+      if (etat['e2eeSince'] != null) {
+        // Déjà chiffré par un autre membre : relever la clé suffit.
+        await entretenirGroupe(conversationID);
+        return true;
+      }
+      if (etat['activable'] != null) return false;
+      await activerGroupe(conversationID);
+      debugPrint('[E2EE] groupe $conversationID chiffré automatiquement');
+      return true;
+    } on GroupeNonActivable catch (e) {
+      debugPrint('[E2EE] groupe $conversationID pas encore chiffrable : ${e.motif}');
+      return false;
+    } catch (e) {
+      debugPrint('[E2EE] chiffrement automatique du groupe $conversationID : $e');
+      return false;
+    }
+  }
+
+  /// Chiffre le groupe : le serveur crée la version 1, cet appareil tire K1
+  /// s'il est celui qui a activé, et la distribue.
   /// Lève [GroupeNonActivable].
   Future<void> activerGroupe(int conversationID) async {
     final Map<String, dynamic> r;

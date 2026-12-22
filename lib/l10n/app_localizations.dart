@@ -18022,23 +18022,11 @@ abstract class AppLocalizations {
   /// **'Les messages et les fichiers de ce groupe sont chiffrés de bout en bout : seuls ses membres peuvent les lire.'**
   String get e2eeGroupeActif;
 
-  /// Infos du groupe (administrateur) : explication avant d'activer le chiffrement.
+  /// Infos du groupe : le groupe n'est pas encore chiffré ; il le deviendra tout seul.
   ///
   /// In fr, this message translates to:
-  /// **'Seuls les membres pourront lire les messages et les fichiers. C\'est définitif.'**
+  /// **'Ce groupe sera chiffré de bout en bout automatiquement dès que tous ses membres auront une version de l\'application qui le permet.'**
   String get e2eeGroupeInactif;
-
-  /// Bouton : activer le chiffrement de bout en bout d'un groupe.
-  ///
-  /// In fr, this message translates to:
-  /// **'Chiffrer le groupe'**
-  String get e2eeGroupeActiver;
-
-  /// Confirmation avant d'activer le chiffrement d'un groupe.
-  ///
-  /// In fr, this message translates to:
-  /// **'Chiffrer ce groupe de bout en bout ? Ce choix est définitif. Les messages déjà envoyés restent tels quels.'**
-  String get e2eeGroupeConfirmer;
 
   /// Bouton (administrateur) : créer une nouvelle clé, par exemple si un téléphone a été perdu.
   ///
@@ -18051,18 +18039,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Nouvelle clé distribuée aux membres.'**
   String get e2eeGroupeCleChangee;
-
-  /// Message après l'activation du chiffrement d'un groupe.
-  ///
-  /// In fr, this message translates to:
-  /// **'Le groupe est maintenant chiffré de bout en bout.'**
-  String get e2eeGroupeActive;
-
-  /// Activation refusée : un appareil membre n'a pas la bonne version.
-  ///
-  /// In fr, this message translates to:
-  /// **'Impossible pour l\'instant : un membre utilise une version de l\'application qui ne lit pas les groupes chiffrés.'**
-  String get e2eeGroupeRefusAppareils;
 
   /// Activation refusée, cas général.
   ///

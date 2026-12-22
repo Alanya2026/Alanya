@@ -10151,28 +10151,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get e2eeGroupeInactif =>
-      'Seuls les membres pourront lire les messages et les fichiers. C\'est définitif.';
-
-  @override
-  String get e2eeGroupeActiver => 'Chiffrer le groupe';
-
-  @override
-  String get e2eeGroupeConfirmer =>
-      'Chiffrer ce groupe de bout en bout ? Ce choix est définitif. Les messages déjà envoyés restent tels quels.';
+      'Ce groupe sera chiffré de bout en bout automatiquement dès que tous ses membres auront une version de l\'application qui le permet.';
 
   @override
   String get e2eeGroupeChangerCle => 'Changer la clé du groupe';
 
   @override
   String get e2eeGroupeCleChangee => 'Nouvelle clé distribuée aux membres.';
-
-  @override
-  String get e2eeGroupeActive =>
-      'Le groupe est maintenant chiffré de bout en bout.';
-
-  @override
-  String get e2eeGroupeRefusAppareils =>
-      'Impossible pour l\'instant : un membre utilise une version de l\'application qui ne lit pas les groupes chiffrés.';
 
   @override
   String get e2eeGroupeRefus =>

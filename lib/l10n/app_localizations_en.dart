@@ -10781,27 +10781,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get e2eeGroupeInactif =>
-      'Only members will be able to read messages and files. This cannot be undone.';
-
-  @override
-  String get e2eeGroupeActiver => 'Encrypt group';
-
-  @override
-  String get e2eeGroupeConfirmer =>
-      'Encrypt this group end to end? This cannot be undone. Messages already sent stay as they are.';
+      'This group will be end-to-end encrypted automatically as soon as all its members have an app version that supports it.';
 
   @override
   String get e2eeGroupeChangerCle => 'Change group key';
 
   @override
   String get e2eeGroupeCleChangee => 'New key sent to members.';
-
-  @override
-  String get e2eeGroupeActive => 'This group is now end-to-end encrypted.';
-
-  @override
-  String get e2eeGroupeRefusAppareils =>
-      'Not possible yet: a member uses an app version that cannot read encrypted groups.';
 
   @override
   String get e2eeGroupeRefus => 'This group cannot be encrypted right now.';

@@ -354,6 +354,11 @@ class E2eeService {
   final Map<int, int> _versionsGroupes = {};
   final Map<int, Map<String, dynamic>> _etatsGroupes = {};
 
+  /// Dernier essai d'activation automatique de chaque groupe : un groupe qui
+  /// n'est pas prêt (un membre sans la bonne version) n'est pas redemandé au
+  /// serveur à chaque ouverture.
+  final Map<int, DateTime> _essaisActivationGroupe = {};
+
   /// Monte d'un cran quand des clés de groupe arrivent : les écrans relisent
   /// les messages restés « en attente de la clé du groupe ».
   final ValueNotifier<int> groupesMisAJour = ValueNotifier(0);

@@ -27,6 +27,9 @@ class FauxGroupe {
   final Map<int, int> roles = {}; // alanyaID → rôle
   int cleVersion = 0;
   bool actif = false;
+  int? createur; // le membre qui a activé
+  String? pasPret; // motif de refus d'activation, null = activable
+  int etats = 0; // demandes d'état reçues
   final Map<int, Map<String, dynamic>> boites = {}; // appareilId → boîte
 
   E2eeGroupePort port(int alanyaID, int appareilId) => _PortGroupe(this, alanyaID, appareilId);
@@ -56,19 +59,27 @@ class _PortGroupe implements E2eeGroupePort {
   final int appareilId;
 
   @override
-  Future<Map<String, dynamic>> etat(int c) async => {
-        'conversationID': c,
-        'cleVersion': g.cleVersion,
-        'monRole': g.roles[alanyaID] ?? 0,
-        'appareils': g.appareils(),
-        'e2eeSince': g.actif ? '2026-12-14T10:00:00.000Z' : null,
-      };
+  Future<Map<String, dynamic>> etat(int c) async {
+    g.etats++;
+    return {
+      'conversationID': c,
+      'cleVersion': g.cleVersion,
+      'monRole': g.roles[alanyaID] ?? 0,
+      'peutDistribuer': g.actif && ((g.roles[alanyaID] ?? 0) >= 1 || g.createur == alanyaID),
+      'appareils': g.appareils(),
+      'e2eeSince': g.actif ? '2026-12-14T10:00:00.000Z' : null,
+      'activable': g.actif ? null : g.pasPret,
+    };
+  }
 
   @override
   Future<Map<String, dynamic>> activer(int c) async {
     final cree = !g.actif;
     g.actif = true;
-    if (cree) g.cleVersion = 1;
+    if (cree) {
+      g.cleVersion = 1;
+      g.createur = alanyaID;
+    }
     g.serveur.e2eeSince = DateTime.utc(2026, 12, 14, 10);
     return {...await etat(c), 'cree': cree};
   }
@@ -224,6 +235,48 @@ void main() {
     g.roles[4] = 0;
     expect(await admin.distribuerTrousseau(conv), 1, reason: 'seul Dan est en retard');
     expect((await dan.dechiffrer(livrer(ancien!, emetteur: 1, appareil: 11, clientId: 'c5'))).texte, 'avant');
+  });
+
+  test('chiffrement automatique : un simple membre active, distribue, tous lisent', () async {
+    expect(await bob.chiffrerGroupeSiPossible(conv), isTrue);
+    expect(g.createur, 2);
+    expect(g.boites.keys.toSet(), {11, 31}, reason: 'celui qui active sert la clé à tous les autres');
+    expect(await admin.releverBoites(), 1);
+    final envoi = await bob.chiffrer(conversationID: conv, moi: 2, charge: const ChargeE2ee(id: 'a1', conv: conv, texte: 'tout seul'));
+    expect(envoi!.body['cleVersion'], '1');
+    expect((await admin.dechiffrer(livrer(envoi, emetteur: 2, appareil: 21, clientId: 'a1'))).texte, 'tout seul');
+    expect((await carol.dechiffrer(livrer(envoi, emetteur: 2, appareil: 21, clientId: 'a1'))).texte, 'tout seul');
+
+    // Déjà chiffré : rien de plus à demander au serveur.
+    final avant = g.etats;
+    expect(await bob.chiffrerGroupeSiPossible(conv), isTrue);
+    expect(g.etats, avant);
+  });
+
+  test('groupe pas prêt : reste en clair, redemandé au plus toutes les 10 minutes', () async {
+    var maintenant = DateTime(2026, 12, 22, 12);
+    final dave = E2eeService(
+      db: E2eeDatabase(NativeDatabase.memory()),
+      cleDuCoffre: CleDuCoffreMemoire(),
+      api: s.port(1, 12),
+      groupes: g.port(1, 12),
+      horloge: () => maintenant,
+    );
+    expect(await dave.synchroniser(1), SynchroE2ee.publie);
+    g.pasPret = 'CAPACITE_INSUFFISANTE';
+    expect(await dave.chiffrerGroupeSiPossible(conv), isFalse);
+    expect(g.actif, isFalse);
+
+    // Tout le monde est prêt, mais l'essai est trop récent : pas de requête.
+    g.pasPret = null;
+    final avant = g.etats;
+    maintenant = maintenant.add(const Duration(minutes: 5));
+    expect(await dave.chiffrerGroupeSiPossible(conv), isFalse);
+    expect(g.etats, avant);
+
+    maintenant = maintenant.add(const Duration(minutes: 6));
+    expect(await dave.chiffrerGroupeSiPossible(conv), isTrue);
+    expect(g.actif, isTrue);
   });
 
   test('un simple membre ne distribue qu’à ses propres appareils', () async {

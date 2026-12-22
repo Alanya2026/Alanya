@@ -4247,13 +4247,9 @@
   "attachSafeboxDetail": "Large files, up to 1 GB",
   "e2eeGroupeTitre": "End-to-end encryption",
   "e2eeGroupeActif": "Messages and files in this group are end-to-end encrypted: only its members can read them.",
-  "e2eeGroupeInactif": "Only members will be able to read messages and files. This cannot be undone.",
-  "e2eeGroupeActiver": "Encrypt group",
-  "e2eeGroupeConfirmer": "Encrypt this group end to end? This cannot be undone. Messages already sent stay as they are.",
+  "e2eeGroupeInactif": "This group will be end-to-end encrypted automatically as soon as all its members have an app version that supports it.",
   "e2eeGroupeChangerCle": "Change group key",
   "e2eeGroupeCleChangee": "New key sent to members.",
-  "e2eeGroupeActive": "This group is now end-to-end encrypted.",
-  "e2eeGroupeRefusAppareils": "Not possible yet: a member uses an app version that cannot read encrypted groups.",
   "e2eeGroupeRefus": "This group cannot be encrypted right now.",
   "e2eeGroupeEnAttenteCle": "🔒 Waiting for the group key…"
 }

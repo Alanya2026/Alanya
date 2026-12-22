@@ -1590,8 +1590,9 @@ class _DangerCard extends StatelessWidget {
   }
 }
 
-/// Chiffrement de bout en bout du groupe : l'état, et pour un administrateur,
-/// l'activation (définitive) et le changement de clé.
+/// Chiffrement de bout en bout du groupe : l'état, et pour un administrateur
+/// d'un groupe chiffré, le changement de clé. L'activation est automatique,
+/// comme à deux : rien à faire ici.
 class _CarteChiffrementGroupe extends StatefulWidget {
   const _CarteChiffrementGroupe({required this.conversationId, required this.estAdministrateur});
   final int conversationId;
@@ -1604,21 +1605,12 @@ class _CarteChiffrementGroupe extends StatefulWidget {
 class _CarteChiffrementGroupeState extends State<_CarteChiffrementGroupe> {
   bool _enCours = false;
 
-  Future<void> _activer() async {
-    final l10n = context.l10n;
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.e2eeGroupeTitre),
-        content: Text(l10n.e2eeGroupeConfirmer),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel)),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.e2eeGroupeActiver)),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-    await _faire(() => E2eeService.maybeInstance!.activerGroupe(widget.conversationId), l10n.e2eeGroupeActive);
+  @override
+  void initState() {
+    super.initState();
+    // Les infos du groupe aussi : si tout le monde est prêt, il passe en
+    // chiffré sans attendre qu'on rouvre la discussion.
+    unawaited(E2eeService.maybeInstance?.chiffrerGroupeSiPossible(widget.conversationId));
   }
 
   Future<void> _changerCle() => _faire(
@@ -1633,9 +1625,6 @@ class _CarteChiffrementGroupeState extends State<_CarteChiffrementGroupe> {
     try {
       await action();
       messenger.showSnackBar(SnackBar(content: Text(reussite)));
-    } on GroupeNonActivable catch (e) {
-      final parAppareil = e.motif == 'APPAREIL_SANS_CLES' || e.motif == 'CAPACITE_INSUFFISANTE';
-      messenger.showSnackBar(SnackBar(content: Text(parAppareil ? l10n.e2eeGroupeRefusAppareils : l10n.e2eeGroupeRefus)));
     } catch (e) {
       debugPrint('[E2EE] groupe ${widget.conversationId} : $e');
       messenger.showSnackBar(SnackBar(content: Text(l10n.e2eeGroupeRefus)));
@@ -1651,7 +1640,6 @@ class _CarteChiffrementGroupeState extends State<_CarteChiffrementGroupe> {
       valueListenable: e2ee.conversationsChiffrees,
       builder: (context, chiffrees, _) {
         final actif = chiffrees[widget.conversationId] != null;
-        if (!actif && !widget.estAdministrateur) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.only(top: AppSpacing.lg),
           child: _Card(
@@ -1670,15 +1658,13 @@ class _CarteChiffrementGroupeState extends State<_CarteChiffrementGroupe> {
                   actif ? context.l10n.e2eeGroupeActif : context.l10n.e2eeGroupeInactif,
                   style: context.text.bodySmall,
                 ),
-                if (widget.estAdministrateur) ...[
+                if (actif && widget.estAdministrateur) ...[
                   const SizedBox(height: AppSpacing.md),
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: _enCours
                         ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                        : actif
-                            ? OutlinedButton(onPressed: _changerCle, child: Text(context.l10n.e2eeGroupeChangerCle))
-                            : FilledButton(onPressed: _activer, child: Text(context.l10n.e2eeGroupeActiver)),
+                        : OutlinedButton(onPressed: _changerCle, child: Text(context.l10n.e2eeGroupeChangerCle)),
                   ),
                 ],
               ],

@@ -458,6 +458,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
       unawaited(e2ee.entretenirGroupe(convId));
       return;
     }
+    // Groupe encore en clair : chiffré automatiquement, comme à deux, dès que
+    // tous les appareils de ses membres sont prêts.
+    if (e2ee != null && widget.isGroup) {
+      unawaited(e2ee.chiffrerGroupeSiPossible(convId));
+      return;
+    }
     if (e2ee == null || widget.isGroup || _isSelfChat) return;
     if (!e2ee.inscritEnMemoire && !e2ee.estChiffreeEnMemoire(convId)) return;
     unawaited(e2ee.prechargerAppareils(convId));
