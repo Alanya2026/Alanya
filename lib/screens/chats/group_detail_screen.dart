@@ -313,8 +313,13 @@ class _GroupDetailScreenState extends State<GroupDetailScreen> {
       ));
     } catch (e, st) {
       AppLog.e('GroupDetail', context.l10n.failedToAddParticipants, e, st);
+      // Groupe chiffré et application trop ancienne chez un invité : le
+      // serveur refuse, et la personne à prévenir est l'invité, pas l'admin.
+      final aMettreAJour = e is TalkyException && e.code == 'E2EE_MISE_A_JOUR_REQUISE';
       messenger.showSnackBar(SnackBar(
-        content: Text(context.l10n.unableToAddParticipantsTryAgain),
+        content: Text(aMettreAJour
+            ? context.l10n.errCodeE2eeMiseAJourRequise
+            : context.l10n.unableToAddParticipantsTryAgain),
         backgroundColor: errorColor,
       ));
     }
@@ -1590,9 +1595,10 @@ class _DangerCard extends StatelessWidget {
   }
 }
 
-/// Chiffrement de bout en bout du groupe : l'état, et pour un administrateur
-/// d'un groupe chiffré, le changement de clé. L'activation est automatique,
-/// comme à deux : rien à faire ici.
+/// Chiffrement de bout en bout du groupe : une ligne d'état, comme les autres
+/// réglages. Le chiffrement est automatique — aucun bouton pour l'activer.
+/// Un appui ouvre l'explication ; le changement de clé y est relégué en bas,
+/// pour les administrateurs d'un groupe chiffré, derrière une confirmation.
 class _CarteChiffrementGroupe extends StatefulWidget {
   const _CarteChiffrementGroupe({required this.conversationId, required this.estAdministrateur});
   final int conversationId;
@@ -1603,8 +1609,6 @@ class _CarteChiffrementGroupe extends StatefulWidget {
 }
 
 class _CarteChiffrementGroupeState extends State<_CarteChiffrementGroupe> {
-  bool _enCours = false;
-
   @override
   void initState() {
     super.initState();
@@ -1613,23 +1617,47 @@ class _CarteChiffrementGroupeState extends State<_CarteChiffrementGroupe> {
     unawaited(E2eeService.maybeInstance?.chiffrerGroupeSiPossible(widget.conversationId));
   }
 
-  Future<void> _changerCle() => _faire(
-        () => E2eeService.maybeInstance!.tournerCleGroupe(widget.conversationId),
-        context.l10n.e2eeGroupeCleChangee,
-      );
+  Future<void> _ouvrirDetails(DateTime? depuis) async {
+    final changer = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      useSafeArea: true,
+      builder: (_) => _FeuilleChiffrementGroupe(
+        depuis: depuis,
+        peutChangerCle: depuis != null && widget.estAdministrateur,
+      ),
+    );
+    if (changer == true && mounted) await _confirmerChangementCle();
+  }
 
-  Future<void> _faire(Future<void> Function() action, String reussite) async {
-    final messenger = ScaffoldMessenger.of(context);
+  Future<void> _confirmerChangementCle() async {
     final l10n = context.l10n;
-    setState(() => _enCours = true);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.e2eeGroupeChangerCleTitre),
+        content: Text(l10n.e2eeGroupeChangerCleTexte),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: Theme.of(ctx).colorScheme.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.e2eeGroupeChangerCleConfirmer),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
     try {
-      await action();
-      messenger.showSnackBar(SnackBar(content: Text(reussite)));
+      await E2eeService.maybeInstance!.tournerCleGroupe(widget.conversationId);
+      messenger.showSnackBar(SnackBar(content: Text(l10n.e2eeGroupeCleChangee)));
     } catch (e) {
-      debugPrint('[E2EE] groupe ${widget.conversationId} : $e');
-      messenger.showSnackBar(SnackBar(content: Text(l10n.e2eeGroupeRefus)));
-    } finally {
-      if (mounted) setState(() => _enCours = false);
+      debugPrint('[E2EE] changement de clé du groupe ${widget.conversationId} : $e');
+      messenger.showSnackBar(SnackBar(content: Text(l10n.e2eeGroupeCleNonChangee)));
     }
   }
 
@@ -1639,39 +1667,114 @@ class _CarteChiffrementGroupeState extends State<_CarteChiffrementGroupe> {
     return ValueListenableBuilder<Map<int, DateTime>>(
       valueListenable: e2ee.conversationsChiffrees,
       builder: (context, chiffrees, _) {
-        final actif = chiffrees[widget.conversationId] != null;
+        final depuis = chiffrees[widget.conversationId];
+        final actif = depuis != null;
+        final semantic = context.semantic;
         return Padding(
           padding: const EdgeInsets.only(top: AppSpacing.lg),
           child: _Card(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(actif ? Icons.lock : Icons.lock_open_outlined, size: 20, color: context.colors.primary),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(child: Text(context.l10n.e2eeGroupeTitre, style: context.text.titleSmall)),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  actif ? context.l10n.e2eeGroupeActif : context.l10n.e2eeGroupeInactif,
-                  style: context.text.bodySmall,
-                ),
-                if (actif && widget.estAdministrateur) ...[
-                  const SizedBox(height: AppSpacing.md),
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: _enCours
-                        ? const SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2))
-                        : OutlinedButton(onPressed: _changerCle, child: Text(context.l10n.e2eeGroupeChangerCle)),
-                  ),
-                ],
-              ],
+            padding: EdgeInsets.zero,
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: actif ? semantic.successContainer : context.colors.surfaceContainerHighest,
+                foregroundColor: actif ? semantic.success : context.colors.onSurfaceVariant,
+                child: Icon(actif ? Icons.lock_outline : Icons.lock_open_outlined),
+              ),
+              title: Text(context.l10n.e2eeGroupeLigneTitre, style: context.text.titleSmall),
+              subtitle: Text(
+                actif ? context.l10n.e2eeGroupeLigneActif : context.l10n.e2eeGroupeInactif,
+                style: context.text.bodySmall,
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _ouvrirDetails(depuis),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// Explication du chiffrement d'un groupe. Rend `true` si l'administrateur
+/// demande à changer la clé (la confirmation suit, hors de la feuille).
+class _FeuilleChiffrementGroupe extends StatelessWidget {
+  const _FeuilleChiffrementGroupe({required this.depuis, required this.peutChangerCle});
+  final DateTime? depuis;
+  final bool peutChangerCle;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final semantic = context.semantic;
+    final actif = depuis != null;
+    final points = actif
+        ? [
+            l10n.e2eeGroupeActiveLe(MaterialLocalizations.of(context).formatMediumDate(depuis!.toLocal())),
+            l10n.e2eeGroupeRetireNeLitPlus,
+          ]
+        : const <String>[];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, 0, AppSpacing.xl, AppSpacing.lg),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: CircleAvatar(
+              radius: 28,
+              backgroundColor: actif ? semantic.successContainer : context.colors.surfaceContainerHighest,
+              foregroundColor: actif ? semantic.success : context.colors.onSurfaceVariant,
+              child: Icon(actif ? Icons.lock_outline : Icons.lock_open_outlined, size: 28),
+            ),
+          ),
+          AppSpacing.vGapMd,
+          Text(
+            actif ? l10n.e2eeGroupeFeuilleTitreActif : l10n.e2eeGroupeFeuilleTitreInactif,
+            textAlign: TextAlign.center,
+            style: context.text.titleMedium,
+          ),
+          AppSpacing.vGapSm,
+          Text(
+            actif ? l10n.e2eeGroupeFeuilleTexteActif : l10n.e2eeGroupeFeuilleTexteInactif,
+            style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
+          ),
+          if (points.isNotEmpty) ...[
+            AppSpacing.vGapMd,
+            for (final p in points)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.check, size: 18, color: semantic.success),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(child: Text(p, style: context.text.bodyMedium)),
+                  ],
+                ),
+              ),
+          ],
+          AppSpacing.vGapLg,
+          FilledButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(MaterialLocalizations.of(context).okButtonLabel),
+          ),
+          if (peutChangerCle) ...[
+            AppSpacing.vGapSm,
+            Center(
+              child: TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: context.colors.onSurfaceVariant,
+                  textStyle: context.text.bodySmall?.copyWith(decoration: TextDecoration.underline),
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l10n.e2eeGroupeChangerCle),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

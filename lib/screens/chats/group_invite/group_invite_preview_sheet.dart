@@ -105,6 +105,8 @@ class _GroupInvitePreviewSheetState extends State<GroupInvitePreviewSheet> {
           return l10n.groupInviteRemoved;
         case 'GROUP_FULL':
           return l10n.groupInviteFull;
+        case 'E2EE_MISE_A_JOUR_REQUISE':
+          return l10n.groupInviteMiseAJourRequise;
       }
       if (e.statusCode == 404) return l10n.groupInviteInvalid;
     }
@@ -140,7 +142,7 @@ class _GroupInvitePreviewSheetState extends State<GroupInvitePreviewSheet> {
           _erreur = _message(e);
         }
       });
-      if (code == null) {
+      if (code == null || code == 'E2EE_MISE_A_JOUR_REQUISE') {
         ScaffoldMessenger.maybeOf(context)
             ?.showSnackBar(SnackBar(content: Text(_message(e))));
       }

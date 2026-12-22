@@ -10898,22 +10898,66 @@ class AppLocalizationsFr extends AppLocalizations {
   String get e2eeGroupeTitre => 'Chiffrement de bout en bout';
 
   @override
-  String get e2eeGroupeActif =>
-      'Les messages et les fichiers de ce groupe sont chiffrés de bout en bout : seuls ses membres peuvent les lire.';
+  String get e2eeGroupeLigneTitre => 'Chiffrement';
+
+  @override
+  String get e2eeGroupeLigneActif =>
+      'Messages et fichiers chiffrés de bout en bout. Appuyez pour en savoir plus.';
+
+  @override
+  String get e2eeGroupeFeuilleTitreActif => 'Chiffré de bout en bout';
+
+  @override
+  String get e2eeGroupeFeuilleTitreInactif => 'Pas encore chiffré';
+
+  @override
+  String get e2eeGroupeFeuilleTexteActif =>
+      'Les messages, photos, vidéos et fichiers de ce groupe ne peuvent être lus que par ses membres. Même Alanya ne peut pas les lire.';
+
+  @override
+  String get e2eeGroupeFeuilleTexteInactif =>
+      'Dès que tous les membres auront une version d\'Alanya qui le permet, le groupe passera en chiffré de bout en bout, sans rien à faire. Les messages déjà envoyés resteront tels quels.';
+
+  @override
+  String e2eeGroupeActiveLe(String date) {
+    return 'Chiffré depuis le $date';
+  }
+
+  @override
+  String get e2eeGroupeRetireNeLitPlus =>
+      'Un membre retiré du groupe ne peut pas lire les messages suivants';
+
+  @override
+  String get e2eeGroupeChangerCleTitre => 'Changer la clé du groupe ?';
+
+  @override
+  String get e2eeGroupeChangerCleTexte =>
+      'À faire seulement si le téléphone d\'un membre a été perdu ou volé. Les membres reçoivent la nouvelle clé automatiquement ; les messages déjà reçus restent lisibles.';
+
+  @override
+  String get e2eeGroupeChangerCleConfirmer => 'Changer la clé';
+
+  @override
+  String get e2eeGroupeCleNonChangee =>
+      'La clé n\'a pas pu être changée. Réessayez.';
+
+  @override
+  String get errCodeE2eeMiseAJourRequise =>
+      'Ce membre doit d\'abord mettre à jour Alanya.';
+
+  @override
+  String get groupInviteMiseAJourRequise =>
+      'Mettez d\'abord à jour Alanya pour rejoindre ce groupe.';
 
   @override
   String get e2eeGroupeInactif =>
-      'Ce groupe sera chiffré de bout en bout automatiquement dès que tous ses membres auront une version de l\'application qui le permet.';
+      'Ce groupe sera chiffré automatiquement dès que tous ses membres auront mis à jour Alanya.';
 
   @override
   String get e2eeGroupeChangerCle => 'Changer la clé du groupe';
 
   @override
   String get e2eeGroupeCleChangee => 'Nouvelle clé distribuée aux membres.';
-
-  @override
-  String get e2eeGroupeRefus =>
-      'Impossible de chiffrer ce groupe pour l\'instant.';
 
   @override
   String get e2eeGroupeEnAttenteCle => '🔒 En attente de la clé du groupe…';

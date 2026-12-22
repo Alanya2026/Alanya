@@ -10776,21 +10776,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get e2eeGroupeTitre => 'End-to-end encryption';
 
   @override
-  String get e2eeGroupeActif =>
-      'Messages and files in this group are end-to-end encrypted: only its members can read them.';
+  String get e2eeGroupeLigneTitre => 'Encryption';
+
+  @override
+  String get e2eeGroupeLigneActif =>
+      'Messages and files are end-to-end encrypted. Tap to learn more.';
+
+  @override
+  String get e2eeGroupeFeuilleTitreActif => 'End-to-end encrypted';
+
+  @override
+  String get e2eeGroupeFeuilleTitreInactif => 'Not encrypted yet';
+
+  @override
+  String get e2eeGroupeFeuilleTexteActif =>
+      'Messages, photos, videos and files in this group can only be read by its members. Not even Alanya can read them.';
+
+  @override
+  String get e2eeGroupeFeuilleTexteInactif =>
+      'As soon as every member has a version of Alanya that supports it, the group will switch to end-to-end encryption on its own. Messages already sent will stay as they are.';
+
+  @override
+  String e2eeGroupeActiveLe(String date) {
+    return 'Encrypted since $date';
+  }
+
+  @override
+  String get e2eeGroupeRetireNeLitPlus =>
+      'A member removed from the group cannot read later messages';
+
+  @override
+  String get e2eeGroupeChangerCleTitre => 'Change the group key?';
+
+  @override
+  String get e2eeGroupeChangerCleTexte =>
+      'Only do this if a member\'s phone has been lost or stolen. Members receive the new key automatically; messages already received stay readable.';
+
+  @override
+  String get e2eeGroupeChangerCleConfirmer => 'Change key';
+
+  @override
+  String get e2eeGroupeCleNonChangee =>
+      'The key could not be changed. Please try again.';
+
+  @override
+  String get errCodeE2eeMiseAJourRequise =>
+      'This member must update Alanya first.';
+
+  @override
+  String get groupInviteMiseAJourRequise =>
+      'Update Alanya first to join this group.';
 
   @override
   String get e2eeGroupeInactif =>
-      'This group will be end-to-end encrypted automatically as soon as all its members have an app version that supports it.';
+      'This group will be encrypted automatically once all its members have updated Alanya.';
 
   @override
   String get e2eeGroupeChangerCle => 'Change group key';
 
   @override
   String get e2eeGroupeCleChangee => 'New key sent to members.';
-
-  @override
-  String get e2eeGroupeRefus => 'This group cannot be encrypted right now.';
 
   @override
   String get e2eeGroupeEnAttenteCle => '🔒 Waiting for the group key…';

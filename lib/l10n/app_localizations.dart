@@ -18016,16 +18016,94 @@ abstract class AppLocalizations {
   /// **'Chiffrement de bout en bout'**
   String get e2eeGroupeTitre;
 
-  /// Infos du groupe : le groupe est déjà chiffré.
+  /// Infos du groupe : titre de la ligne chiffrement.
   ///
   /// In fr, this message translates to:
-  /// **'Les messages et les fichiers de ce groupe sont chiffrés de bout en bout : seuls ses membres peuvent les lire.'**
-  String get e2eeGroupeActif;
+  /// **'Chiffrement'**
+  String get e2eeGroupeLigneTitre;
+
+  /// Infos du groupe : sous-titre de la ligne, groupe chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Messages et fichiers chiffrés de bout en bout. Appuyez pour en savoir plus.'**
+  String get e2eeGroupeLigneActif;
+
+  /// Feuille d'explication : titre, groupe chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chiffré de bout en bout'**
+  String get e2eeGroupeFeuilleTitreActif;
+
+  /// Feuille d'explication : titre, groupe pas encore chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore chiffré'**
+  String get e2eeGroupeFeuilleTitreInactif;
+
+  /// Feuille d'explication : texte, groupe chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les messages, photos, vidéos et fichiers de ce groupe ne peuvent être lus que par ses membres. Même Alanya ne peut pas les lire.'**
+  String get e2eeGroupeFeuilleTexteActif;
+
+  /// Feuille d'explication : texte, groupe pas encore chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dès que tous les membres auront une version d\'Alanya qui le permet, le groupe passera en chiffré de bout en bout, sans rien à faire. Les messages déjà envoyés resteront tels quels.'**
+  String get e2eeGroupeFeuilleTexteInactif;
+
+  /// Feuille d'explication : date du passage en chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chiffré depuis le {date}'**
+  String e2eeGroupeActiveLe(String date);
+
+  /// Feuille d'explication : effet d'une exclusion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un membre retiré du groupe ne peut pas lire les messages suivants'**
+  String get e2eeGroupeRetireNeLitPlus;
+
+  /// Confirmation du changement de clé : titre.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer la clé du groupe ?'**
+  String get e2eeGroupeChangerCleTitre;
+
+  /// Confirmation du changement de clé : explication.
+  ///
+  /// In fr, this message translates to:
+  /// **'À faire seulement si le téléphone d\'un membre a été perdu ou volé. Les membres reçoivent la nouvelle clé automatiquement ; les messages déjà reçus restent lisibles.'**
+  String get e2eeGroupeChangerCleTexte;
+
+  /// Confirmation du changement de clé : bouton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer la clé'**
+  String get e2eeGroupeChangerCleConfirmer;
+
+  /// Échec du changement de clé.
+  ///
+  /// In fr, this message translates to:
+  /// **'La clé n\'a pas pu être changée. Réessayez.'**
+  String get e2eeGroupeCleNonChangee;
+
+  /// Ajout refusé : le nouveau membre a une version trop ancienne pour un groupe chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce membre doit d\'abord mettre à jour Alanya.'**
+  String get errCodeE2eeMiseAJourRequise;
+
+  /// Entrée par lien refusée : version trop ancienne pour un groupe chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettez d\'abord à jour Alanya pour rejoindre ce groupe.'**
+  String get groupInviteMiseAJourRequise;
 
   /// Infos du groupe : le groupe n'est pas encore chiffré ; il le deviendra tout seul.
   ///
   /// In fr, this message translates to:
-  /// **'Ce groupe sera chiffré de bout en bout automatiquement dès que tous ses membres auront une version de l\'application qui le permet.'**
+  /// **'Ce groupe sera chiffré automatiquement dès que tous ses membres auront mis à jour Alanya.'**
   String get e2eeGroupeInactif;
 
   /// Bouton (administrateur) : créer une nouvelle clé, par exemple si un téléphone a été perdu.
@@ -18039,12 +18117,6 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Nouvelle clé distribuée aux membres.'**
   String get e2eeGroupeCleChangee;
-
-  /// Activation refusée, cas général.
-  ///
-  /// In fr, this message translates to:
-  /// **'Impossible de chiffrer ce groupe pour l\'instant.'**
-  String get e2eeGroupeRefus;
 
   /// Message de groupe chiffré dont la clé n'est pas encore arrivée sur cet appareil.
   ///
