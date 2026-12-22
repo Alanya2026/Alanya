@@ -223,6 +223,7 @@ extension SocketApi on TalkyApiClient {
       final code = data is Map ? data['code']?.toString() : null;
       debugPrint('[Socket] Erreur auth: ${data is Map ? data['message'] : data} (code=$code)');
       _isSocketAuthVerified = false;
+      MiseAJourRequise.signalerSiRefus(code: code, url: data is Map ? data['url'] : null);
       // Token d'accès expiré : rafraîchir le JWT puis ré-émettre `auth:login`.
       // Sans ça, après une reconnexion avec un token périmé le socket reste
       // connecté mais NON authentifié → plus aucun `message:received` (temps
@@ -409,6 +410,7 @@ extension SocketApi on TalkyApiClient {
     _socket!.emit(SocketEvents.authLogin, {
       'token': _accessToken,
       'deviceId': deviceId,
+      'niveau': kNiveauApp,
     });
   }
 

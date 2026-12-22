@@ -10961,4 +10961,18 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get e2eeGroupeEnAttenteCle => '🔒 En attente de la clé du groupe…';
+
+  @override
+  String get miseAJourRequiseTitre => 'Mettez à jour Alanya';
+
+  @override
+  String get miseAJourRequiseTexte =>
+      'Cette version d\'Alanya n\'est plus prise en charge. Installez la nouvelle version pour continuer à envoyer et recevoir vos messages. Vos conversations restent sur ce téléphone.';
+
+  @override
+  String get miseAJourRequiseBouton => 'Télécharger la mise à jour';
+
+  @override
+  String get miseAJourRequiseLienEchec =>
+      'Impossible d\'ouvrir le lien. Copiez-le dans votre navigateur :';
 }

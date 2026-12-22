@@ -6,6 +6,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:talky_flutter/core/config/app_niveau.dart';
 import 'package:talky_flutter/core/e2ee/e2ee_charge.dart';
 import 'package:talky_flutter/core/e2ee/e2ee_coffre.dart';
 import 'package:talky_flutter/core/e2ee/e2ee_database.dart';
@@ -314,7 +315,8 @@ void main() {
       final client = MockClient((req) async {
         appels.add('${req.method} ${req.url.path} ${req.headers['Authorization'] ?? ''}');
         if (req.url.path.endsWith('/auth/refresh')) {
-          expect(jsonDecode(req.body), {'refreshToken': 'r'});
+          expect(jsonDecode(req.body), {'refreshToken': 'r', 'niveauApp': kNiveauApp});
+          expect(req.headers[kEnTeteNiveauApp], '$kNiveauApp');
           return http.Response(jsonEncode({'accessToken': 'neuf'}), 200);
         }
         if (req.headers['Authorization'] == 'Bearer neuf') {

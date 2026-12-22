@@ -25,6 +25,7 @@ import 'core/db/app_database.dart';
 import 'dart:convert';
 import 'core/services/backup/restore_state.dart';
 import 'screens/profile/restore_screen.dart';
+import 'screens/mise_a_jour_requise_screen.dart';
 import 'core/services/backup/backup_target.dart';
 import 'core/services/backup/backup_runner.dart';
 import 'core/services/backup/server_backup_key_provider.dart';
@@ -561,8 +562,10 @@ class _TalkyAppState extends State<TalkyApp> {
                 ),
                 disableAnimations: AppSettingsSyncService.reduceMotion,
               ),
-              child: ActiveSessionChrome(
-                child: child ?? const SizedBox.shrink(),
+              child: MiseAJourRequiseGarde(
+                child: ActiveSessionChrome(
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             );
           },

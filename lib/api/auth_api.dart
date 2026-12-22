@@ -13,7 +13,7 @@ extension AuthApi on TalkyApiClient {
       final response = await _client
           .get(
             Uri.parse('${TalkyApiClient.baseUrl}/auth/register-config'),
-            headers: const {'Content-Type': 'application/json'},
+            headers: _headersPublics,
           )
           .timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return null;
@@ -39,7 +39,7 @@ extension AuthApi on TalkyApiClient {
     final cleanEmail = email?.trim();
     final response = await _client.post(
       Uri.parse('${TalkyApiClient.baseUrl}/auth/register'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headersPublics,
       body: jsonEncode({
         if (cleanEmail != null && cleanEmail.isNotEmpty) 'email': cleanEmail,
         'password': password,
@@ -69,7 +69,7 @@ extension AuthApi on TalkyApiClient {
     final deviceModel = await TalkyApiClient._currentDeviceModel();
     final response = await _client.post(
       Uri.parse('${TalkyApiClient.baseUrl}/auth/login'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headersPublics,
       body: jsonEncode({
         'alanyaPhone': alanyaPhone,
         'password': password,
@@ -92,7 +92,7 @@ extension AuthApi on TalkyApiClient {
   Future<Map<String, dynamic>> requestPasswordReset(String email) async {
     final response = await _client.post(
       Uri.parse('${TalkyApiClient.baseUrl}/auth/forgot-password'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headersPublics,
       body: jsonEncode({'email': email}),
     );
     return _parseResponse(response);
@@ -102,7 +102,7 @@ extension AuthApi on TalkyApiClient {
   Future<Map<String, dynamic>> validateOTP(String email, String otp) async {
     final response = await _client.post(
       Uri.parse('${TalkyApiClient.baseUrl}/auth/validate-otp'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headersPublics,
       body: jsonEncode({'email': email, 'otp': otp}),
     );
     return _parseResponse(response);
@@ -117,7 +117,7 @@ extension AuthApi on TalkyApiClient {
   }) async {
     final response = await _client.post(
       Uri.parse('${TalkyApiClient.baseUrl}/auth/recovery-code/validate'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headersPublics,
       body: jsonEncode({
         'alanyaPhone': alanyaPhone,
         'recoveryCode': recoveryCode,
@@ -164,7 +164,7 @@ extension AuthApi on TalkyApiClient {
     final deviceModel = enrole ? await TalkyApiClient._currentDeviceModel() : null;
     final response = await _client.post(
       Uri.parse('${TalkyApiClient.baseUrl}/auth/reset-password-confirm'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headersPublics,
       body: jsonEncode({
         'resetToken': resetToken,
         'newPassword': newPassword,

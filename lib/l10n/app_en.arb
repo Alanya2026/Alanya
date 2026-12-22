@@ -4263,5 +4263,9 @@
   "e2eeGroupeInactif": "This group will be encrypted automatically once all its members have updated Alanya.",
   "e2eeGroupeChangerCle": "Change group key",
   "e2eeGroupeCleChangee": "New key sent to members.",
-  "e2eeGroupeEnAttenteCle": "🔒 Waiting for the group key…"
+  "e2eeGroupeEnAttenteCle": "🔒 Waiting for the group key…",
+  "miseAJourRequiseTitre": "Update Alanya",
+  "miseAJourRequiseTexte": "This version of Alanya is no longer supported. Install the new version to keep sending and receiving messages. Your conversations stay on this phone.",
+  "miseAJourRequiseBouton": "Download the update",
+  "miseAJourRequiseLienEchec": "Couldn't open the link. Copy it into your browser:"
 }

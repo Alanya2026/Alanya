@@ -26,6 +26,16 @@ import java.net.URL
  * rafraîchi à chaque démarrage — lot backend + client à part.
  */
 object NativeAuth {
+    /**
+     * Niveau de l'application, envoyé au serveur avec chaque requête native
+     * (en-tête [EN_TETE_NIVEAU]). Doit rester égal à `kNiveauApp`
+     * (lib/core/config/app_niveau.dart) : un test Dart le vérifie. Plus bas, le
+     * serveur refuserait le renouvellement du jeton une fois la version
+     * minimale relevée, et les actions de notification tomberaient en panne.
+     */
+    const val NIVEAU_APP = 1
+    const val EN_TETE_NIVEAU = "X-Alanya-Niveau"
+
     private const val TAG = "NativeAuth"
     private const val FLUTTER_PREFS = "FlutterSharedPreferences"
     private const val KEY_TOKEN = "flutter.call_reject_access_token"
@@ -74,6 +84,7 @@ object NativeAuth {
             readTimeout = 4_000
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
+            setRequestProperty(NativeAuth.EN_TETE_NIVEAU, NativeAuth.NIVEAU_APP.toString())
         }
         return try {
             OutputStreamWriter(conn.outputStream).use {

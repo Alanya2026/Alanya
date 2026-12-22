@@ -5351,5 +5351,13 @@
   "e2eeGroupeCleChangee": "Nouvelle clé distribuée aux membres.",
   "@e2eeGroupeCleChangee": {"description": "Message après le changement de clé d'un groupe."},
   "e2eeGroupeEnAttenteCle": "🔒 En attente de la clé du groupe…",
-  "@e2eeGroupeEnAttenteCle": {"description": "Message de groupe chiffré dont la clé n'est pas encore arrivée sur cet appareil."}
+  "@e2eeGroupeEnAttenteCle": {"description": "Message de groupe chiffré dont la clé n'est pas encore arrivée sur cet appareil."},
+  "miseAJourRequiseTitre": "Mettez à jour Alanya",
+  "@miseAJourRequiseTitre": {"description": "Écran bloquant : titre, version trop ancienne."},
+  "miseAJourRequiseTexte": "Cette version d'Alanya n'est plus prise en charge. Installez la nouvelle version pour continuer à envoyer et recevoir vos messages. Vos conversations restent sur ce téléphone.",
+  "@miseAJourRequiseTexte": {"description": "Écran bloquant : explication."},
+  "miseAJourRequiseBouton": "Télécharger la mise à jour",
+  "@miseAJourRequiseBouton": {"description": "Écran bloquant : bouton qui ouvre le lien de l'APK."},
+  "miseAJourRequiseLienEchec": "Impossible d'ouvrir le lien. Copiez-le dans votre navigateur :",
+  "@miseAJourRequiseLienEchec": {"description": "Écran bloquant : le lien n'a pas pu s'ouvrir ; il est affiché en dessous."}
 }

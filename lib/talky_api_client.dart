@@ -22,6 +22,7 @@ import 'talky_models.dart';
 import 'models/qr_models.dart';
 import 'models/group_invite_models.dart';
 import 'core/theme/locale_controller.dart';
+import 'core/config/app_niveau.dart';
 import 'core/services/call/call_history_rules.dart';
 import 'core/services/storage_service.dart';
 import 'core/utils/app_log.dart';
@@ -164,8 +165,16 @@ class TalkyApiClient with SafeboxCalls {
   void setRefreshToken(String token) => _refreshToken = token;
 
   Map<String, String> get _headers => {
-        'Content-Type': 'application/json',
+        ..._headersPublics,
         if (_accessToken != null) 'Authorization': 'Bearer $_accessToken',
+      };
+
+  /// En-têtes des routes sans jeton (connexion, inscription, renouvellement…).
+  /// Le niveau de l'application y voyage aussi : c'est à ces portes que le
+  /// serveur refuse une version trop ancienne.
+  Map<String, String> get _headersPublics => const {
+        'Content-Type': 'application/json',
+        kEnTeteNiveauApp: '$kNiveauApp',
       };
 
   // ── HTTP HELPER ───────────────────────────────────────────────────
@@ -217,6 +226,11 @@ class TalkyApiClient with SafeboxCalls {
         // du code machine, l'application ne pouvait plus distinguer les cas
         // qu'en lisant la prose du serveur — d'où les `message.contains(...)`
         // semés dans les écrans, et l'affichage de cette prose faute de mieux.
+        MiseAJourRequise.signalerSiRefus(
+          statut: response.statusCode,
+          code: body is Map ? body['code']?.toString() : null,
+          url: body is Map ? body['url'] : null,
+        );
         throw TalkyException(
           msg.toString(),
           response.statusCode,
@@ -263,8 +277,8 @@ class TalkyApiClient with SafeboxCalls {
     final response = await _client
         .post(
           Uri.parse('$baseUrl/auth/refresh'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'refreshToken': refreshTokenUsed}),
+          headers: _headersPublics,
+          body: jsonEncode({'refreshToken': refreshTokenUsed, 'niveauApp': kNiveauApp}),
         )
         .timeout(const Duration(seconds: 15));
     Map<String, dynamic> data;
@@ -294,9 +308,19 @@ class TalkyApiClient with SafeboxCalls {
         return _performRefreshAccessTokenRetry(stored);
       }
     }
-    throw TalkyException(
+    throw _refusRenouvellement(data, response.statusCode);
+  }
+
+  /// Échec du renouvellement. Une version trop ancienne lève le signal global
+  /// et garde son code : le statut 426 n'est ni 401 ni 403, la session locale
+  /// n'est donc pas effacée — elle reprendra telle quelle après la mise à jour.
+  TalkyException _refusRenouvellement(Map<String, dynamic> data, int statut) {
+    final code = data['code']?.toString();
+    MiseAJourRequise.signalerSiRefus(statut: statut, code: code, url: data['url']);
+    return TalkyException(
       data['error']?.toString() ?? resolveL10n().refreshFailed,
-      response.statusCode,
+      statut,
+      code: code,
     );
   }
 
@@ -304,8 +328,8 @@ class TalkyApiClient with SafeboxCalls {
     final response = await _client
         .post(
           Uri.parse('$baseUrl/auth/refresh'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'refreshToken': refreshTokenUsed}),
+          headers: _headersPublics,
+          body: jsonEncode({'refreshToken': refreshTokenUsed, 'niveauApp': kNiveauApp}),
         )
         .timeout(const Duration(seconds: 15));
     Map<String, dynamic> data;
@@ -318,10 +342,7 @@ class TalkyApiClient with SafeboxCalls {
       );
     }
     if (response.statusCode != 200) {
-      throw TalkyException(
-        data['error']?.toString() ?? resolveL10n().refreshFailed,
-        response.statusCode,
-      );
+      throw _refusRenouvellement(data, response.statusCode);
     }
     _accessToken = data['accessToken'] as String?;
     _refreshToken = data['refreshToken'] as String?;

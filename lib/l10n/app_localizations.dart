@@ -18123,6 +18123,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'🔒 En attente de la clé du groupe…'**
   String get e2eeGroupeEnAttenteCle;
+
+  /// Écran bloquant : titre, version trop ancienne.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettez à jour Alanya'**
+  String get miseAJourRequiseTitre;
+
+  /// Écran bloquant : explication.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette version d\'Alanya n\'est plus prise en charge. Installez la nouvelle version pour continuer à envoyer et recevoir vos messages. Vos conversations restent sur ce téléphone.'**
+  String get miseAJourRequiseTexte;
+
+  /// Écran bloquant : bouton qui ouvre le lien de l'APK.
+  ///
+  /// In fr, this message translates to:
+  /// **'Télécharger la mise à jour'**
+  String get miseAJourRequiseBouton;
+
+  /// Écran bloquant : le lien n'a pas pu s'ouvrir ; il est affiché en dessous.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'ouvrir le lien. Copiez-le dans votre navigateur :'**
+  String get miseAJourRequiseLienEchec;
 }
 
 class _AppLocalizationsDelegate

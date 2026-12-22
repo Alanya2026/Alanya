@@ -30,6 +30,8 @@ const _refusDefinitifs = {
   'TOKEN_INVALID',
   'AUTH_REJECTED',
   'DEVICE_REVOKED',
+  // Version trop ancienne : seule une mise à jour y répond.
+  'APP_MISE_A_JOUR_REQUISE',
 };
 
 /// Décide de la suite après un `auth:error`.

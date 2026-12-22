@@ -10839,4 +10839,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get e2eeGroupeEnAttenteCle => '🔒 Waiting for the group key…';
+
+  @override
+  String get miseAJourRequiseTitre => 'Update Alanya';
+
+  @override
+  String get miseAJourRequiseTexte =>
+      'This version of Alanya is no longer supported. Install the new version to keep sending and receiving messages. Your conversations stay on this phone.';
+
+  @override
+  String get miseAJourRequiseBouton => 'Download the update';
+
+  @override
+  String get miseAJourRequiseLienEchec =>
+      'Couldn\'t open the link. Copy it into your browser:';
 }
