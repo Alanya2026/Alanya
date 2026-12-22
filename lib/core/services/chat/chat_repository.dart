@@ -315,6 +315,9 @@ class ChatRepository {
   Future<void> _onAuthVerified(dynamic _) async {
     try {
       rejoinActiveRoom();
+      // Accusés de messages chiffrés rangés pendant que la socket n'était pas
+      // prête (rattrapage HTTP au réveil) : ils n'ont rien à attendre.
+      _viderAccusesChiffres();
       // En premier : une réponse rapide en attente est l'écriture la plus
       // visible pour l'utilisateur, et le marquage lu doit précéder le
       // catch-up des accusés pour ne pas être recalculé par-dessus.
@@ -2466,10 +2469,39 @@ class ChatRepository {
     }
   }
 
+  /// Accusés `e2ee:ack` qui n'ont pas pu partir : socket pas encore
+  /// authentifiée. C'est le cas ordinaire d'un message rattrapé au réveil de
+  /// l'app (synchronisation et `GET /e2ee/en-attente` passent par l'HTTP,
+  /// avant `auth:verified`) : jeté, l'accusé ne repartait jamais, et
+  /// l'enveloppe restait « non remise » côté serveur.
+  final Set<int> _accusesEnAttente = <int>{};
+
+  /// Plafond de la file : au-delà, le rattrapage `GET /e2ee/en-attente`
+  /// resservira ces messages et leur accusé repartira avec eux.
+  static const int _accusesMax = 2000;
+
+  /// Taille d'un accusé : le plafond du serveur (`ACCUSE_MAX`).
+  static const int _accusesParEnvoi = 500;
+
   void _acquitterChiffres(List<int> msgIDs) {
-    final ids = msgIDs.where((id) => id > 0).toList();
-    if (ids.isEmpty || !_api.isSocketReady) return;
-    _api.sendSocketEvent('e2ee:ack', {'msgIDs': ids});
+    final ids = msgIDs.where((id) => id > 0);
+    for (final id in ids) {
+      if (_accusesEnAttente.length >= _accusesMax) break;
+      _accusesEnAttente.add(id);
+    }
+    _viderAccusesChiffres();
+  }
+
+  /// Envoie les accusés en file si la socket est prête ; sinon ils attendent
+  /// `auth:verified`.
+  void _viderAccusesChiffres() {
+    if (_accusesEnAttente.isEmpty || !_api.isSocketReady) return;
+    final ids = _accusesEnAttente.toList();
+    _accusesEnAttente.clear();
+    for (var i = 0; i < ids.length; i += _accusesParEnvoi) {
+      final fin = i + _accusesParEnvoi < ids.length ? i + _accusesParEnvoi : ids.length;
+      _api.sendSocketEvent('e2ee:ack', {'msgIDs': ids.sublist(i, fin)});
+    }
   }
 
   Future<bool> _upsertServerMsg(

@@ -90,6 +90,30 @@ void main() {
     expect(await contenuDe(501), 'bonjour');
   });
 
+  test('reçu avant l\'authentification de la socket : accusé gardé, envoyé à auth:verified', () async {
+    // Cas du réveil de l'app : le message est rattrapé par l'HTTP avant que
+    // la socket soit authentifiée. L'accusé était jeté et ne repartait
+    // jamais — l'enveloppe restait « non remise » côté serveur.
+    serveur.e2eeSince = DateTime(2026, 10, 18);
+    final envoi = (await bob.service.chiffrer(
+      conversationID: conv,
+      moi: ChatTestHarness.otherId,
+      charge: const ChargeE2ee(id: 'b9', conv: conv, texte: 'au réveil'),
+    ))!;
+    h.api.socketReady = false;
+    h.api.emit('message:received', recuDeBob(envoi, msgID: 509, clientId: 'b9'));
+    for (var i = 0; i < 100 && await contenuDe(509) != 'au réveil'; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+    expect(await contenuDe(509), 'au réveil');
+    expect(h.api.eventsNamed('e2ee:ack'), isEmpty, reason: 'socket non prête : rien ne part dans le vide');
+
+    h.api.socketReady = true;
+    h.api.emit('auth:verified', {'userID': ChatTestHarness.myId});
+    await attendre(() => h.api.eventsNamed('e2ee:ack').isNotEmpty, raison: 'accusé à la connexion');
+    expect((h.api.eventsNamed('e2ee:ack').single.data as Map)['msgIDs'], [509]);
+  });
+
   test('message illisible : libellé « en attente », jamais d\'accusé', () async {
     h.api.emit('message:received', {
       'msgID': 502,
