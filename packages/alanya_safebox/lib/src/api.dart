@@ -226,12 +226,14 @@ mixin SafeboxCalls {
   /// Partage dans une discussion dont je suis membre : un fichier
   /// ([fileId]), plusieurs en un seul message ([fileIds], avec un [title]) ou
   /// un album ([folderId]). Plusieurs fichiers font un lot, une seule carte.
+  /// [noSave] : « Empêcher l'enregistrement », jamais modifiable ensuite.
   Future<SafeboxShareCreated> createSafeboxShare({
     required int conversationId,
     int? fileId,
     List<int>? fileIds,
     int? folderId,
     String? title,
+    bool noSave = false,
   }) async =>
       SafeboxShareCreated.fromJson(await _json('POST', '/shares', body: {
         'conversationId': conversationId,
@@ -239,6 +241,7 @@ mixin SafeboxCalls {
         'fileIds': ?fileIds,
         'folderId': ?folderId,
         'title': ?title,
+        if (noSave) 'noSave': true,
       }));
 
   /// La carte : disponible ou retiré, expéditeur, aperçu, clé ; mosaïque

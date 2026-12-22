@@ -19,6 +19,7 @@ import '../../core/utils/conversation_display.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../widgets/common/common.dart';
+import 'safebox_share_widgets.dart';
 import 'safebox_widgets.dart';
 
 /// Envoi d'un fichier du coffre (ou d'une sélection) dans les discussions
@@ -26,16 +27,27 @@ import 'safebox_widgets.dart';
 /// celle des vidéos H.265, s'y posent) et rend le nombre de discussions
 /// servies, ou null si l'inscrit renonce en chemin. Rend ce nombre, ou null.
 /// [others] : nombre de fichiers envoyés en plus de [file] (sélection).
+/// [unprotected] : les noms de ceux qu'« Empêcher l'enregistrement » ne
+/// protège pas (documents, audios). [allowNoSave] faux : pas de case (« Envoyer
+/// ailleurs » garde le choix du premier envoi).
 Future<int?> sendSafeboxToConversations(
   BuildContext context, {
   required SafeboxFile file,
   int others = 0,
+  List<String> unprotected = const [],
+  bool allowNoSave = true,
   required SafeboxConversationsSend send,
 }) async {
   final r = await Navigator.push<(int, List<int>)>(
     context,
     MaterialPageRoute(
-      builder: (_) => SafeboxChatPickerScreen(file: file, others: others, send: send),
+      builder: (_) => SafeboxChatPickerScreen(
+        file: file,
+        others: others,
+        unprotected: unprotected,
+        allowNoSave: allowNoSave,
+        send: send,
+      ),
     ),
   );
   if (r == null || !context.mounted) return null;
@@ -48,7 +60,8 @@ Future<int?> sendSafeboxToConversations(
   return n;
 }
 
-typedef SafeboxConversationsSend = Future<int?> Function(BuildContext context, List<int> conversationIds);
+/// [noSave] : la case « Empêcher l'enregistrement » est cochée.
+typedef SafeboxConversationsSend = Future<int?> Function(BuildContext context, List<int> conversationIds, bool noSave);
 
 /// Les cartes d'un envoi, découpées par [max] fichiers : « Kribi · 1/3 »,
 /// « Kribi · 2/3 »… Une carte vide disparaît.
@@ -92,9 +105,18 @@ Future<bool> safeboxSendParts({
 }
 
 class SafeboxChatPickerScreen extends StatefulWidget {
-  const SafeboxChatPickerScreen({super.key, required this.file, this.others = 0, required this.send});
+  const SafeboxChatPickerScreen({
+    super.key,
+    required this.file,
+    this.others = 0,
+    this.unprotected = const [],
+    this.allowNoSave = true,
+    required this.send,
+  });
   final SafeboxFile file;
   final int others;
+  final List<String> unprotected;
+  final bool allowNoSave;
   final SafeboxConversationsSend send;
 
   @override
@@ -106,6 +128,9 @@ class _SafeboxChatPickerScreenState extends State<SafeboxChatPickerScreen> {
   final Set<int> _choisies = {};
   bool _envoi = false;
 
+  /// « Empêcher l'enregistrement » : décoché par défaut (22/12/2026).
+  bool _sansEnregistrement = false;
+
   @override
   void dispose() {
     _recherche.dispose();
@@ -116,7 +141,7 @@ class _SafeboxChatPickerScreenState extends State<SafeboxChatPickerScreen> {
     final ids = _choisies.toList();
     setState(() => _envoi = true);
     try {
-      final n = await widget.send(context, ids);
+      final n = await widget.send(context, ids, _sansEnregistrement);
       if (n != null && mounted) Navigator.pop(context, (n, ids));
     } catch (e) {
       if (mounted) safeboxShowError(context, e);
@@ -164,6 +189,12 @@ class _SafeboxChatPickerScreenState extends State<SafeboxChatPickerScreen> {
                     : formatBytes(f.plainBytes, l10n),
               ),
             ),
+            if (widget.allowNoSave)
+              SafeboxNoSaveSwitch(
+                value: _sansEnregistrement,
+                unprotected: widget.unprotected,
+                onChanged: (v) => setState(() => _sansEnregistrement = v),
+              ),
             Padding(
               padding: AppSpacing.screenH,
               child: AppSearchField(

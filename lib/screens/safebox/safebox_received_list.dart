@@ -261,6 +261,10 @@ class _CarteRecue extends StatelessWidget {
                 ? (l10n.safeboxReceivedInDownloads, context.semantic.success)
                 : (null, null);
     final actions = s.available && !garde && !(onPhone && !s.isBatch);
+    // Sans enregistrement (22/12/2026) : pas de « Garder » ; une photo ou une
+    // vidéo se regarde (« Voir »), elle ne se télécharge pas.
+    final bloque = s.savingBlocked;
+    final voirSeulement = bloque && !s.isBatch && safeboxNoSaveProtects(s.family);
 
     return Material(
       color: s.available ? context.colors.surface : context.colors.surfaceContainerHighest,
@@ -337,19 +341,27 @@ class _CarteRecue extends StatelessWidget {
                               icon: const Icon(Icons.grid_view_rounded, size: 18),
                               label: Text(l10n.safeboxShareSeeAlbum),
                             )
-                          : FilledButton.icon(
-                              onPressed: busy ? null : onDownload,
-                              icon: const Icon(Icons.download_rounded, size: 18),
-                              label: Text(l10n.safeboxDownload),
-                            ),
+                          : voirSeulement
+                              ? FilledButton.icon(
+                                  onPressed: busy ? null : onOpen,
+                                  icon: const Icon(Icons.visibility_outlined, size: 18),
+                                  label: Text(l10n.safeboxSharedView),
+                                )
+                              : FilledButton.icon(
+                                  onPressed: busy ? null : onDownload,
+                                  icon: const Icon(Icons.download_rounded, size: 18),
+                                  label: Text(l10n.safeboxDownload),
+                                ),
                     ),
-                    AppSpacing.hGapSm,
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: busy ? null : onKeep,
-                        child: Text(l10n.safeboxShareSave, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    if (!bloque) ...[
+                      AppSpacing.hGapSm,
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: busy ? null : onKeep,
+                          child: Text(l10n.safeboxShareSave, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ],

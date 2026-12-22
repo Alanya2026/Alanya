@@ -66,7 +66,8 @@ class _SafeboxShareTrackingScreenState extends State<SafeboxShareTrackingScreen>
       context,
       file: info.asFile(),
       others: info.isBatch ? info.count - 1 : 0,
-      send: (_, ids) => _c.sendShareElsewhere(info, ids),
+      allowNoSave: false,
+      send: (_, ids, _) => _c.sendShareElsewhere(info, ids),
     );
   }
 

@@ -626,7 +626,8 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
       context,
       file: tous.first,
       others: tous.length - 1,
-      send: (ctx, ids) async {
+      unprotected: safeboxUnprotectedNames([for (final f in tous) (name: f.name, family: f.family)]),
+      send: (ctx, ids, noSave) async {
         // Une vidéo H.265 qu'un membre ne lirait pas : demandée une par une,
         // une seule fois.
         for (final (i, (_, lot)) in morceaux.indexed) {
@@ -644,7 +645,9 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
           done: partis,
           send: (i, conv) async {
             final retenus = retenusDe[i]!;
-            if (retenus.isNotEmpty) await _c.sendToConversations(retenus, [conv], title: morceaux[i].$1);
+            if (retenus.isNotEmpty) {
+              await _c.sendToConversations(retenus, [conv], title: morceaux[i].$1, noSave: noSave);
+            }
           },
         );
         return envoye && retenusDe.values.any((r) => r.isNotEmpty) ? ids.length : null;

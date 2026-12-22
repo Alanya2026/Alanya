@@ -43,7 +43,8 @@ bool safeboxViewable(SafeboxFile f) => f.family == SafeboxFamily.photos || f.fam
 /// [onNoteChanged] : un commentaire a changé, le dossier est à relire.
 /// [download] : comment récupérer un fichier reçu (sinon, un fichier de mon
 /// coffre). [showNotes] : les commentaires, propres à mon coffre.
-/// [footerBuilder] : les actions sous un fichier reçu.
+/// [footerBuilder] : les actions sous un fichier reçu. [openWith] faux : pas
+/// d'« Ouvrir avec » (partage sans enregistrement : rien ne sort d'Alanya).
 Future<void> showSafeboxViewer(
   BuildContext context, {
   required List<SafeboxFile> files,
@@ -53,6 +54,7 @@ Future<void> showSafeboxViewer(
   Future<File> Function(SafeboxFile file)? download,
   bool showNotes = true,
   Widget Function(BuildContext context, SafeboxFile file)? footerBuilder,
+  bool openWith = true,
 }) =>
     Navigator.push(
       context,
@@ -65,6 +67,7 @@ Future<void> showSafeboxViewer(
           download: download,
           showNotes: showNotes,
           footerBuilder: footerBuilder,
+          openWith: openWith,
         ),
       ),
     );
@@ -79,6 +82,7 @@ class SafeboxViewerScreen extends StatefulWidget {
     this.download,
     this.showNotes = true,
     this.footerBuilder,
+    this.openWith = true,
   });
 
   final List<SafeboxFile> files;
@@ -88,6 +92,9 @@ class SafeboxViewerScreen extends StatefulWidget {
   final Future<File> Function(SafeboxFile file)? download;
   final bool showNotes;
   final Widget Function(BuildContext context, SafeboxFile file)? footerBuilder;
+
+  /// « Ouvrir avec » une autre application.
+  final bool openWith;
 
   @override
   State<SafeboxViewerScreen> createState() => _SafeboxViewerScreenState();
@@ -214,11 +221,12 @@ class _SafeboxViewerScreenState extends State<SafeboxViewerScreen> {
                     ],
                   ),
                   actions: [
-                    IconButton(
-                      tooltip: context.l10n.safeboxOpenWith,
-                      onPressed: f.lost ? null : _ouvrirAvec,
-                      icon: const Icon(Icons.open_in_new),
-                    ),
+                    if (widget.openWith)
+                      IconButton(
+                        tooltip: context.l10n.safeboxOpenWith,
+                        onPressed: f.lost ? null : _ouvrirAvec,
+                        icon: const Icon(Icons.open_in_new),
+                      ),
                   ],
                 ),
               ),

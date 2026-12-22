@@ -104,14 +104,17 @@ class _SafeboxSharedFileScreenState extends State<SafeboxSharedFileScreen> {
   }
 
   Future<void> _charger({bool refresh = false}) async {
+    SafeboxShareInfo? info;
     try {
-      final info = await _c.shareInfo(widget.shareId, refresh: refresh);
+      info = await _c.shareInfo(widget.shareId, refresh: refresh);
+      // La carte d'abord : un échec en lisant le téléphone ne doit pas faire
+      // oublier qu'elle est sans enregistrement.
+      if (mounted) setState(() => _info = info);
       final element = widget.item ?? info?.asItem();
       final local = element != null && element.available && await _c.hasReceivedItem(element);
       final enregistre = element != null && await _c.received.location(-element.localId) != null;
       if (!mounted) return;
       setState(() {
-        _info = info;
         _surLeTelephone = local;
         _enregistre = enregistre;
         _charge = true;
@@ -154,15 +157,20 @@ class _SafeboxSharedFileScreenState extends State<SafeboxSharedFileScreen> {
   }
 
   /// Dans la visionneuse : rien n'arrive dans les fichiers du téléphone.
+  /// Sans enregistrement : écran protégé.
   Future<void> _voir() async {
     final element = _element;
     if (element == null) return;
-    await showSafeboxViewer(
-      context,
-      files: [element.asFile()],
-      initialIndex: 0,
-      showNotes: false,
-      download: (_) => _c.openReceivedItem(element),
+    await safeboxWithScreenProtection(
+      _info?.savingBlocked ?? false,
+      () => showSafeboxViewer(
+        context,
+        files: [element.asFile()],
+        initialIndex: 0,
+        showNotes: false,
+        download: (_) => _c.openReceivedItem(element),
+        openWith: !(_info?.savingBlocked ?? false),
+      ),
     );
     unawaited(_c.releaseReceivedCopies());
     if (mounted) await _charger();
@@ -202,6 +210,10 @@ class _SafeboxSharedFileScreenState extends State<SafeboxSharedFileScreen> {
     final disponible = element != null && element.available && (info?.available ?? true);
     final dejaGarde = _garde || element?.savedFileId != null;
     final visible = disponible && !element.lost && safeboxViewable(element.asFile());
+    // Sans enregistrement (22/12/2026) : ni « Garder », ni « Télécharger »
+    // d'une photo ou d'une vidéo ; un document ou un audio s'ouvre comme avant.
+    final bloque = info?.savingBlocked ?? false;
+    final protege = bloque && element != null && safeboxNoSaveProtects(element.family);
     final meta = element?.meta;
     final duree = meta?.durationLabel;
     final nom = element?.name ?? widget.title ?? '';
@@ -307,7 +319,7 @@ class _SafeboxSharedFileScreenState extends State<SafeboxSharedFileScreen> {
                             icon: const Icon(Icons.visibility_outlined),
                             label: Text(l10n.safeboxSharedView),
                           ),
-                          if (!_enregistre) ...[
+                          if (!_enregistre && !protege) ...[
                             AppSpacing.vGapSm,
                             OutlinedButton.icon(
                               style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(50)),
@@ -324,7 +336,9 @@ class _SafeboxSharedFileScreenState extends State<SafeboxSharedFileScreen> {
                             label: Text(_surLeTelephone ? l10n.safeboxOpen : l10n.safeboxSharedDownloadPlay),
                           ),
                         AppSpacing.vGapSm,
-                        if (dejaGarde)
+                        if (bloque)
+                          const SizedBox.shrink()
+                        else if (dejaGarde)
                           Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -450,18 +464,26 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
       // Gardés hors de la zone d'actions, qui disparaît avec les barres.
       final gardes = <int>{};
       final publies = <int>{};
-      unawaited(showSafeboxViewer(
-        context,
-        files: [for (final x in medias) x.asFile()],
-        initialIndex: medias.indexWhere((x) => x.localId == e.localId),
-        showNotes: false,
-        download: (f) => _c.openReceivedItem(parId[f.id]!),
-        footerBuilder: (_, f) => _ActionsRecu(
-          key: ValueKey(f.id),
-          shareId: widget.shareId,
-          item: parId[f.id]!,
-          kept: gardes,
-          published: publies,
+      // Sans enregistrement : pas d'actions sous l'élément, écran protégé.
+      final bloque = _info?.savingBlocked ?? false;
+      unawaited(safeboxWithScreenProtection(
+        bloque,
+        () => showSafeboxViewer(
+          context,
+          files: [for (final x in medias) x.asFile()],
+          initialIndex: medias.indexWhere((x) => x.localId == e.localId),
+          showNotes: false,
+          download: (f) => _c.openReceivedItem(parId[f.id]!),
+          openWith: !bloque,
+          footerBuilder: bloque
+              ? null
+              : (_, f) => _ActionsRecu(
+                    key: ValueKey(f.id),
+                    shareId: widget.shareId,
+                    item: parId[f.id]!,
+                    kept: gardes,
+                    published: publies,
+                  ),
         ),
       ).then((_) {
         // Enregistrés sur le téléphone : la copie privée, gardée le temps de
@@ -536,7 +558,8 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: info == null || !info.available || disponibles.isEmpty
+      // Sans enregistrement : ni « Garder », ni « Tout télécharger ».
+      bottomNavigationBar: info == null || !info.available || disponibles.isEmpty || info.savingBlocked
           ? null
           : SafeArea(
               child: Material(

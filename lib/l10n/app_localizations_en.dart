@@ -10286,6 +10286,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safeboxShareSavedToast => 'Kept in your SafeBox';
 
   @override
+  String get safeboxNoSaveTitle => 'Prevent saving';
+
+  @override
+  String get safeboxNoSaveHint =>
+      'Members will be able to view, but not keep the files in their SafeBox or save the photos and videos on their device. This choice can\'t be changed after sending.';
+
+  @override
+  String safeboxNoSaveUnprotected(String name, int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other:
+          '\"$name\" and $others other files can still be saved on the device: only photos and videos are protected.',
+      one:
+          '\"$name\" and 1 other file can still be saved on the device: only photos and videos are protected.',
+      zero:
+          '\"$name\" can still be saved on the device: only photos and videos are protected.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeboxNoSaveSendAnyway => 'Send anyway';
+
+  @override
   String get safeboxShareRevoked => 'File removed by the sender';
 
   @override

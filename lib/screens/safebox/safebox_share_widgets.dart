@@ -10,6 +10,7 @@ import 'dart:ui' as ui;
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:screen_protector/screen_protector.dart';
 
 import '../../core/db/app_database.dart';
 import '../../core/services/safebox/safebox_controller.dart';
@@ -317,5 +318,107 @@ class _CarteEnvoi extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+// ── Partage sans enregistrement (22/12/2026) ─────────────────────────────────
+
+/// Seules les photos et les vidéos se regardent dans Alanya, écran protégé :
+/// un document ou un audio s'ouvre dans une autre application du téléphone,
+/// qui peut l'enregistrer.
+bool safeboxNoSaveProtects(SafeboxFamily family) =>
+    family == SafeboxFamily.photos || family == SafeboxFamily.videos;
+
+/// Les noms des fichiers qu'« Empêcher l'enregistrement » ne protège pas.
+List<String> safeboxUnprotectedNames(Iterable<({String name, SafeboxFamily family})> files) => [
+      for (final f in files)
+        if (!safeboxNoSaveProtects(f.family)) f.name,
+    ];
+
+/// « « Contrat.pdf » et 2 autres fichiers pourront quand même être
+/// enregistrés… », ou null si tout est protégé.
+String? safeboxUnprotectedLabel(AppLocalizations l10n, List<String> names) =>
+    names.isEmpty ? null : l10n.safeboxNoSaveUnprotected(names.first, names.length - 1);
+
+/// La case « Empêcher l'enregistrement », décochée par défaut, avec sa phrase
+/// d'explication ; cochée, elle prévient pour les fichiers non protégés.
+class SafeboxNoSaveSwitch extends StatelessWidget {
+  const SafeboxNoSaveSwitch({super.key, required this.value, required this.onChanged, this.unprotected = const []});
+
+  final bool value;
+  final ValueChanged<bool> onChanged;
+
+  /// Les noms des fichiers envoyés qui resteront enregistrables.
+  final List<String> unprotected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final alerte = value ? safeboxUnprotectedLabel(l10n, unprotected) : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SwitchListTile(
+          value: value,
+          onChanged: onChanged,
+          secondary: Icon(Icons.visibility_outlined, color: context.colors.primary),
+          title: Text(l10n.safeboxNoSaveTitle),
+          subtitle: Text(l10n.safeboxNoSaveHint),
+          isThreeLine: true,
+        ),
+        if (alerte != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(AppSpacing.md, 0, AppSpacing.md, AppSpacing.sm),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.info_outline, size: 18, color: context.semantic.warning),
+                AppSpacing.hGapSm,
+                Expanded(child: Text(alerte, style: context.text.bodySmall)),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Avant d'envoyer sans enregistrement des fichiers qui resteront
+/// enregistrables : le dire, et demander. Vrai s'il n'y a rien à dire.
+Future<bool> confirmSafeboxNoSaveSend(BuildContext context, List<String> unprotected) async {
+  final l10n = context.l10n;
+  final texte = safeboxUnprotectedLabel(l10n, unprotected);
+  if (texte == null) return true;
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(l10n.safeboxNoSaveTitle),
+      content: Text(texte),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.commonCancel)),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.safeboxNoSaveSendAnyway)),
+      ],
+    ),
+  );
+  return ok == true;
+}
+
+/// Les photos et vidéos d'un partage sans enregistrement se regardent écran
+/// protégé : ni capture ni enregistrement de l'écran (Android FLAG_SECURE,
+/// iOS), le temps de [run].
+Future<T> safeboxWithScreenProtection<T>(bool protect, Future<T> Function() run) async {
+  if (!protect) return run();
+  try {
+    await ScreenProtector.preventScreenshotOn();
+  } catch (e) {
+    debugPrint('[Coffre] protection de l\'écran impossible : $e');
+  }
+  try {
+    return await run();
+  } finally {
+    try {
+      await ScreenProtector.preventScreenshotOff();
+    } catch (_) {}
   }
 }

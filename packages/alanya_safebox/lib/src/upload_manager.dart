@@ -161,6 +161,7 @@ class SafeboxUploadJob {
     this.errorCode,
     this.shareConversationId,
     this.shareGroup,
+    this.shareNoSave = false,
     this.meta,
     this.sourceFp,
     this.wifiOnly = false,
@@ -197,6 +198,7 @@ class SafeboxUploadJob {
         errorCode: j['errorCode'] as String?,
         shareConversationId: j['shareConversationId'] as int?,
         shareGroup: j['shareGroup'] as String?,
+        shareNoSave: j['shareNoSave'] == true,
         sourceFp: j['sourceFp'] as String?,
         wifiOnly: j['wifiOnly'] == true,
         backupKey: j['backupKey'] as String?,
@@ -245,6 +247,9 @@ class SafeboxUploadJob {
   /// ils partent en un seul message (un lot) quand le dernier est dans le
   /// coffre (lot 9). Null pour un fichier seul.
   final String? shareGroup;
+
+  /// Le partage fait à la fin de l'envoi sera sans enregistrement.
+  final bool shareNoSave;
 
   /// Durée, définition, pages… relevés avant l'envoi ([SafeboxMeta.toJson]).
   final Map<String, dynamic>? meta;
@@ -342,6 +347,7 @@ class SafeboxUploadJob {
         'errorCode': errorCode,
         'shareConversationId': shareConversationId,
         if (shareGroup != null) 'shareGroup': shareGroup,
+        if (shareNoSave) 'shareNoSave': true,
         if (meta != null) 'meta': meta,
         if (sourceFp != null) 'sourceFp': sourceFp,
         if (wifiOnly) 'wifiOnly': true,

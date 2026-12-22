@@ -10400,6 +10400,31 @@ class AppLocalizationsFr extends AppLocalizations {
   String get safeboxShareSavedToast => 'Gardé dans votre coffre';
 
   @override
+  String get safeboxNoSaveTitle => 'Empêcher l\'enregistrement';
+
+  @override
+  String get safeboxNoSaveHint =>
+      'Les membres pourront regarder, sans pouvoir garder les fichiers dans leur coffre ni enregistrer les photos et vidéos sur leur appareil. Ce choix ne pourra plus être changé après l\'envoi.';
+
+  @override
+  String safeboxNoSaveUnprotected(String name, int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other:
+          '« $name » et $others autres fichiers pourront quand même être enregistrés sur l\'appareil : seules les photos et les vidéos sont protégées.',
+      one:
+          '« $name » et 1 autre fichier pourront quand même être enregistrés sur l\'appareil : seules les photos et les vidéos sont protégées.',
+      zero:
+          '« $name » pourra quand même être enregistré sur l\'appareil : seules les photos et les vidéos sont protégées.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeboxNoSaveSendAnyway => 'Envoyer quand même';
+
+  @override
   String get safeboxShareRevoked => 'Fichier retiré par l\'expéditeur';
 
   @override

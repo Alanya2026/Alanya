@@ -206,7 +206,10 @@ class SafeboxController extends ChangeNotifier {
       final conv = e.job.shareConversationId;
       if (conv == null) return;
       final groupe = e.job.shareGroup;
-      unawaited(groupe == null ? _partagerApresEnvoi(e.file, conv) : _ajouterAuGroupe(groupe, e.file, conv));
+      final noSave = e.job.shareNoSave;
+      unawaited(groupe == null
+          ? _partagerApresEnvoi(e.file, conv, noSave: noSave)
+          : _ajouterAuGroupe(groupe, e.file, conv, noSave: noSave));
     });
     uploads.addListener(_surveillerGroupes);
     backup.progress.addListener(notifyListeners);
@@ -678,12 +681,16 @@ class SafeboxController extends ChangeNotifier {
   ///
   /// [deleteFromPhone] : les photos et vidéos de la galerie iront à la
   /// corbeille du téléphone une fois dans le coffre ([emptyPhoneTrash]).
+  ///
+  /// [shareNoSave] : le partage fait à la fin de l'envoi sera sans
+  /// enregistrement (gardé avec l'envoi : un redémarrage n'y change rien).
   Future<List<String>> addFiles(
     List<SafeboxPick> picks,
     SafeboxFolder folder, {
     required SafeboxQuality quality,
     int? shareConversationId,
     String? shareTitle,
+    bool shareNoSave = false,
     bool deleteFromPhone = false,
   }) async {
     final prep = await _prep();
@@ -693,13 +700,15 @@ class SafeboxController extends ChangeNotifier {
     String? groupe;
     if (shareConversationId != null && picks.length > 1) {
       groupe = 'g${DateTime.now().microsecondsSinceEpoch}';
-      (await _lireGroupes())[groupe] = _GroupeEnvoi(conversationId: shareConversationId, title: shareTitle ?? '');
+      (await _lireGroupes())[groupe] =
+          _GroupeEnvoi(conversationId: shareConversationId, title: shareTitle ?? '', noSave: shareNoSave);
       _groupesEnPreparation.add(groupe);
       await _ecrireGroupes();
     }
     try {
       return await _preparer(picks, folder, prep, quality: quality, hevc: hevc, maxApercu: maxApercu,
-          shareConversationId: shareConversationId, shareGroup: groupe, deleteFromPhone: deleteFromPhone);
+          shareConversationId: shareConversationId, shareGroup: groupe, shareNoSave: shareNoSave,
+          deleteFromPhone: deleteFromPhone);
     } finally {
       if (groupe != null) {
         _groupesEnPreparation.remove(groupe);
@@ -717,6 +726,7 @@ class SafeboxController extends ChangeNotifier {
     required int maxApercu,
     int? shareConversationId,
     String? shareGroup,
+    bool shareNoSave = false,
     bool deleteFromPhone = false,
   }) async {
     final echecs = <String>[];
@@ -738,6 +748,7 @@ class SafeboxController extends ChangeNotifier {
         maxApercu: maxApercu,
         shareConversationId: shareConversationId,
         shareGroup: shareGroup,
+        shareNoSave: shareNoSave,
         sourceFp: empreinte,
         onCompressionFailed: () => echecs.add(pick.name),
         phoneMediaId: deleteFromPhone && phoneTrashable(pick) ? pick.phoneMediaId : null,
@@ -757,6 +768,7 @@ class SafeboxController extends ChangeNotifier {
     required int maxApercu,
     int? shareConversationId,
     String? shareGroup,
+    bool shareNoSave = false,
     String? sourceFp,
     bool wifiOnly = false,
     String? backupKey,
@@ -831,6 +843,7 @@ class SafeboxController extends ChangeNotifier {
           previewSize: tailleApercu,
           shareConversationId: shareConversationId,
           shareGroup: shareGroup,
+          shareNoSave: shareNoSave,
           meta: {...?details?.toJson(), 'source': ?source},
           sourceFp: sourceFp,
           wifiOnly: wifiOnly,
@@ -1275,16 +1288,18 @@ class SafeboxController extends ChangeNotifier {
     List<int> ids = const [],
     SafeboxFolder? album,
     String? title,
+    bool noSave = false,
     Map<int, SafeboxFile> known = const {},
   }) async {
     final cree = album != null
-        ? await _api.createSafeboxShare(conversationId: conversationId, folderId: album.id)
+        ? await _api.createSafeboxShare(conversationId: conversationId, folderId: album.id, noSave: noSave)
         : ids.length == 1
-            ? await _api.createSafeboxShare(conversationId: conversationId, fileId: ids.first)
+            ? await _api.createSafeboxShare(conversationId: conversationId, fileId: ids.first, noSave: noSave)
             : await _api.createSafeboxShare(
                 conversationId: conversationId,
                 fileIds: ids,
                 title: title == null || title.isEmpty ? null : title,
+                noSave: noSave,
               );
     if (cree.kind == SafeboxShareKind.batch) {
       final mosaique = <String>[];
@@ -1317,9 +1332,10 @@ class SafeboxController extends ChangeNotifier {
   }
 
   /// Partage un fichier de mon coffre dans une discussion et rend le contenu
-  /// du message, mini-image floue comprise (tirée de l'aperçu).
-  Future<SafeboxSharePayload> shareFile(SafeboxFile file, int conversationId) =>
-      _creerPartage(conversationId, ids: [file.id], known: {file.id: file});
+  /// du message, mini-image floue comprise (tirée de l'aperçu). [noSave] :
+  /// « Empêcher l'enregistrement ».
+  Future<SafeboxSharePayload> shareFile(SafeboxFile file, int conversationId, {bool noSave = false}) =>
+      _creerPartage(conversationId, ids: [file.id], noSave: noSave, known: {file.id: file});
 
   /// Envoie des fichiers de mon coffre dans plusieurs discussions : un seul,
   /// une sélection en un seul message (titrée [title]), ou tout un [album].
@@ -1329,16 +1345,22 @@ class SafeboxController extends ChangeNotifier {
     List<int> conversationIds, {
     String? title,
     SafeboxFolder? album,
+    bool noSave = false,
   }) =>
       _envoyerPartout(
         conversationIds,
         (conv) => _creerPartage(conv,
-            ids: [for (final f in files) f.id], album: album, title: title, known: {for (final f in files) f.id: f}),
+            ids: [for (final f in files) f.id],
+            album: album,
+            title: title,
+            noSave: noSave,
+            known: {for (final f in files) f.id: f}),
       );
 
-  /// « Envoyer ailleurs », depuis le suivi : les mêmes fichiers, sous le même titre.
-  Future<int> sendShareElsewhere(SafeboxShareInfo info, List<int> conversationIds) =>
-      _envoyerPartout(conversationIds, (conv) => _creerPartage(conv, ids: info.fileIds, title: info.name));
+  /// « Envoyer ailleurs », depuis le suivi : les mêmes fichiers, sous le même
+  /// titre, avec le même choix d'enregistrement (jamais modifié).
+  Future<int> sendShareElsewhere(SafeboxShareInfo info, List<int> conversationIds) => _envoyerPartout(
+      conversationIds, (conv) => _creerPartage(conv, ids: info.fileIds, title: info.name, noSave: info.noSave));
 
   Future<int> _envoyerPartout(List<int> conversationIds, Future<SafeboxSharePayload> Function(int conv) creer) async {
     var reussis = 0;
@@ -1357,9 +1379,9 @@ class SafeboxController extends ChangeNotifier {
   }
 
   /// Fichier déposé depuis une discussion : une fois dans le coffre, il part.
-  Future<void> _partagerApresEnvoi(SafeboxFile file, int conversationId) async {
+  Future<void> _partagerApresEnvoi(SafeboxFile file, int conversationId, {bool noSave = false}) async {
     try {
-      await _publier(conversationId, await shareFile(file, conversationId));
+      await _publier(conversationId, await shareFile(file, conversationId, noSave: noSave));
     } catch (e) {
       debugPrint('[Coffre] partage après envoi impossible : $e');
     }
@@ -1410,11 +1432,11 @@ class SafeboxController extends ChangeNotifier {
     }));
   }
 
-  Future<void> _ajouterAuGroupe(String groupe, SafeboxFile file, int conversationId) async {
+  Future<void> _ajouterAuGroupe(String groupe, SafeboxFile file, int conversationId, {bool noSave = false}) async {
     final g = (await _lireGroupes())[groupe];
     if (g == null) {
       // Déjà parti avec son lot ; sinon (envoi relancé après coup), il part seul.
-      if (!_partisEnLot.contains(file.id)) await _partagerApresEnvoi(file, conversationId);
+      if (!_partisEnLot.contains(file.id)) await _partagerApresEnvoi(file, conversationId, noSave: noSave);
       return;
     }
     _fichiersDesGroupes[file.id] = file;
@@ -1481,7 +1503,8 @@ class SafeboxController extends ChangeNotifier {
     try {
       await _publier(
         g.conversationId,
-        await _creerPartage(g.conversationId, ids: g.fileIds, title: g.title, known: _fichiersDesGroupes),
+        await _creerPartage(g.conversationId,
+            ids: g.fileIds, title: g.title, noSave: g.noSave, known: _fichiersDesGroupes),
       );
     } catch (e) {
       debugPrint('[Coffre] envoi groupé dans la discussion ${g.conversationId} impossible : $e');
@@ -1722,22 +1745,28 @@ class _ApiSauvegarde implements SafeboxBackupApi {
 /// Plusieurs fichiers du téléphone en route vers une même discussion : la
 /// discussion, le titre du lot, et ceux déjà arrivés dans le coffre.
 class _GroupeEnvoi {
-  _GroupeEnvoi({required this.conversationId, required this.title, List<int>? fileIds}) : fileIds = fileIds ?? [];
+  _GroupeEnvoi({required this.conversationId, required this.title, this.noSave = false, List<int>? fileIds})
+      : fileIds = fileIds ?? [];
 
   static _GroupeEnvoi? fromJson(dynamic j) {
     if (j is! Map || j['conv'] is! int) return null;
     return _GroupeEnvoi(
       conversationId: j['conv'] as int,
       title: j['title'] is String ? j['title'] as String : '',
+      noSave: j['noSave'] == true,
       fileIds: [for (final v in (j['files'] is List ? j['files'] as List : const [])) if (v is int) v],
     );
   }
 
   final int conversationId;
   final String title;
+
+  /// Le lot partira sans enregistrement.
+  final bool noSave;
   final List<int> fileIds;
 
-  Map<String, dynamic> toJson() => {'conv': conversationId, 'title': title, 'files': fileIds};
+  Map<String, dynamic> toJson() =>
+      {'conv': conversationId, 'title': title, if (noSave) 'noSave': true, 'files': fileIds};
 }
 
 /// Alertes d'espace du coffre : une fois par palier (80, 95, 100 %) franchi en

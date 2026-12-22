@@ -9707,6 +9707,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxShareSavedToast => '已保留在您的保险箱';
 
   @override
+  String get safeboxNoSaveTitle => '禁止保存';
+
+  @override
+  String get safeboxNoSaveHint =>
+      '成员可以查看，但不能把文件保留到自己的保险箱，也不能把照片和视频保存到设备上。发送后无法更改此选项。';
+
+  @override
+  String safeboxNoSaveUnprotected(String name, int others) {
+    String _temp0 = intl.Intl.pluralLogic(
+      others,
+      locale: localeName,
+      other: '“$name”和另外 $others 个文件仍可被保存到设备上：只有照片和视频受到保护。',
+      zero: '“$name”仍可被保存到设备上：只有照片和视频受到保护。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeboxNoSaveSendAnyway => '仍然发送';
+
+  @override
   String get safeboxShareRevoked => '发送者已移除该文件';
 
   @override

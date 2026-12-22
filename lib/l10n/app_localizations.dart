@@ -17206,6 +17206,30 @@ abstract class AppLocalizations {
   /// **'Gardé dans votre coffre'**
   String get safeboxShareSavedToast;
 
+  /// No description provided for @safeboxNoSaveTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Empêcher l\'enregistrement'**
+  String get safeboxNoSaveTitle;
+
+  /// No description provided for @safeboxNoSaveHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les membres pourront regarder, sans pouvoir garder les fichiers dans leur coffre ni enregistrer les photos et vidéos sur leur appareil. Ce choix ne pourra plus être changé après l\'envoi.'**
+  String get safeboxNoSaveHint;
+
+  /// No description provided for @safeboxNoSaveUnprotected.
+  ///
+  /// In fr, this message translates to:
+  /// **'{others, plural, =0{« {name} » pourra quand même être enregistré sur l\'appareil : seules les photos et les vidéos sont protégées.} =1{« {name} » et 1 autre fichier pourront quand même être enregistrés sur l\'appareil : seules les photos et les vidéos sont protégées.} other{« {name} » et {others} autres fichiers pourront quand même être enregistrés sur l\'appareil : seules les photos et les vidéos sont protégées.}}'**
+  String safeboxNoSaveUnprotected(String name, int others);
+
+  /// No description provided for @safeboxNoSaveSendAnyway.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer quand même'**
+  String get safeboxNoSaveSendAnyway;
+
   /// No description provided for @safeboxShareRevoked.
   ///
   /// In fr, this message translates to:

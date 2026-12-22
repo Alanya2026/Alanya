@@ -1013,6 +1013,7 @@ class SafeboxShareCreated {
     this.families = const {},
     this.meta,
     this.cover = const [],
+    this.noSave = false,
   });
 
   factory SafeboxShareCreated.fromJson(Map<String, dynamic> j) => SafeboxShareCreated(
@@ -1026,6 +1027,7 @@ class SafeboxShareCreated {
         families: safeboxFamilyCounts(j['families']),
         meta: SafeboxMeta.fromJson(j['meta']),
         cover: [for (final v in (j['cover'] is List ? j['cover'] as List : const [])) _int(v)],
+        noSave: j['noSave'] == true,
       );
 
   final int shareId;
@@ -1046,6 +1048,9 @@ class SafeboxShareCreated {
 
   /// Mes fichiers des quatre premiers éléments : la mosaïque floue du message.
   final List<int> cover;
+
+  /// Envoyé sans enregistrement.
+  final bool noSave;
 }
 
 /// Qui a envoyé un partage.
@@ -1265,6 +1270,7 @@ class SafeboxShareInfo {
     this.fileIds = const [],
     this.createdAt,
     this.receivedAt,
+    this.noSave = false,
   });
 
   factory SafeboxShareInfo.fromJson(Map<String, dynamic> j) {
@@ -1303,6 +1309,7 @@ class SafeboxShareInfo {
       fileIds: [for (final v in (j['fileIds'] is List ? j['fileIds'] as List : const [])) _int(v)],
       createdAt: _date(j['createdAt']),
       receivedAt: _date(j['receivedAt']),
+      noSave: j['noSave'] == true,
     );
   }
 
@@ -1362,6 +1369,15 @@ class SafeboxShareInfo {
 
   /// Ligne de « Reçus » : quand je l'ai téléchargé ou gardé la première fois.
   final DateTime? receivedAt;
+
+  /// Envoyé sans enregistrement (« Empêcher l'enregistrement », 22/12/2026) :
+  /// le destinataire ne peut ni le garder dans son coffre, ni enregistrer ses
+  /// photos et vidéos sur l'appareil. Choisi à l'envoi, jamais modifié.
+  final bool noSave;
+
+  /// Les boutons « Garder » et « Télécharger » sont-ils retirés pour moi ?
+  /// L'expéditeur a déjà le fichier : rien ne lui est retiré.
+  bool get savingBlocked => noSave && !isSender;
 
   bool get isBatch => kind == SafeboxShareKind.batch;
 

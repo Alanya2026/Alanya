@@ -14,6 +14,7 @@ import '../../core/utils/byte_format.dart';
 import '../../core/utils/safebox_share_payload.dart';
 import 'safebox_compression_sheet.dart';
 import 'safebox_file_picker.dart';
+import 'safebox_share_widgets.dart';
 import 'safebox_widgets.dart';
 
 /// Ouvre l'écran d'envoi. Rend le contenu du message à envoyer (fichier pris
@@ -31,10 +32,13 @@ Future<SafeboxSharePayload?> showSafeboxSend(BuildContext context, {required int
 /// puis partent dans la discussion à la fin de leur envoi. Sert à l'écran
 /// d'envoi et à la proposition faite quand un fichier dépasse la limite des
 /// médias de discussion. Rend vrai si au moins un fichier est en route.
+/// [noSave] : « Empêcher l'enregistrement » (l'inscrit est prévenu pour les
+/// documents et audios, qui restent enregistrables).
 Future<bool> sendPhoneFilesViaSafebox(
   BuildContext context, {
   required int conversationId,
   required List<SafeboxPick> picks,
+  bool noSave = false,
 }) async {
   final c = context.read<SafeboxController>();
   final l10n = context.l10n;
@@ -56,6 +60,13 @@ Future<bool> sendPhoneFilesViaSafebox(
     );
   }
   if (tri.ok.isEmpty || !context.mounted) return false;
+  if (noSave) {
+    final nonProteges = safeboxUnprotectedNames([for (final p in tri.ok) (name: p.name, family: vue.limits.familyOf(p.name))]);
+    if (!await confirmSafeboxNoSaveSend(context, nonProteges) || !context.mounted) {
+      forgetSafeboxPickCopies(tri.ok);
+      return false;
+    }
+  }
   // Les vidéos partent en H.265 seulement si tous les membres le lisent.
   final qualite = await askSafeboxQuality(
     context,
@@ -75,6 +86,7 @@ Future<bool> sendPhoneFilesViaSafebox(
     quality: qualite,
     shareConversationId: conversationId,
     shareTitle: l10n.safeboxShareBatchTitle(tri.ok.length),
+    shareNoSave: noSave,
   );
   if (!context.mounted) return true;
   safeboxSnack(
@@ -96,6 +108,9 @@ class SafeboxSendScreen extends StatefulWidget {
 class _SafeboxSendScreenState extends State<SafeboxSendScreen> {
   bool _occupe = false;
 
+  /// « Empêcher l'enregistrement » : décoché par défaut (22/12/2026).
+  bool _sansEnregistrement = false;
+
   SafeboxController get _c => context.read<SafeboxController>();
 
   @override
@@ -107,9 +122,14 @@ class _SafeboxSendScreenState extends State<SafeboxSendScreen> {
   /// Fichier choisi dans le coffre : le partage est créé, le message rendu.
   Future<void> _envoyerDuCoffre(SafeboxFile f) async {
     if (!await confirmSafeboxHevcSend(context, f, [widget.conversationId]) || !mounted) return;
+    if (_sansEnregistrement &&
+        (!await confirmSafeboxNoSaveSend(context, safeboxUnprotectedNames([(name: f.name, family: f.family)])) ||
+            !mounted)) {
+      return;
+    }
     setState(() => _occupe = true);
     try {
-      final payload = await _c.shareFile(f, widget.conversationId);
+      final payload = await _c.shareFile(f, widget.conversationId, noSave: _sansEnregistrement);
       if (mounted) Navigator.pop(context, payload);
     } catch (e) {
       if (mounted) safeboxShowError(context, e);
@@ -130,6 +150,7 @@ class _SafeboxSendScreenState extends State<SafeboxSendScreen> {
       context,
       conversationId: widget.conversationId,
       picks: choisis,
+      noSave: _sansEnregistrement,
     );
     if (parti && mounted) Navigator.pop(context);
   }
@@ -151,6 +172,11 @@ class _SafeboxSendScreenState extends State<SafeboxSendScreen> {
                 style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
               ),
             ),
+            SafeboxNoSaveSwitch(
+              value: _sansEnregistrement,
+              onChanged: (v) => setState(() => _sansEnregistrement = v),
+            ),
+            AppSpacing.vGapSm,
             Padding(
               padding: AppSpacing.screenH,
               child: OutlinedButton.icon(

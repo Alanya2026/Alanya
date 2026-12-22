@@ -136,6 +136,17 @@ void main() {
       expect(SafeboxUploadJob.fromJson(j.toJson()).shareGroup, 'g7');
       expect(SafeboxUploadJob.fromJson({...j.toJson()}..remove('shareGroup')).shareGroup, isNull);
     });
+
+    test('un envoi garde « Empêcher l\'enregistrement » d\'un redémarrage à l\'autre', () {
+      SafeboxUploadJob job({bool noSave = false}) => SafeboxUploadJob(
+            id: 'j', folderId: 1, name: 'a.jpg', mime: null, sourcePath: '/x', sourceSize: 1,
+            sourceModifiedMs: 0, ownsSource: false, plainSize: 1, originalSize: null, compressed: false,
+            shareConversationId: 42, shareNoSave: noSave,
+          );
+      expect(SafeboxUploadJob.fromJson(job(noSave: true).toJson()).shareNoSave, isTrue);
+      expect(job().toJson().containsKey('shareNoSave'), isFalse);
+      expect(SafeboxUploadJob.fromJson(job().toJson()).shareNoSave, isFalse);
+    });
   });
 
   group('plusieurs fichiers du téléphone, un seul message', () {
