@@ -10289,6 +10289,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safeboxRootMusic => 'Music';
 
   @override
+  String get safeboxMusicChannel => 'SafeBox music';
+
+  @override
   String get safeboxMusicPlayAll => 'Play all';
 
   @override

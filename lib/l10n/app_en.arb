@@ -4112,6 +4112,7 @@
   "safeboxShareSaved": "In your SafeBox",
   "safeboxShareSavedToast": "Kept in your SafeBox",
   "safeboxRootMusic": "Music",
+  "safeboxMusicChannel": "SafeBox music",
   "safeboxMusicPlayAll": "Play all",
   "safeboxMusicShuffle": "Shuffle",
   "safeboxMusicHint": "Put your songs here: they play one after another. Each folder below plays as its own playlist.",

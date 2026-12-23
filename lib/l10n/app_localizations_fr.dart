@@ -10403,6 +10403,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get safeboxRootMusic => 'Musique';
 
   @override
+  String get safeboxMusicChannel => 'Musique du coffre-fort';
+
+  @override
   String get safeboxMusicPlayAll => 'Tout lire';
 
   @override

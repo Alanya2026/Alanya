@@ -3031,6 +3031,7 @@
   "safeboxShareSaved": "已在您的保险箱中",
   "safeboxShareSavedToast": "已保留在您的保险箱",
   "safeboxRootMusic": "音乐",
+  "safeboxMusicChannel": "保险箱音乐",
   "safeboxMusicPlayAll": "全部播放",
   "safeboxMusicShuffle": "随机播放",
   "safeboxMusicHint": "把歌曲放在这里：它们会依次播放。下面的每个文件夹都可作为单独的播放列表播放。",

@@ -31,6 +31,8 @@
          est très au-delà de ce qu'un export demande — et le travail est de
          toute façon reprenable. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <!-- Musique du coffre écran éteint (SafeboxMusicService.kt). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <!-- Trajets de confiance. ACCESS_BACKGROUND_LOCATION n'est PAS requis :
          un service de type "location" démarré pendant que l'application est
          visible suffit, et n'impose aucune déclaration au Play Store. -->
@@ -235,6 +237,12 @@
             android:name=".SafeboxTransferService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <!-- Musique du coffre : garde la lecture écran éteint, commandes dans
+             la notification et sur l'écran verrouillé (SafeboxMusicService.kt). -->
+        <service
+            android:name=".SafeboxMusicService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
         <receiver
             android:name=".NotificationActionReceiver"
             android:exported="false" />

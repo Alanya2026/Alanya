@@ -9710,6 +9710,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxRootMusic => '音乐';
 
   @override
+  String get safeboxMusicChannel => '保险箱音乐';
+
+  @override
   String get safeboxMusicPlayAll => '全部播放';
 
   @override

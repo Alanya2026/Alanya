@@ -3,9 +3,11 @@ import 'dart:math';
 
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:talky_flutter/core/services/safebox/safebox_controller.dart';
+import 'package:talky_flutter/core/services/safebox/safebox_music_notification.dart';
 import 'package:talky_flutter/core/theme/app_theme.dart';
 import 'package:talky_flutter/core/theme/locale_controller.dart';
 import 'package:talky_flutter/l10n/app_localizations.dart';
@@ -147,6 +149,59 @@ void main() {
     expect(p.current, isNull);
     await p.playQueue([album[2]]);
     expect(p.active, isFalse, reason: 'sans audio, rien ne joue');
+  });
+
+  test('écran éteint : la notification suit le morceau, ses boutons pilotent le lecteur', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const canal = MethodChannel('test/safebox_music');
+    final appels = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(canal, (c) async {
+      appels.add(c);
+      return true;
+    });
+    final p = lecteur();
+    final n = SafeboxMusicNotification(
+      player: p,
+      texts: () => (channel: 'Musique', labels: ['Précédent', 'Pause', 'Lecture', 'Suivant']),
+      channel: canal,
+      android: true,
+    );
+    addTearDown(n.dispose);
+    await p.playQueue(album, title: 'Gospel');
+    final maj = appels.where((c) => c.method == 'update').last.arguments as Map;
+    expect(maj['title'], 'Lumière du matin');
+    expect(maj['artist'], 'Chœur Elikia');
+    expect(maj['playing'], isTrue);
+    expect(maj['labels'], ['Précédent', 'Pause', 'Lecture', 'Suivant']);
+    final nombre = appels.length;
+    p.notifyListeners(); // une seconde de position de plus : rien à redire
+    expect(appels.length, nombre);
+
+    // Un bouton de la notification : le message arrive d'Android.
+    Future<void> bouton(String commande) => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .handlePlatformMessage(canal.name, canal.codec.encodeMethodCall(MethodCall('command', commande)), (_) {});
+    await bouton('pause');
+    expect(p.playing, isFalse);
+    expect((appels.last.arguments as Map)['playing'], isFalse);
+    await bouton('play');
+    expect(p.playing, isTrue);
+    await bouton('next');
+    expect(p.current!.id, 2);
+    await bouton('stop');
+    expect(p.active, isFalse);
+    expect(appels.last.method, 'stop');
+  });
+
+  test('ailleurs qu\'Android : rien n\'est envoyé', () async {
+    final p = lecteur();
+    final n = SafeboxMusicNotification(
+      player: p,
+      texts: () => (channel: 'x', labels: const ['a', 'b', 'c', 'd']),
+      channel: const MethodChannel('test/aucun'),
+      android: false,
+    );
+    await p.playQueue(album);
+    n.dispose();
   });
 
   testWidgets('mini-lecteur et lecteur plein écran', (tester) async {

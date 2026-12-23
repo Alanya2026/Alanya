@@ -140,6 +140,22 @@ class SafeboxMusicPlayer extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Pause (un appel qui commence, la notification).
+  Future<void> pause() async {
+    if (!_joue) return;
+    await _moteur?.pause();
+    _joue = false;
+    notifyListeners();
+  }
+
+  /// Reprise (la notification, l'écran verrouillé).
+  Future<void> resume() async {
+    if (_joue || !active || _charge || _moteur == null) return;
+    await _moteur!.play();
+    _joue = true;
+    notifyListeners();
+  }
+
   Future<void> next() async {
     if (!active) return;
     if (_rang + 1 < _ordre.length) {

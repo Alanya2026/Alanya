@@ -83,6 +83,32 @@ class MainActivity : FlutterFragmentActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Musique du coffre écran éteint (lot 4, SafeboxMusicService.kt) : un
+        // canal à part ; les commandes de la notification remontent par lui.
+        val musique = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.alanya/safebox_music")
+        musique.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "update" -> {
+                    SafeboxMusicService.startOrUpdate(
+                        applicationContext,
+                        call.argument<String>("channelName") ?: "",
+                        call.argument<String>("title") ?: "",
+                        call.argument<String>("artist") ?: "",
+                        call.argument<Boolean>("playing") ?: false,
+                        (call.argument<Number>("positionMs") ?: 0).toLong(),
+                        (call.argument<Number>("durationMs") ?: 0).toLong(),
+                        ArrayList(call.argument<List<String>>("labels") ?: emptyList()),
+                    )
+                    result.success(true)
+                }
+                "stop" -> {
+                    SafeboxMusicService.stop(applicationContext)
+                    result.success(true)
+                }
+                else -> result.notImplemented()
+            }
+        }
+        SafeboxMusicService.onCommand = { commande -> musique.invokeMethod("command", commande) }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, mediaExportChannel)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -315,6 +341,7 @@ class MainActivity : FlutterFragmentActivity() {
      * disparaît sans que Flutter ait pu jouer sa clôture.
      */
     override fun onDestroy() {
+        SafeboxMusicService.onCommand = null
         screenshotDetector?.stop()
         ProximityBridge.disable()
         PipBridge.detach()

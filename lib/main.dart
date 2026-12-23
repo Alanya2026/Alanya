@@ -465,11 +465,15 @@ class _TalkyAppState extends State<TalkyApp> {
           // Un appel — sonnerie comprise — ne doit pas se superposer à la
           // lecture en cours. `isCallActive` ignore le statut `incoming`,
           // d'où le test sur idle/ended plutôt que sur ce getter.
+          // La musique du coffre aussi (lot 4) : en pause, sans reprise
+          // automatique à la fin de l'appel.
+          final musique = ctx.read<SafeboxController>().music;
           var wasBusy = false;
           call.addListener(() {
             final busy = call.status != CallStatus.idle &&
                 call.status != CallStatus.ended;
             if (busy && !wasBusy && voice.isPlaying) voice.pause();
+            if (busy && !wasBusy && musique.playing) unawaited(musique.pause());
             wasBusy = busy;
           });
           // Par-dessus l'écran de verrouillage pendant un appel, jamais hors appel.
@@ -478,8 +482,20 @@ class _TalkyAppState extends State<TalkyApp> {
           });
           return call;
         }),
-        ChangeNotifierProvider(
-            create: (_) => MeetingService(apiClient: _apiClient)),
+        ChangeNotifierProvider(create: (ctx) {
+          final meeting = MeetingService(apiClient: _apiClient);
+          // Une réunion qui commence met la musique du coffre en pause (lot 4).
+          final musique = ctx.read<SafeboxController>().music;
+          var avant = MeetingStatus.idle;
+          meeting.addListener(() {
+            final s = meeting.status;
+            if (s != avant && (s == MeetingStatus.joining || s == MeetingStatus.connected) && musique.playing) {
+              unawaited(musique.pause());
+            }
+            avant = s;
+          });
+          return meeting;
+        }),
         ChangeNotifierProvider.value(value: _chatProvider),
         ChangeNotifierProvider(
             create: (_) =>

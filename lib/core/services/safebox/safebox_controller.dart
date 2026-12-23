@@ -33,6 +33,7 @@ import 'safebox_export.dart';
 import 'safebox_foreground.dart';
 import 'safebox_media_prep.dart';
 import 'safebox_received_files.dart';
+import 'safebox_music_notification.dart';
 import 'safebox_music_player.dart';
 
 export 'safebox_music_player.dart';
@@ -171,6 +172,20 @@ class SafeboxController extends ChangeNotifier {
         previews = SafeboxPreviewCache(transport: ApiSafeboxDownloadTransport(api)) {
     music = (musicPlayer ?? (source) => SafeboxMusicPlayer(source: source, backend: JustAudioBackend.new))(
         (f) async => (await downloads.fetch(f)).path);
+    // Écran éteint : notification et écran verrouillé (Android seulement ;
+    // pas dans les tests, où le lecteur est fourni).
+    _notificationMusique = musicPlayer != null
+        ? null
+        : SafeboxMusicNotification(
+            player: music,
+            texts: () {
+              final l10n = resolveL10n();
+              return (
+                channel: l10n.safeboxMusicChannel,
+                labels: [l10n.safeboxMusicPrevious, l10n.safeboxMusicPause, l10n.safeboxMusicPlay, l10n.safeboxMusicNext],
+              );
+            },
+          );
     exports = SafeboxExporter(
       fetch: _pourExport,
       cached: downloads.cached,
@@ -320,6 +335,7 @@ class SafeboxController extends ChangeNotifier {
 
   /// Le lecteur de musique (lot 4) : une seule file pour tout le coffre.
   late final SafeboxMusicPlayer music;
+  SafeboxMusicNotification? _notificationMusique;
 
   /// Fichiers reçus, enregistrés dans Téléchargements/Alanya.
   final SafeboxReceivedFiles received = SafeboxReceivedFiles();
@@ -1752,6 +1768,7 @@ class SafeboxController extends ChangeNotifier {
     downloads.removeListener(notifyListeners);
     exports.removeListener(notifyListeners);
     exports.dispose();
+    _notificationMusique?.dispose();
     music.dispose();
     uploads.dispose();
     downloads.dispose();

@@ -17212,6 +17212,12 @@ abstract class AppLocalizations {
   /// **'Musique'**
   String get safeboxRootMusic;
 
+  /// No description provided for @safeboxMusicChannel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Musique du coffre-fort'**
+  String get safeboxMusicChannel;
+
   /// No description provided for @safeboxMusicPlayAll.
   ///
   /// In fr, this message translates to:
