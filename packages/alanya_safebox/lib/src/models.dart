@@ -119,6 +119,7 @@ class SafeboxQuota {
     this.originalBytes,
     this.savingsStoredBytes = 0,
     this.savingsOriginalBytes = 0,
+    this.surplusPurgeAt,
   });
 
   factory SafeboxQuota.fromJson(Map<String, dynamic> j) {
@@ -133,6 +134,7 @@ class SafeboxQuota {
       originalBytes: _intOrNull(j['originalBytes']),
       savingsStoredBytes: _int(_map(j['savings'])['storedBytes']),
       savingsOriginalBytes: _int(_map(j['savings'])['originalBytes']),
+      surplusPurgeAt: _date(j['surplusPurgeAt']),
       byRoot: {
         for (final r in SafeboxRoot.values)
           r: SafeboxRootUsage(
@@ -187,6 +189,10 @@ class SafeboxQuota {
 
   /// Au-delà de l'espace : plus de dépôt possible (fin d'Alanya Plus).
   bool get overQuota => usedBytes > quotaBytes;
+
+  /// Le coffre dépasse son espace : le surplus part à cette date (lot 5,
+  /// 60 jours après le passage à la nouvelle grille) ; null sinon.
+  final DateTime? surplusPurgeAt;
 
   int get freeBytes => quotaBytes > usedBytes ? quotaBytes - usedBytes : 0;
 

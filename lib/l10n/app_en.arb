@@ -4169,7 +4169,7 @@
   "safeboxPlusBadge": "Alanya Plus",
   "safeboxOverQuotaTitle": "Your SafeBox is over its space",
   "safeboxOverQuotaBody": "You can still read, download and delete your files, but not add new ones.",
-  "safeboxOverQuotaPurge": "What is over will be deleted on {date}, newest files first. Renew Alanya Plus or free up space before then.",
+  "safeboxOverQuotaPurge": "What is over will be deleted on {date}, newest files first. Free up space or choose a plan before then.",
   "safeboxOfferTitle": "Too large for a chat",
   "safeboxOfferBody": "This file is {size}, over the {limit} MB allowed in a chat. SafeBox can send it up to {vaultMax}: it will be stored in your SafeBox and count towards your space.",
   "safeboxOfferBodyMany": "{count} files are over the {limit} MB allowed in a chat. SafeBox can send them up to {vaultMax} each: they will be stored in your SafeBox and count towards your space.",

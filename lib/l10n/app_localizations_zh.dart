@@ -9924,7 +9924,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String safeboxOverQuotaPurge(String date) {
-    return '超出部分将于 $date 被删除，从最新的文件开始。请在此之前续订 Alanya Plus 或释放空间。';
+    return '超出部分将于 $date 被删除，从最新的文件开始。请在此之前释放空间或选择一个套餐。';
   }
 
   @override

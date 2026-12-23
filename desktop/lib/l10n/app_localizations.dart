@@ -146,6 +146,24 @@ abstract class AppLocalizations {
   /// **'Documents'**
   String get rootDocuments;
 
+  /// No description provided for @overQuotaTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre coffre dépasse votre espace'**
+  String get overQuotaTitle;
+
+  /// No description provided for @overQuotaBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous pouvez encore lire, télécharger et supprimer vos fichiers, mais plus en ajouter.'**
+  String get overQuotaBody;
+
+  /// No description provided for @overQuotaPurge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui dépasse sera supprimé le {date}, en commençant par les fichiers les plus récents. Libérez de la place ou choisissez une offre d\'ici là.'**
+  String overQuotaPurge(String date);
+
   /// No description provided for @rootMusic.
   ///
   /// In fr, this message translates to:

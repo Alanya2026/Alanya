@@ -10510,7 +10510,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String safeboxOverQuotaPurge(String date) {
-    return 'What is over will be deleted on $date, newest files first. Renew Alanya Plus or free up space before then.';
+    return 'What is over will be deleted on $date, newest files first. Free up space or choose a plan before then.';
   }
 
   @override

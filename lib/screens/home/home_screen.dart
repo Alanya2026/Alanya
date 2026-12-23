@@ -40,6 +40,7 @@ import '../billing/subscription_screen.dart';
 import '../../core/services/safebox/safebox_controller.dart';
 import '../../providers/connectivity_provider.dart';
 import '../safebox/safebox_free_up_screen.dart';
+import '../safebox/safebox_home_screen.dart';
 import '../chats/group_invite/group_join_requests_screen.dart';
 import '../safebox/safebox_pin_screens.dart';
 import '../safebox/safebox_usage_screen.dart';
@@ -419,6 +420,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // Demande d'aide pour le code PIN (21/12/2026) : les réglages du code,
       // où l'on voit la demande et où l'on peut l'annuler (« Ce n'est pas moi »).
       if (action.fromTap) unawaited(showSafeboxPinSettings(context));
+    } else if (type == 'safebox_surplus') {
+      // Le coffre dépasse son espace (nouvelle grille, lot 5) : l'accueil du
+      // coffre, qui dit la date et propose de libérer de la place.
+      if (action.fromTap) {
+        unawaited(Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SafeboxHomeScreen())));
+      }
     } else if (type == 'safebox_egress_alert') {
       // 80 % ou 100 % des téléchargements du mois (21/12/2026) : « Ma consommation ».
       if (action.fromTap) unawaited(showSafeboxUsage(context));

@@ -450,7 +450,9 @@ class _CarteEspace extends StatelessWidget {
           ],
           if (quota.overQuota) ...[
             AppSpacing.vGapSm,
-            _Depassement(purgeAfter: context.watch<EntitlementService>().current.purgeAfter),
+            // La date du surplus (nouvelle grille, 60 jours), sinon celle de
+            // la fin d'un abonnement.
+            _Depassement(purgeAfter: quota.surplusPurgeAt ?? context.watch<EntitlementService>().current.purgeAfter),
           ],
         ],
       ),

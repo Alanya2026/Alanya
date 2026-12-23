@@ -10626,7 +10626,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String safeboxOverQuotaPurge(String date) {
-    return 'Ce qui dépasse sera supprimé le $date, en commençant par les fichiers les plus récents. Reprenez Alanya Plus ou libérez de l\'espace d\'ici là.';
+    return 'Ce qui dépasse sera supprimé le $date, en commençant par les fichiers les plus récents. Libérez de la place ou choisissez une offre d\'ici là.';
   }
 
   @override

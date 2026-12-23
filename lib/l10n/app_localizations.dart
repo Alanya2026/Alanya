@@ -17557,7 +17557,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxOverQuotaPurge.
   ///
   /// In fr, this message translates to:
-  /// **'Ce qui dépasse sera supprimé le {date}, en commençant par les fichiers les plus récents. Reprenez Alanya Plus ou libérez de l\'espace d\'ici là.'**
+  /// **'Ce qui dépasse sera supprimé le {date}, en commençant par les fichiers les plus récents. Libérez de la place ou choisissez une offre d\'ici là.'**
   String safeboxOverQuotaPurge(String date);
 
   /// No description provided for @safeboxOfferTitle.

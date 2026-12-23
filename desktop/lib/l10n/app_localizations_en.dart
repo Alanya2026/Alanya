@@ -33,6 +33,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rootDocuments => 'Documents';
 
   @override
+  String get overQuotaTitle => 'Your SafeBox is over your space';
+
+  @override
+  String get overQuotaBody =>
+      'You can still view, download and delete your files, but not add any.';
+
+  @override
+  String overQuotaPurge(String date) {
+    return 'What is over will be deleted on $date, newest files first. Free up space or choose a plan before then.';
+  }
+
+  @override
   String get rootMusic => 'Music';
 
   @override

@@ -5205,7 +5205,7 @@
   "safeboxPlusBadge": "Alanya Plus",
   "safeboxOverQuotaTitle": "Votre coffre dépasse votre espace",
   "safeboxOverQuotaBody": "Vous pouvez encore lire, télécharger et supprimer vos fichiers, mais plus en ajouter.",
-  "safeboxOverQuotaPurge": "Ce qui dépasse sera supprimé le {date}, en commençant par les fichiers les plus récents. Reprenez Alanya Plus ou libérez de l'espace d'ici là.",
+  "safeboxOverQuotaPurge": "Ce qui dépasse sera supprimé le {date}, en commençant par les fichiers les plus récents. Libérez de la place ou choisissez une offre d'ici là.",
   "@safeboxOverQuotaPurge": {"placeholders": {"date": {"type": "String"}}},
   "safeboxOfferTitle": "Trop lourd pour une discussion",
   "safeboxOfferBody": "Ce fichier fait {size}, au-delà des {limit} Mo permis dans une discussion. Le coffre-fort l'envoie jusqu'à {vaultMax} : il sera rangé dans votre coffre et comptera dans votre espace.",

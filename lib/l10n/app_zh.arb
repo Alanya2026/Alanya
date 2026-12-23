@@ -3088,7 +3088,7 @@
   "safeboxPlusBadge": "Alanya Plus",
   "safeboxOverQuotaTitle": "您的保险箱超出了空间",
   "safeboxOverQuotaBody": "您仍可以查看、下载和删除文件，但无法再添加新文件。",
-  "safeboxOverQuotaPurge": "超出部分将于 {date} 被删除，从最新的文件开始。请在此之前续订 Alanya Plus 或释放空间。",
+  "safeboxOverQuotaPurge": "超出部分将于 {date} 被删除，从最新的文件开始。请在此之前释放空间或选择一个套餐。",
   "safeboxOfferTitle": "文件太大，无法在聊天中发送",
   "safeboxOfferBody": "此文件大小为 {size}，超过了聊天中允许的 {limit} MB。保险箱最多可发送 {vaultMax}：文件将存放在您的保险箱中，并占用您的空间。",
   "safeboxOfferBodyMany": "有 {count} 个文件超过了聊天中允许的 {limit} MB。保险箱可发送每个最多 {vaultMax} 的文件：它们将存放在您的保险箱中，并占用您的空间。",

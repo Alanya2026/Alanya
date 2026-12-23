@@ -58,6 +58,32 @@ class HomeView extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 20),
                   child: EndsSoonNotice(plans: p, onTap: ShellNav.maybeOf(context)?.openSubscription),
                 ),
+              // Le coffre dépasse son espace (nouvelle grille, lot 5).
+              if (o.quota.overQuota)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: const Color(0xFFFDECEA), borderRadius: BorderRadius.circular(14)),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Icon(Icons.warning_amber_rounded, color: Palette.danger),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(l.overQuotaTitle, style: const TextStyle(fontWeight: FontWeight.w600, color: Palette.danger)),
+                          const SizedBox(height: 4),
+                          Text(
+                            [
+                              l.overQuotaBody,
+                              if (o.quota.surplusPurgeAt != null) l.overQuotaPurge(dayMonth(context, o.quota.surplusPurgeAt)),
+                            ].join(' '),
+                            style: const TextStyle(fontSize: 13, color: Palette.text, height: 1.4),
+                          ),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
               LayoutBuilder(builder: (context, c) {
                 final espace = _Espace(quota: o.quota);
                 final droite = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

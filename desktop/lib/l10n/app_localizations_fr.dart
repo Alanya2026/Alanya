@@ -33,6 +33,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rootDocuments => 'Documents';
 
   @override
+  String get overQuotaTitle => 'Votre coffre dépasse votre espace';
+
+  @override
+  String get overQuotaBody =>
+      'Vous pouvez encore lire, télécharger et supprimer vos fichiers, mais plus en ajouter.';
+
+  @override
+  String overQuotaPurge(String date) {
+    return 'Ce qui dépasse sera supprimé le $date, en commençant par les fichiers les plus récents. Libérez de la place ou choisissez une offre d\'ici là.';
+  }
+
+  @override
   String get rootMusic => 'Musique';
 
   @override
