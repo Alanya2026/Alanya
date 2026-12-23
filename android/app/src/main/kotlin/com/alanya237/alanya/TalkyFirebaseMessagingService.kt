@@ -3,6 +3,7 @@ package com.alanya237.alanya
 import android.app.ActivityManager
 import android.app.KeyguardManager
 import android.content.Context
+import android.os.PowerManager
 import android.util.Log
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -52,6 +53,42 @@ class TalkyFirebaseMessagingService : FirebaseMessagingService() {
                 }
                 if (MessageNotificationHelper.shouldSuppress(this, data)) {
                     Log.d(TAG, "message suppressed (active conv)")
+                    return
+                }
+                val msgID = data["msgID"]?.toIntOrNull() ?: 0
+                val convId = data["conversationId"]?.toIntOrNull() ?: 0
+                if (data["enc"] == "1" && msgID > 0 && convId > 0) {
+                    // Message chiffré : attendre (au plus 3 s) que l'isolate
+                    // Dart l'ouvre, pour afficher d'emblée le vrai texte au
+                    // lieu du libellé neutre aussitôt remplacé.
+                    val appContext = applicationContext
+                    val donnees = HashMap(data)
+                    // Écran éteint, le processeur pourrait dormir pendant
+                    // l'attente et retarder l'affichage bien au-delà de 3 s.
+                    val eveil = (getSystemService(Context.POWER_SERVICE) as? PowerManager)
+                        ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "alanya:notif-e2ee")
+                        ?.apply { acquire(AttenteTexteE2ee.DELAI_MS + 2_000L) }
+                    val retenu = AttenteTexteE2ee.instance.differer(
+                        msgID,
+                        convId,
+                        dejaPret = { MessageNotificationHelper.texteDechiffrePret(msgID) },
+                    ) {
+                        try {
+                            // La conversation a pu être ouverte pendant l'attente.
+                            if (MessageNotificationHelper.shouldSuppress(appContext, donnees)) {
+                                Log.d(TAG, "message chiffré suppressed après attente conv=$convId")
+                            } else {
+                                Log.d(TAG, "message chiffré show conv=$convId msgID=$msgID")
+                                MessageNotificationHelper.showMessage(appContext, donnees)
+                            }
+                        } finally {
+                            relacher(eveil)
+                        }
+                    }
+                    if (!retenu) {
+                        Log.d(TAG, "message chiffré déjà en attente msgID=$msgID")
+                        relacher(eveil)
+                    }
                     return
                 }
                 Log.d(TAG, "message native show conv=${data["conversationId"]} msgID=${data["msgID"]}")
@@ -108,6 +145,13 @@ class TalkyFirebaseMessagingService : FirebaseMessagingService() {
             FlutterFirebaseTokenLiveData.getInstance().postToken(token)
         } catch (e: Exception) {
             Log.e(TAG, "relais du jeton échoué", e)
+        }
+    }
+
+    private fun relacher(eveil: PowerManager.WakeLock?) {
+        try {
+            if (eveil?.isHeld == true) eveil.release()
+        } catch (_: Exception) {
         }
     }
 

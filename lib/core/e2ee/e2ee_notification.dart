@@ -20,11 +20,12 @@ import 'e2ee_service.dart';
 /// Le vrai texte d'un message chiffré dans sa notification (Android).
 ///
 /// Le serveur ne lit pas un message chiffré : la poussée porte le libellé
-/// neutre « 🔒 Message chiffré » et `enc: '1'`. Le service natif l'affiche
-/// aussitôt (MessageNotificationHelper). Pendant ce temps, l'isolate des
-/// notifications (`firebaseMessagingBackgroundHandler`) passe ici : il
-/// récupère l'enveloppe de cet appareil, l'ouvre, et fait remplacer le
-/// libellé par le texte — sans second son.
+/// neutre « 🔒 Message chiffré » et `enc: '1'`. Le service natif retient
+/// son affichage au plus 3 s (AttenteTexteE2ee.kt). Pendant ce temps,
+/// l'isolate des notifications (`firebaseMessagingBackgroundHandler`) passe
+/// ici : il récupère l'enveloppe de cet appareil, l'ouvre, et passe le texte
+/// au natif, qui affiche alors la notification d'emblée avec lui. Trop tard,
+/// le libellé déjà affiché est remplacé — sans second son.
 ///
 /// ── Ce que cet isolate ne fait JAMAIS ──
 ///
