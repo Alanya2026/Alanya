@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "Alanya" "\0"
-            VALUE "FileDescription", "Alanya Coffre-fort" "\0"
+            VALUE "CompanyName", "AlanyaBox" "\0"
+            VALUE "FileDescription", "AlanyaBox Coffre-fort" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "alanya_coffre" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 Alanya" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 AlanyaBox" "\0"
             VALUE "OriginalFilename", "alanya_coffre.exe" "\0"
-            VALUE "ProductName", "Alanya Coffre-fort" "\0"
+            VALUE "ProductName", "AlanyaBox Coffre-fort" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

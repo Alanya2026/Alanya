@@ -542,7 +542,7 @@ class _TalkyAppState extends State<TalkyApp> {
           navigatorObservers: [appRouteObserver],
           scaffoldMessengerKey: appMessengerKey,
           debugShowCheckedModeBanner: false,
-          onGenerateTitle: (ctx) => AppLocalizations.of(ctx)?.appTitle ?? 'Alanya',
+          onGenerateTitle: (ctx) => AppLocalizations.of(ctx)?.appTitle ?? 'AlanyaBox',
           theme: AppTheme.light,
           darkTheme: AppTheme.dark,
           themeMode: tc.mode,

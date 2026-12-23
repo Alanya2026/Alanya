@@ -1,27 +1,32 @@
 import 'package:flutter/material.dart';
 
-/// Logo Alanya (connexion, inscription) — fond transparent.
+/// Logo AlanyaBox (connexion, inscription), 23/12/2026.
+///
+/// Le logo est dessiné sur fond blanc : l'intérieur de la bulle communique
+/// avec l'extérieur par les fins espaces autour du combiné, un fond
+/// transparent viderait donc aussi la bulle. Il est posé sur une carte
+/// blanche arrondie, lisible en mode clair comme en mode sombre.
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 120});
 
-  /// Glyph transparent (écrans login / branding).
-  static const assetPath = 'assets/images/new_alanya_logorbg.png';
+  static const assetPath = 'assets/images/alanyabox_logo.png';
 
-  /// Logo pré-composé sur pastille blanche circulaire — réservé aux QR.
-  ///
-  /// Le PNG transparent se fond dans les modules ; ce fichier bake le fond
-  /// blanc rond pour rester lisible une fois incrusté au centre du code.
-  static const qrAssetPath = 'assets/images/new_alanya_logo_qr.png';
+  /// Le symbole sur pastille blanche ronde — réservé aux QR.
+  static const qrAssetPath = 'assets/images/alanyabox_qr.png';
 
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    return Image.asset(
-      assetPath,
+    return Container(
       width: size,
       height: size,
-      fit: BoxFit.contain,
+      padding: EdgeInsets.all(size * 0.08),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(size * 0.22),
+      ),
+      child: Image.asset(assetPath, fit: BoxFit.contain),
     );
   }
 }

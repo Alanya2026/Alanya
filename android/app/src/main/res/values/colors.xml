@@ -39,4 +39,5 @@
 
     <!-- Fond de l'avatar : AppColors.brandPrimary, comme AppAvatar. -->
     <color name="callkit_avatar_bg">#FF3F51B5</color>
+	<color name="ic_launcher_background">#FFFFFF</color>
 </resources>

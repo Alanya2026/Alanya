@@ -4,7 +4,7 @@
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
-    "theme_color": "#3F51B5",
+    "theme_color": "#1F4A7A",
     "description": "Messagerie, appels et meetings — Alanya.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,

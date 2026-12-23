@@ -15,7 +15,10 @@
   #define AppVersion "1.0.0"
 #endif
 
-#define AppName "Alanya Coffre-fort"
+#define AppName "AlanyaBox Coffre-fort"
+; Le dossier d'installation garde l'ancien nom (23/12/2026, Alanya devient
+; AlanyaBox) : une mise à jour s'installe au même endroit.
+#define AppDir "Alanya Coffre-fort"
 #define AppExe "alanya_coffre.exe"
 #define Source "..\..\build\windows\x64\runner\Release"
 
@@ -26,11 +29,11 @@ AppId={{6F3B2A1E-8C4D-4E7A-9B1F-2D5C8E0A7B34}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher=Alanya
+AppPublisher=AlanyaBox
 AppPublisherURL=https://www.alanya237.com/coffre
 AppSupportURL=https://www.alanya237.com/coffre
 AppUpdatesURL=https://www.alanya237.com/coffre
-DefaultDirName={autopf}\{#AppName}
+DefaultDirName={autopf}\{#AppDir}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
@@ -58,6 +61,12 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#Source}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+[InstallDelete]
+; Les raccourcis d'avant le changement de nom.
+Type: files; Name: "{autoprograms}\Alanya Coffre-fort.lnk"
+Type: files; Name: "{group}\Alanya Coffre-fort.lnk"
+Type: files; Name: "{autodesktop}\Alanya Coffre-fort.lnk"
 
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"

@@ -71,7 +71,7 @@
         tools:ignore="ProtectedPermissions" />
 
     <application
-        android:label="Alanya"
+        android:label="AlanyaBox"
         android:name=".TalkyApplication"
         android:usesCleartextTraffic="true"
         android:requestLegacyExternalStorage="true"

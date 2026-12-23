@@ -1,14 +1,14 @@
 [Desktop Entry]
 Type=Application
-Name=Alanya Coffre-fort
-Name[en]=Alanya SafeBox
-GenericName=Coffre-fort Alanya
-GenericName[en]=Alanya SafeBox
-Comment=Votre coffre-fort Alanya sur l'ordinateur
-Comment[en]=Your Alanya SafeBox on the computer
+Name=AlanyaBox Coffre-fort
+Name[en]=AlanyaBox SafeBox
+GenericName=Coffre-fort AlanyaBox
+GenericName[en]=AlanyaBox SafeBox
+Comment=Votre coffre-fort AlanyaBox sur l'ordinateur
+Comment[en]=Your AlanyaBox SafeBox on the computer
 Exec=alanya-coffre
 Icon=alanya-coffre
 Terminal=false
 Categories=Utility;FileTools;
-Keywords=Alanya;coffre;safebox;sauvegarde;backup;
+Keywords=AlanyaBox;Alanya;coffre;safebox;sauvegarde;backup;
 StartupWMClass=com.alanya.alanya_coffre

@@ -9,7 +9,7 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get appTitle => 'Alanya';
+  String get appTitle => 'AlanyaBox';
 
   @override
   String get navChats => '聊天';

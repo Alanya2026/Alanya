@@ -103,7 +103,7 @@ abstract class AppLocalizations {
   /// No description provided for @appTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya'**
+  /// **'AlanyaBox'**
   String get appTitle;
 
   /// No description provided for @navChats.

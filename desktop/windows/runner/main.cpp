@@ -18,7 +18,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   // instances feraient deux sauvegardes du PC en même temps.
   ::CreateMutexW(nullptr, TRUE, L"AlanyaCoffreFort.Instance");
   if (::GetLastError() == ERROR_ALREADY_EXISTS) {
-    HWND existante = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Alanya Coffre-fort");
+    HWND existante = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"AlanyaBox Coffre-fort");
     if (existante != nullptr) {
       ::ShowWindow(existante, SW_SHOW);
       if (::IsIconic(existante)) ::ShowWindow(existante, SW_RESTORE);
@@ -41,7 +41,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 800);
-  if (!window.Create(L"Alanya Coffre-fort", origin, size)) {
+  if (!window.Create(L"AlanyaBox Coffre-fort", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);
