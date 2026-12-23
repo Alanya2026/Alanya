@@ -1313,6 +1313,101 @@ class AppLocalizationsEn extends AppLocalizations {
   String get usageSubtitle => 'What you download from your SafeBox';
 
   @override
+  String get subscriptionTitle => 'My subscription';
+
+  @override
+  String get subscriptionSubtitle => 'Your plan and every SafeBox plan';
+
+  @override
+  String get subscriptionYourPlan => 'Your plan';
+
+  @override
+  String get subscriptionFreeName => 'Discovery';
+
+  @override
+  String get subscriptionFreePrice => 'Free';
+
+  @override
+  String get subscriptionTeamName => 'Alanya team';
+
+  @override
+  String subscriptionSpace(String size) {
+    return '$size of space';
+  }
+
+  @override
+  String subscriptionMaxFile(String size) {
+    return 'Files up to $size';
+  }
+
+  @override
+  String subscriptionMonthly(String size) {
+    return 'Up to $size downloaded per month';
+  }
+
+  @override
+  String subscriptionValidUntil(String date) {
+    return 'Valid until $date';
+  }
+
+  @override
+  String subscriptionRenews(String date) {
+    return 'Renews on $date';
+  }
+
+  @override
+  String subscriptionEndsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Ends in $days days',
+      one: 'Ends tomorrow',
+      zero: 'Ends today',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String subscriptionAfterEnd(String size) {
+    return 'After that date, your space goes back to $size.';
+  }
+
+  @override
+  String subscriptionEndsSoonTitle(String plan, String when) {
+    return '$plan: $when';
+  }
+
+  @override
+  String get subscriptionAllPlans => 'All plans';
+
+  @override
+  String subscriptionOffer(String space, String file) {
+    return '$space · files up to $file';
+  }
+
+  @override
+  String get subscriptionRecommended => 'Recommended';
+
+  @override
+  String get subscriptionPerYear => 'per year';
+
+  @override
+  String get subscriptionPerMonth => 'per month';
+
+  @override
+  String subscriptionPerMonths(int months) {
+    return 'for $months months';
+  }
+
+  @override
+  String subscriptionPrice(String amount) {
+    return '$amount FCFA';
+  }
+
+  @override
+  String get subscriptionPayment => 'Paid once a year, by Mobile Money.';
+
+  @override
   String get usageThisMonth => 'This month, you\'ve downloaded';
 
   @override

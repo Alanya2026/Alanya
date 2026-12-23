@@ -14,6 +14,7 @@ import '../settings/settings_view.dart';
 import '../ui/common.dart';
 import '../ui/system.dart';
 import '../browse/usage_view.dart';
+import '../browse/subscription_view.dart';
 import '../core/exporter.dart';
 import '../ui/style.dart';
 import 'export_bar.dart';
@@ -56,6 +57,11 @@ class PcBackupDestination extends Destination {
 /// « Ma consommation » (21/12/2026).
 class UsageDestination extends Destination {
   const UsageDestination();
+}
+
+/// « Mon abonnement » (22/12/2026).
+class SubscriptionDestination extends Destination {
+  const SubscriptionDestination();
 }
 
 /// Les transferts : envois et enregistrements sur l'ordinateur (21/12/2026).
@@ -172,6 +178,7 @@ class _ShellState extends State<Shell> {
                 builder: (context, _) => ShellNav(
                   openTransfers: () => _aller(const TransfersDestination()),
                   openUsage: () => _principal(const UsageDestination()),
+                  openSubscription: () => _aller(const SubscriptionDestination()),
                   transfersCount: vault.uploads.jobs.where((j) =>
                           j.state != SafeboxUploadState.completed && j.state != SafeboxUploadState.failed).length +
                       (vault.exporter.task?.state == ExportState.running ? 1 : 0),
@@ -194,6 +201,7 @@ class _ShellState extends State<Shell> {
             PcBackupDestination() => const PcBackupView(),
             FreeUpDestination() => FreeUpView(onOpenTrash: () => _aller(const TrashDestination())),
             UsageDestination() => const UsageView(),
+            SubscriptionDestination() => const SubscriptionView(),
             TransfersDestination() => const TransfersView(),
               }),
                 ),

@@ -33,6 +33,7 @@ import 'safebox_transfers_screen.dart';
 import 'safebox_trash_screen.dart';
 import 'safebox_usage_screen.dart';
 import 'safebox_widgets.dart';
+import 'safebox_subscription_screen.dart';
 
 /// Couleur d'un dossier racine dans la barre de l'espace.
 Color safeboxRootColor(SafeboxRoot r) => switch (r) {
@@ -270,6 +271,12 @@ class _Accueil extends StatelessWidget {
             else if (!c.unlocked)
               const _Verrouille()
             else ...[
+              // Les 7 derniers jours d'une offre payante (22/12/2026).
+              if (c.plans case final p? when p.current.endsSoon(DateTime.now()))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+                  child: SafeboxEndsSoonNotice(plans: p, onTap: () => showSafeboxSubscription(context)),
+                ),
               _CarteEspace(quota: vue.quota),
               if (vue.egressMonth case final e?) _CarteTelechargements(egress: e),
               const _CarteEtat(),

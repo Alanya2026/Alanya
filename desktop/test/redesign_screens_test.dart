@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:alanya_coffre/browse/home_view.dart';
+import 'package:alanya_coffre/browse/subscription_view.dart';
 import 'package:alanya_coffre/browse/usage_view.dart';
 import 'package:alanya_coffre/core/desktop_api.dart';
 import 'package:alanya_coffre/core/session.dart';
@@ -81,6 +82,27 @@ final _usage = {
   'days': const [],
 };
 
+/// « Mon abonnement » : [finDans] jours avant la fin d'un abonnement à Plus,
+/// ou l'offre gratuite.
+Map<String, dynamic> _offres({int? finDans}) => {
+      'current': finDans == null
+          ? {'plan': null, 'free': true, 'team': false, 'quotaBytes': 1024 * _mo, 'maxFileBytes': 300 * _mo,
+              'monthlyBytes': 3072 * _mo, 'endsAt': null, 'autoRenew': false}
+          : {'plan': 'plus', 'name': {'fr': 'Plus'}, 'free': false, 'team': false, 'quotaBytes': 51200 * _mo,
+              'maxFileBytes': 2048 * _mo, 'monthlyBytes': 153600 * _mo,
+              'endsAt': DateTime.now().add(Duration(days: finDans)).toUtc().toIso8601String(), 'autoRenew': false},
+      'free': {'quotaBytes': 1024 * _mo, 'maxFileBytes': 300 * _mo},
+      'plans': [
+        for (final (code, nom, go, fichier, prix, reco) in [
+          ('impulsion', 'Impulsion', 25, 1, 3500, false),
+          ('plus', 'Plus', 50, 2, 6000, false),
+          ('confort', 'Confort', 100, 5, 10000, true),
+        ])
+          {'code': code, 'name': {'fr': nom}, 'safeboxBytes': go * 1024 * _mo, 'maxFileBytes': fichier * 1024 * _mo,
+            'price': prix, 'currency': 'XAF', 'durationMonths': 12, 'recommended': reco},
+      ],
+    };
+
 void main() {
   late Vault vault;
   late Directory tmp;
@@ -93,7 +115,8 @@ void main() {
 
   tearDown(() => tmp.deleteSync(recursive: true));
 
-  Future<void> monter(WidgetTester tester, Widget ecran, {Size taille = const Size(1440, 1000), bool pin = false}) async {
+  Future<void> monter(WidgetTester tester, Widget ecran,
+      {Size taille = const Size(1440, 1000), bool pin = false, Map<String, dynamic>? offres}) async {
     final api = DesktopApi(
       store: SessionStore(),
       client: MockClient((req) async {
@@ -101,6 +124,7 @@ void main() {
         if (chemin == '/api/safebox') return http.Response(jsonEncode(_vue(pin: pin)), 200);
         if (chemin == '/api/safebox/albums/recent') return http.Response(jsonEncode({'albums': []}), 200);
         if (chemin == '/api/safebox/usage') return http.Response(jsonEncode(_usage), 200);
+        if (chemin == '/api/safebox/plans') return http.Response(jsonEncode(offres ?? _offres()), 200);
         return http.Response(jsonEncode({'error': 'absent'}), 404);
       }),
     )..setTokens(access: 'a', refresh: 'r');
@@ -124,7 +148,7 @@ void main() {
           GlobalCupertinoLocalizations.delegate,
         ],
         home: Scaffold(
-          body: ShellNav(openTransfers: () {}, openUsage: () {}, transfersCount: 0, child: ecran),
+          body: ShellNav(openTransfers: () {}, openUsage: () {}, openSubscription: () {}, transfersCount: 0, child: ecran),
         ),
       ),
     ));
@@ -156,6 +180,32 @@ void main() {
     });
   }
 
+  for (final taille in const [Size(1440, 1000), Size(900, 800)]) {
+    testWidgets('Mon abonnement (${taille.width.round()} px) : offre gratuite et toutes les offres', (tester) async {
+      await monter(tester, const SubscriptionView(), taille: taille);
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text(fr.subscriptionFreeName), findsNWidgets(2));
+      for (final nom in ['Impulsion', 'Plus', 'Confort']) {
+        expect(find.text(nom), findsOneWidget);
+      }
+      expect(find.text(fr.subscriptionRecommended), findsOneWidget);
+      expect(find.text(fr.subscriptionPayment), findsOneWidget);
+      await demonter(tester);
+    });
+  }
+
+  testWidgets('Mon abonnement : rappel orange les 7 derniers jours, aussi sur l\'accueil', (tester) async {
+    await monter(tester, accueil(), offres: _offres(finDans: 5));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.byType(EndsSoonNotice), findsOneWidget);
+    expect(find.textContaining('Se termine dans'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await demonter(tester);
+  });
+
   testWidgets('Ma consommation : les quatre blocs', (tester) async {
     await monter(tester, const UsageView());
     expect(tester.takeException(), isNull);
@@ -169,7 +219,7 @@ void main() {
   testWidgets('Réglages : profil, offre, code PIN, fichiers', (tester) async {
     await monter(tester, const SettingsView(), pin: true);
     expect(tester.takeException(), isNull);
-    expect(find.text(fr.settingsMyPlan), findsOneWidget);
+    expect(find.text(fr.subscriptionTitle), findsOneWidget);
     expect(find.text(fr.settingsPinHint), findsOneWidget);
     expect(find.text(fr.settingsPinOn), findsOneWidget);
     expect(find.text(fr.settingsDownloadFolder), findsOneWidget);

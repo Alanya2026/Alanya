@@ -73,6 +73,9 @@ mixin SafeboxCalls {
   Future<void> resetSafeboxPin(String code, String newPin) async =>
       _garder(await _json('POST', '/pin/reset', body: {'code': code, 'newPin': newPin}));
 
+  /// « Mon abonnement » : mon offre, l'offre gratuite et les offres en vente.
+  Future<SafeboxPlans> fetchSafeboxPlans() async => SafeboxPlans.fromJson(await _json('GET', '/plans'));
+
   /// « Ma consommation » : le mois `period` (« AAAA-MM »), ou le mois en cours.
   Future<SafeboxUsage> fetchSafeboxUsage({String? period}) async =>
       SafeboxUsage.fromJson(await _json('GET', '/usage', query: period == null ? null : {'period': period}));

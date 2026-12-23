@@ -10400,6 +10400,102 @@ class AppLocalizationsFr extends AppLocalizations {
   String get safeboxShareSavedToast => 'Gardé dans votre coffre';
 
   @override
+  String get safeboxSubscriptionTitle => 'Mon abonnement';
+
+  @override
+  String get safeboxSubscriptionYourPlan => 'Votre offre';
+
+  @override
+  String get safeboxSubscriptionFreeName => 'Découverte';
+
+  @override
+  String get safeboxSubscriptionFreePrice => 'Gratuit';
+
+  @override
+  String get safeboxSubscriptionTeamName => 'Équipe Alanya';
+
+  @override
+  String safeboxSubscriptionSpace(String size) {
+    return '$size d\'espace';
+  }
+
+  @override
+  String safeboxSubscriptionMaxFile(String size) {
+    return 'Fichiers jusqu\'à $size';
+  }
+
+  @override
+  String safeboxSubscriptionMonthly(String size) {
+    return 'Jusqu\'à $size téléchargés par mois';
+  }
+
+  @override
+  String safeboxSubscriptionValidUntil(String date) {
+    return 'Valable jusqu\'au $date';
+  }
+
+  @override
+  String safeboxSubscriptionRenews(String date) {
+    return 'Renouvelé le $date';
+  }
+
+  @override
+  String safeboxSubscriptionEndsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: 'Se termine dans $days jours',
+      one: 'Se termine demain',
+      zero: 'Se termine aujourd\'hui',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxSubscriptionAfterEnd(String size) {
+    return 'Après cette date, votre espace repasse à $size.';
+  }
+
+  @override
+  String get safeboxSubscriptionAllPlans => 'Toutes les offres';
+
+  @override
+  String safeboxSubscriptionOffer(String space, String file) {
+    return '$space · fichiers jusqu\'à $file';
+  }
+
+  @override
+  String get safeboxSubscriptionYourPlanBadge => 'Votre offre';
+
+  @override
+  String get safeboxSubscriptionRecommended => 'Recommandé';
+
+  @override
+  String get safeboxSubscriptionPerYear => 'par an';
+
+  @override
+  String get safeboxSubscriptionPerMonth => 'par mois';
+
+  @override
+  String safeboxSubscriptionPerMonths(int months) {
+    return 'pour $months mois';
+  }
+
+  @override
+  String safeboxSubscriptionPrice(String amount) {
+    return '$amount FCFA';
+  }
+
+  @override
+  String get safeboxSubscriptionPayment =>
+      'Paiement une fois par an, par Mobile Money.';
+
+  @override
+  String safeboxSubscriptionEndsSoonTitle(String plan, String when) {
+    return '$plan : $when';
+  }
+
+  @override
   String get safeboxNoSaveTitle => 'Empêcher l\'enregistrement';
 
   @override

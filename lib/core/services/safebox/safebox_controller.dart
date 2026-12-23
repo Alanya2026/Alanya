@@ -326,6 +326,36 @@ class SafeboxController extends ChangeNotifier {
   /// mois en cours.
   Future<SafeboxUsage> fetchUsage({String? period}) => _api.fetchSafeboxUsage(period: period);
 
+  // ── Mon abonnement (22/12/2026) ──────────────────────────────────────
+
+  SafeboxPlans? _plans;
+  DateTime? _plansLus;
+
+  /// Mon offre et les offres en vente, dernière lecture.
+  SafeboxPlans? get plans => _plans;
+
+  /// Relit « Mon abonnement ».
+  Future<SafeboxPlans> refreshPlans() async {
+    final p = await _api.fetchSafeboxPlans();
+    _plans = p;
+    _plansLus = DateTime.now();
+    notifyListeners();
+    return p;
+  }
+
+  /// Avec la vue du coffre : au plus une fois par heure (le rappel « se
+  /// termine dans 5 jours » de l'accueil). Un ancien serveur : rien.
+  Future<void> _rafraichirOffreSiAncienne() async {
+    final lu = _plansLus;
+    if (lu != null && DateTime.now().difference(lu) < const Duration(hours: 1)) return;
+    try {
+      await refreshPlans();
+    } catch (e) {
+      _plansLus = DateTime.now();
+      debugPrint('[Coffre] Mon abonnement indisponible : $e');
+    }
+  }
+
   // ── Code PIN (21/12/2026) ─────────────────────────────────────────────
   // Le jeton de déverrouillage vit dans `safeboxUnlock` (paquet commun).
 
@@ -488,7 +518,10 @@ class SafeboxController extends ChangeNotifier {
     }
     notifyListeners();
     final vue = _overview;
-    if (vue != null) unawaited(_alertes.check(vue.quota));
+    if (vue != null) {
+      unawaited(_alertes.check(vue.quota));
+      unawaited(_rafraichirOffreSiAncienne());
+    }
     return _overview;
   }
 

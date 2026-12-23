@@ -10,6 +10,7 @@ import '../ui/common.dart';
 import '../ui/style.dart';
 import 'actions.dart';
 import 'compression_dialog.dart';
+import 'subscription_view.dart';
 import 'thumbnail.dart';
 
 class HomeView extends StatelessWidget {
@@ -51,6 +52,12 @@ class HomeView extends StatelessWidget {
                   icon: const Icon(Icons.refresh),
                 ),
               ]),
+              // Les 7 derniers jours d'une offre payante (22/12/2026).
+              if (vault.plans case final p? when p.current.endsSoon(DateTime.now()))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: EndsSoonNotice(plans: p, onTap: ShellNav.maybeOf(context)?.openSubscription),
+                ),
               LayoutBuilder(builder: (context, c) {
                 final espace = _Espace(quota: o.quota);
                 final droite = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [

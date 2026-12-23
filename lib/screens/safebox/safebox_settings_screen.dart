@@ -23,12 +23,12 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
-import '../billing/subscription_screen.dart';
 import '../profile/connected_devices_screen.dart';
 import 'safebox_backup_screens.dart';
 import 'safebox_pin_screens.dart';
 import 'safebox_style.dart';
 import 'safebox_usage_screen.dart';
+import 'safebox_subscription_screen.dart';
 
 Future<void> showSafeboxSettings(BuildContext context) =>
     Navigator.push(context, MaterialPageRoute(builder: (_) => const SafeboxSettingsScreen()));
@@ -251,6 +251,7 @@ class _MonOffre extends StatelessWidget {
 
   Widget _ligne(BuildContext context, SafeboxQuota? quota, PlusPeriod? periode) {
     final l10n = context.l10n;
+    final offre = context.watch<SafeboxController>().plans?.current;
     final fin = periode?.endsAt;
     final plus = quota?.plus ?? false;
     final espace = quota == null ? '' : formatBytes(quota.quotaBytes, l10n);
@@ -261,12 +262,14 @@ class _MonOffre extends StatelessWidget {
     } else {
       detail = plus ? l10n.safeboxPlanPlus(espace) : l10n.safeboxPlanFreeHint(espace);
     }
+    // « Mon abonnement » (22/12/2026) : l'écran du coffre, avec toutes les
+    // offres ; le nom vient du serveur dès qu'il est lu.
     return SafeboxRow(
       icon: Icons.workspace_premium_outlined,
-      title: l10n.safeboxSettingsMyPlan,
+      title: l10n.safeboxSubscriptionTitle,
       subtitle: detail,
-      value: plus ? 'Alanya Plus' : l10n.safeboxPlanFreeName,
-      onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SubscriptionScreen())),
+      value: offre != null ? safeboxCurrentPlanName(l10n, offre) : (plus ? 'Alanya Plus' : l10n.safeboxPlanFreeName),
+      onTap: () => showSafeboxSubscription(context),
     );
   }
 }

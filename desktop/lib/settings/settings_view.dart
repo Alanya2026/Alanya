@@ -7,6 +7,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../browse/subscription_view.dart';
 import '../core/app_version.dart';
 import '../core/exporter.dart';
 import '../core/session_store.dart';
@@ -79,15 +80,19 @@ class SettingsView extends StatelessWidget {
         ]),
       ),
       RowGroup(rows: [
+        // « Mon abonnement » (22/12/2026) : toutes les offres, sans bouton.
         InfoRow(
           icon: Icons.workspace_premium_outlined,
-          title: l.settingsMyPlan,
+          title: l.subscriptionTitle,
           subtitle: quota == null
               ? null
               : quota.plus
                   ? l.planPlus(formatBytes(context, quota.quotaBytes))
                   : l.settingsPlanFreeHint(formatBytes(context, quota.quotaBytes)),
-          trailing: RowValue(quota?.plus ?? false ? 'Alanya Plus' : l.settingsPlanFree),
+          trailing: RowValue(context.vault.plans != null
+              ? currentPlanName(l, context.vault.plans!.current)
+              : (quota?.plus ?? false ? 'Alanya Plus' : l.settingsPlanFree)),
+          onTap: ShellNav.maybeOf(context)?.openSubscription,
         ),
         InfoRow(
           icon: Icons.bar_chart_rounded,

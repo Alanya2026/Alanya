@@ -140,10 +140,20 @@ class RowGroup extends StatelessWidget {
 /// Ce que la coquille de la fenêtre offre aux écrans : ouvrir les
 /// transferts et « Ma consommation » depuis n'importe où.
 class ShellNav extends InheritedWidget {
-  const ShellNav({super.key, required this.openTransfers, required this.openUsage, required this.transfersCount, required super.child});
+  const ShellNav({
+    super.key,
+    required this.openTransfers,
+    required this.openUsage,
+    required this.openSubscription,
+    required this.transfersCount,
+    required super.child,
+  });
 
   final VoidCallback openTransfers;
   final VoidCallback openUsage;
+
+  /// « Mon abonnement » (22/12/2026).
+  final VoidCallback openSubscription;
 
   /// Transferts en cours, pour le bouton de l'en-tête.
   final int transfersCount;

@@ -282,6 +282,142 @@ class SafeboxEgressWindow {
   }
 }
 
+/// Un nom traduit (`{"fr": "Plus", "en": "Plus"}`) dans la langue [lang],
+/// sinon en français, sinon le premier ; null sans nom.
+String? safeboxLocalizedName(Map<String, String>? names, String lang) {
+  if (names == null || names.isEmpty) return null;
+  return names[lang] ?? names['fr'] ?? names.values.first;
+}
+
+Map<String, String>? _noms(dynamic v) {
+  if (v is String && v.isNotEmpty) return {'fr': v};
+  if (v is! Map) return null;
+  final out = <String, String>{
+    for (final e in v.entries)
+      if (e.value is String && (e.value as String).isNotEmpty) '${e.key}': e.value as String,
+  };
+  return out.isEmpty ? null : out;
+}
+
+/// Une offre en vente (« Mon abonnement », 22/12/2026) : montrée, pas achetée.
+class SafeboxPlanOffer {
+  const SafeboxPlanOffer({
+    required this.code,
+    required this.names,
+    required this.safeboxBytes,
+    required this.maxFileBytes,
+    required this.price,
+    required this.currency,
+    required this.durationMonths,
+    required this.recommended,
+  });
+
+  factory SafeboxPlanOffer.fromJson(Map<String, dynamic> j) => SafeboxPlanOffer(
+        code: '${j['code'] ?? ''}',
+        names: _noms(j['name']),
+        safeboxBytes: _intOrNull(j['safeboxBytes']),
+        maxFileBytes: _int(j['maxFileBytes']),
+        price: _int(j['price']),
+        currency: '${j['currency'] ?? 'XAF'}',
+        durationMonths: j['durationMonths'] == null ? 12 : _int(j['durationMonths']),
+        recommended: j['recommended'] == true,
+      );
+
+  final String code;
+  final Map<String, String>? names;
+
+  /// L'espace du coffre ; null : celui de l'offre gratuite.
+  final int? safeboxBytes;
+  final int maxFileBytes;
+
+  /// En unités entières (le franc CFA n'a pas de sous-unité).
+  final int price;
+  final String currency;
+  final int durationMonths;
+  final bool recommended;
+}
+
+/// L'offre de l'inscrit : ce que son coffre a vraiment.
+class SafeboxCurrentPlan {
+  const SafeboxCurrentPlan({
+    required this.plan,
+    required this.names,
+    required this.free,
+    required this.team,
+    required this.quotaBytes,
+    required this.maxFileBytes,
+    required this.monthlyBytes,
+    required this.endsAt,
+    required this.autoRenew,
+  });
+
+  factory SafeboxCurrentPlan.fromJson(Map<String, dynamic> j) => SafeboxCurrentPlan(
+        plan: j['plan'] as String?,
+        names: _noms(j['name']),
+        free: j['free'] != false,
+        team: j['team'] == true,
+        quotaBytes: _int(j['quotaBytes']),
+        maxFileBytes: _int(j['maxFileBytes']),
+        monthlyBytes: _intOrNull(j['monthlyBytes']),
+        endsAt: _date(j['endsAt']),
+        autoRenew: j['autoRenew'] == true,
+      );
+
+  /// Le code de l'offre payante ; null pour l'offre gratuite ou l'équipe.
+  final String? plan;
+  final Map<String, String>? names;
+  final bool free;
+
+  /// Compte de l'équipe Alanya, sans période d'abonnement.
+  final bool team;
+  final int quotaBytes;
+  final int maxFileBytes;
+
+  /// Téléchargements permis par mois ; null sans limite.
+  final int? monthlyBytes;
+
+  /// Fin de la période payante (renouvellement compris) ; null sans elle.
+  final DateTime? endsAt;
+  final bool autoRenew;
+
+  /// Jours avant la fin (0 = aujourd'hui), ou null sans fin.
+  int? daysLeft(DateTime now) {
+    final fin = endsAt;
+    if (fin == null) return null;
+    final jour = DateTime(now.year, now.month, now.day);
+    final dernier = DateTime(fin.year, fin.month, fin.day);
+    return dernier.difference(jour).inDays;
+  }
+
+  /// Le rappel « Se termine dans 5 jours » : les 7 derniers jours d'une offre
+  /// payante qui ne se renouvelle pas toute seule (décision du 22/12/2026).
+  bool endsSoon(DateTime now) {
+    final n = daysLeft(now);
+    return n != null && n >= 0 && n <= 7 && !autoRenew;
+  }
+}
+
+/// « Mon abonnement » (`GET /api/safebox/plans`, 22/12/2026).
+class SafeboxPlans {
+  const SafeboxPlans({required this.current, required this.freeQuotaBytes, required this.freeMaxFileBytes, required this.offers});
+
+  factory SafeboxPlans.fromJson(Map<String, dynamic> j) {
+    final gratuit = j['free'] is Map ? Map<String, dynamic>.from(j['free'] as Map) : const <String, dynamic>{};
+    return SafeboxPlans(
+      current: SafeboxCurrentPlan.fromJson(
+          j['current'] is Map ? Map<String, dynamic>.from(j['current'] as Map) : const <String, dynamic>{}),
+      freeQuotaBytes: _int(gratuit['quotaBytes']),
+      freeMaxFileBytes: _int(gratuit['maxFileBytes']),
+      offers: [for (final p in _list(j['plans'])) SafeboxPlanOffer.fromJson(p)],
+    );
+  }
+
+  final SafeboxCurrentPlan current;
+  final int freeQuotaBytes;
+  final int freeMaxFileBytes;
+  final List<SafeboxPlanOffer> offers;
+}
+
 /// « Ma consommation » d'un mois (`GET /api/safebox/usage`, migration 123).
 class SafeboxUsage {
   const SafeboxUsage({

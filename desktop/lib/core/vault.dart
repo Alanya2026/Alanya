@@ -143,6 +143,34 @@ class Vault extends ChangeNotifier {
 
   SafeboxOverview? get overview => _overview;
 
+  // ── Mon abonnement (22/12/2026) ──
+  SafeboxPlans? _plans;
+  DateTime? _plansLus;
+
+  /// Mon offre et les offres en vente, dernière lecture.
+  SafeboxPlans? get plans => _plans;
+
+  /// Relit « Mon abonnement ».
+  Future<SafeboxPlans> refreshPlans() async {
+    final p = await api.fetchSafeboxPlans();
+    _plans = p;
+    _plansLus = DateTime.now();
+    notifyListeners();
+    return p;
+  }
+
+  /// Avec la vue du coffre, au plus une fois par heure : le rappel des 7
+  /// derniers jours sur l'accueil. Un ancien serveur : rien.
+  Future<void> _offreSiAncienne() async {
+    final lu = _plansLus;
+    if (lu != null && DateTime.now().difference(lu) < const Duration(hours: 1)) return;
+    try {
+      await refreshPlans();
+    } catch (_) {
+      _plansLus = DateTime.now();
+    }
+  }
+
   /// Le code PIN du coffre a été retiré ailleurs (21/12/2026) : à dire, puis
   /// remettre à faux.
   bool pinRemovedNotice = false;
@@ -171,6 +199,7 @@ class Vault extends ChangeNotifier {
       } catch (_) {
         _albums = const [];
       }
+      unawaited(_offreSiAncienne());
     } catch (e) {
       _error = e;
     } finally {

@@ -9707,6 +9707,101 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxShareSavedToast => '已保留在您的保险箱';
 
   @override
+  String get safeboxSubscriptionTitle => '我的订阅';
+
+  @override
+  String get safeboxSubscriptionYourPlan => '您的套餐';
+
+  @override
+  String get safeboxSubscriptionFreeName => '体验版';
+
+  @override
+  String get safeboxSubscriptionFreePrice => '免费';
+
+  @override
+  String get safeboxSubscriptionTeamName => 'Alanya 团队';
+
+  @override
+  String safeboxSubscriptionSpace(String size) {
+    return '$size 空间';
+  }
+
+  @override
+  String safeboxSubscriptionMaxFile(String size) {
+    return '单个文件最大 $size';
+  }
+
+  @override
+  String safeboxSubscriptionMonthly(String size) {
+    return '每月最多下载 $size';
+  }
+
+  @override
+  String safeboxSubscriptionValidUntil(String date) {
+    return '有效期至 $date';
+  }
+
+  @override
+  String safeboxSubscriptionRenews(String date) {
+    return '$date 续订';
+  }
+
+  @override
+  String safeboxSubscriptionEndsIn(int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days 天后到期',
+      one: '明天到期',
+      zero: '今天到期',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxSubscriptionAfterEnd(String size) {
+    return '此日期之后，您的空间将恢复为 $size。';
+  }
+
+  @override
+  String get safeboxSubscriptionAllPlans => '所有套餐';
+
+  @override
+  String safeboxSubscriptionOffer(String space, String file) {
+    return '$space · 单个文件最大 $file';
+  }
+
+  @override
+  String get safeboxSubscriptionYourPlanBadge => '您的套餐';
+
+  @override
+  String get safeboxSubscriptionRecommended => '推荐';
+
+  @override
+  String get safeboxSubscriptionPerYear => '每年';
+
+  @override
+  String get safeboxSubscriptionPerMonth => '每月';
+
+  @override
+  String safeboxSubscriptionPerMonths(int months) {
+    return '$months 个月';
+  }
+
+  @override
+  String safeboxSubscriptionPrice(String amount) {
+    return '$amount 非洲法郎';
+  }
+
+  @override
+  String get safeboxSubscriptionPayment => '每年通过 Mobile Money 付款一次。';
+
+  @override
+  String safeboxSubscriptionEndsSoonTitle(String plan, String when) {
+    return '$plan：$when';
+  }
+
+  @override
   String get safeboxNoSaveTitle => '禁止保存';
 
   @override

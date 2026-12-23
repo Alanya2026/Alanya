@@ -17206,6 +17206,138 @@ abstract class AppLocalizations {
   /// **'Gardé dans votre coffre'**
   String get safeboxShareSavedToast;
 
+  /// No description provided for @safeboxSubscriptionTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon abonnement'**
+  String get safeboxSubscriptionTitle;
+
+  /// No description provided for @safeboxSubscriptionYourPlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre offre'**
+  String get safeboxSubscriptionYourPlan;
+
+  /// No description provided for @safeboxSubscriptionFreeName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Découverte'**
+  String get safeboxSubscriptionFreeName;
+
+  /// No description provided for @safeboxSubscriptionFreePrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gratuit'**
+  String get safeboxSubscriptionFreePrice;
+
+  /// No description provided for @safeboxSubscriptionTeamName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Équipe Alanya'**
+  String get safeboxSubscriptionTeamName;
+
+  /// No description provided for @safeboxSubscriptionSpace.
+  ///
+  /// In fr, this message translates to:
+  /// **'{size} d\'espace'**
+  String safeboxSubscriptionSpace(String size);
+
+  /// No description provided for @safeboxSubscriptionMaxFile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichiers jusqu\'à {size}'**
+  String safeboxSubscriptionMaxFile(String size);
+
+  /// No description provided for @safeboxSubscriptionMonthly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jusqu\'à {size} téléchargés par mois'**
+  String safeboxSubscriptionMonthly(String size);
+
+  /// No description provided for @safeboxSubscriptionValidUntil.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valable jusqu\'au {date}'**
+  String safeboxSubscriptionValidUntil(String date);
+
+  /// No description provided for @safeboxSubscriptionRenews.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renouvelé le {date}'**
+  String safeboxSubscriptionRenews(String date);
+
+  /// No description provided for @safeboxSubscriptionEndsIn.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, =0{Se termine aujourd\'hui} =1{Se termine demain} other{Se termine dans {days} jours}}'**
+  String safeboxSubscriptionEndsIn(int days);
+
+  /// No description provided for @safeboxSubscriptionAfterEnd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Après cette date, votre espace repasse à {size}.'**
+  String safeboxSubscriptionAfterEnd(String size);
+
+  /// No description provided for @safeboxSubscriptionAllPlans.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les offres'**
+  String get safeboxSubscriptionAllPlans;
+
+  /// No description provided for @safeboxSubscriptionOffer.
+  ///
+  /// In fr, this message translates to:
+  /// **'{space} · fichiers jusqu\'à {file}'**
+  String safeboxSubscriptionOffer(String space, String file);
+
+  /// No description provided for @safeboxSubscriptionYourPlanBadge.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre offre'**
+  String get safeboxSubscriptionYourPlanBadge;
+
+  /// No description provided for @safeboxSubscriptionRecommended.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recommandé'**
+  String get safeboxSubscriptionRecommended;
+
+  /// No description provided for @safeboxSubscriptionPerYear.
+  ///
+  /// In fr, this message translates to:
+  /// **'par an'**
+  String get safeboxSubscriptionPerYear;
+
+  /// No description provided for @safeboxSubscriptionPerMonth.
+  ///
+  /// In fr, this message translates to:
+  /// **'par mois'**
+  String get safeboxSubscriptionPerMonth;
+
+  /// No description provided for @safeboxSubscriptionPerMonths.
+  ///
+  /// In fr, this message translates to:
+  /// **'pour {months} mois'**
+  String safeboxSubscriptionPerMonths(int months);
+
+  /// No description provided for @safeboxSubscriptionPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} FCFA'**
+  String safeboxSubscriptionPrice(String amount);
+
+  /// No description provided for @safeboxSubscriptionPayment.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paiement une fois par an, par Mobile Money.'**
+  String get safeboxSubscriptionPayment;
+
+  /// No description provided for @safeboxSubscriptionEndsSoonTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{plan} : {when}'**
+  String safeboxSubscriptionEndsSoonTitle(String plan, String when);
+
   /// No description provided for @safeboxNoSaveTitle.
   ///
   /// In fr, this message translates to:

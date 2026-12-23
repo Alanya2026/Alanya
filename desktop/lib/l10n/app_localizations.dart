@@ -1886,6 +1886,138 @@ abstract class AppLocalizations {
   /// **'Ce que vous téléchargez depuis le coffre'**
   String get usageSubtitle;
 
+  /// No description provided for @subscriptionTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon abonnement'**
+  String get subscriptionTitle;
+
+  /// No description provided for @subscriptionSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre offre et toutes les offres du coffre'**
+  String get subscriptionSubtitle;
+
+  /// No description provided for @subscriptionYourPlan.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre offre'**
+  String get subscriptionYourPlan;
+
+  /// No description provided for @subscriptionFreeName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Découverte'**
+  String get subscriptionFreeName;
+
+  /// No description provided for @subscriptionFreePrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gratuit'**
+  String get subscriptionFreePrice;
+
+  /// No description provided for @subscriptionTeamName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Équipe Alanya'**
+  String get subscriptionTeamName;
+
+  /// No description provided for @subscriptionSpace.
+  ///
+  /// In fr, this message translates to:
+  /// **'{size} d\'espace'**
+  String subscriptionSpace(String size);
+
+  /// No description provided for @subscriptionMaxFile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fichiers jusqu\'à {size}'**
+  String subscriptionMaxFile(String size);
+
+  /// No description provided for @subscriptionMonthly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jusqu\'à {size} téléchargés par mois'**
+  String subscriptionMonthly(String size);
+
+  /// No description provided for @subscriptionValidUntil.
+  ///
+  /// In fr, this message translates to:
+  /// **'Valable jusqu\'au {date}'**
+  String subscriptionValidUntil(String date);
+
+  /// No description provided for @subscriptionRenews.
+  ///
+  /// In fr, this message translates to:
+  /// **'Renouvelé le {date}'**
+  String subscriptionRenews(String date);
+
+  /// No description provided for @subscriptionEndsIn.
+  ///
+  /// In fr, this message translates to:
+  /// **'{days, plural, =0{Se termine aujourd\'hui} =1{Se termine demain} other{Se termine dans {days} jours}}'**
+  String subscriptionEndsIn(int days);
+
+  /// No description provided for @subscriptionAfterEnd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Après cette date, votre espace repasse à {size}.'**
+  String subscriptionAfterEnd(String size);
+
+  /// No description provided for @subscriptionEndsSoonTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'{plan} : {when}'**
+  String subscriptionEndsSoonTitle(String plan, String when);
+
+  /// No description provided for @subscriptionAllPlans.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes les offres'**
+  String get subscriptionAllPlans;
+
+  /// No description provided for @subscriptionOffer.
+  ///
+  /// In fr, this message translates to:
+  /// **'{space} · fichiers jusqu\'à {file}'**
+  String subscriptionOffer(String space, String file);
+
+  /// No description provided for @subscriptionRecommended.
+  ///
+  /// In fr, this message translates to:
+  /// **'Recommandé'**
+  String get subscriptionRecommended;
+
+  /// No description provided for @subscriptionPerYear.
+  ///
+  /// In fr, this message translates to:
+  /// **'par an'**
+  String get subscriptionPerYear;
+
+  /// No description provided for @subscriptionPerMonth.
+  ///
+  /// In fr, this message translates to:
+  /// **'par mois'**
+  String get subscriptionPerMonth;
+
+  /// No description provided for @subscriptionPerMonths.
+  ///
+  /// In fr, this message translates to:
+  /// **'pour {months} mois'**
+  String subscriptionPerMonths(int months);
+
+  /// No description provided for @subscriptionPrice.
+  ///
+  /// In fr, this message translates to:
+  /// **'{amount} FCFA'**
+  String subscriptionPrice(String amount);
+
+  /// No description provided for @subscriptionPayment.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paiement une fois par an, par Mobile Money.'**
+  String get subscriptionPayment;
+
   /// No description provided for @usageThisMonth.
   ///
   /// In fr, this message translates to:
