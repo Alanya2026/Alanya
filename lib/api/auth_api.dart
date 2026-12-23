@@ -56,6 +56,7 @@ extension AuthApi on TalkyApiClient {
     final data = _parseResponse(response);
     _accessToken  = data['accessToken'];
     _refreshToken = data['refreshToken'];
+    _generationJetons++;
     return data as Map<String, dynamic>;
   }
 
@@ -83,6 +84,7 @@ extension AuthApi on TalkyApiClient {
     final data = _parseResponse(response);
     _accessToken  = data['accessToken'];
     _refreshToken = data['refreshToken'];
+    _generationJetons++;
     return data as Map<String, dynamic>;
   }
 
@@ -627,6 +629,9 @@ extension AuthApi on TalkyApiClient {
   void logout() {
     _accessToken  = null;
     _refreshToken = null;
+    // Une lecture du stockage commencée avant ne doit pas ressusciter la
+    // session (voir _generationJetons).
+    _generationJetons++;
     _cachedIceServers = null;
     _iceServersExpiresAt = null;
     disconnectSocket();

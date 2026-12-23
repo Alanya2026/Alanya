@@ -157,10 +157,21 @@ class AuthProvider extends ChangeNotifier {
 
   /// Charge access/refresh token depuis le stockage vers le client API.
   /// Ne connecte pas le socket : AuthWrapper le fait après `ChatProvider.bind`.
+  ///
+  /// Ne remet rien en mémoire si les jetons y ont changé pendant la lecture,
+  /// ou si un renouvellement est en cours : le stockage, réécrit après coup,
+  /// tient alors encore les anciens (voir `TalkyApiClient.generationJetons`).
+  /// C'était la course du démarrage : l'écran, libéré par [init], lance ses
+  /// appels, l'un d'eux renouvelle le jeton, et cette relecture remettait
+  /// l'ancien sous les appels qui rejouaient — tous en « Session expirée ».
   Future<bool> _hydrateTokensFromStorage() async {
+    final generation = _apiClient.generationJetons;
     final accessToken = await _storage.getAccessToken();
     final refreshToken = await _storage.getRefreshToken();
     if (accessToken == null && refreshToken == null) return false;
+    if (generation != _apiClient.generationJetons || _apiClient.renouvellementEnCours) {
+      return _apiClient.accessToken != null || _apiClient.currentRefreshToken != null;
+    }
     if (accessToken != null) {
       _apiClient.setToken(accessToken);
     }

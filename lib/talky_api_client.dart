@@ -63,6 +63,18 @@ class TalkyApiClient with SafeboxCalls {
   String? _refreshToken;
   io.Socket? _socket;
   final http.Client _client;
+  final StorageService _storage;
+
+  /// Avance à chaque fois que les jetons en mémoire changent.
+  ///
+  /// Le stockage sécurisé est lent (Keystore) : un renouvellement pose ses
+  /// jetons en mémoire bien avant de les avoir réécrits sur le disque. Qui lit
+  /// le stockage pendant ce temps lit les ANCIENS jetons ; les remettre en
+  /// mémoire défaisait le renouvellement, et les appels qui l'attendaient
+  /// rejouaient avec l'ancien jeton — d'où la volée de « Session expirée »
+  /// au démarrage, juste avant que la session soit restaurée. Un lecteur note
+  /// donc la génération avant de lire et ne pose rien si elle a bougé.
+  int _generationJetons = 0;
 
   /// Délai d'inactivité des envois de fichiers (voir [UploadStallGuard]).
   /// Modifiable par les tests seulement.
@@ -131,10 +143,19 @@ class TalkyApiClient with SafeboxCalls {
 
   String? get accessToken        => _accessToken;
   String? get currentRefreshToken => _refreshToken;
+
+  /// Voir [_generationJetons].
+  int get generationJetons => _generationJetons;
+
+  /// Un renouvellement du jeton est en cours : ce qu'on lirait dans le
+  /// stockage est peut-être déjà périmé.
+  bool get renouvellementEnCours => _refreshInFlight != null;
   bool   get isSocketConnected   => _socket?.connected ?? false;
   bool   get isSocketReady       => isSocketConnected && _isSocketAuthVerified;
 
-  TalkyApiClient({http.Client? client}) : _client = client ?? http.Client();
+  TalkyApiClient({http.Client? client, StorageService? storage})
+      : _client = client ?? http.Client(),
+        _storage = storage ?? StorageService();
 
   /// ID d'installation stable (FCM multi-appareil + auth socket).
   Future<String> ensureStableDeviceId() {
@@ -161,8 +182,15 @@ class TalkyApiClient with SafeboxCalls {
   /// plateforme et la distinction avec [ensureStableDeviceId].
   static Future<String> currentHardwareId() => _currentHardwareId();
 
-  void setToken(String token) => _accessToken = token;
-  void setRefreshToken(String token) => _refreshToken = token;
+  void setToken(String token) {
+    _accessToken = token;
+    _generationJetons++;
+  }
+
+  void setRefreshToken(String token) {
+    _refreshToken = token;
+    _generationJetons++;
+  }
 
   Map<String, String> get _headers => {
         ..._headersPublics,
@@ -184,11 +212,18 @@ class TalkyApiClient with SafeboxCalls {
     Duration timeout = const Duration(seconds: 15),
   }) async {
     try {
+      final jetonEnvoye = _accessToken;
       final response = await request().timeout(timeout);
 
       if (response.statusCode == 401) {
         if (_refreshToken != null) {
           try {
+            // Un autre appel a renouvelé le jeton pendant celui-ci : rejouer
+            // avec le neuf suffit, sans renouveler une seconde fois.
+            if (_accessToken != null && _accessToken != jetonEnvoye) {
+              final rejoue = await request().timeout(timeout);
+              if (rejoue.statusCode != 401) return _parseResponse(rejoue);
+            }
             await _refreshAccessToken();
             final retried = await request().timeout(timeout);
             return _parseResponse(retried);
@@ -267,7 +302,7 @@ class TalkyApiClient with SafeboxCalls {
   Future<void> _performRefreshAccessToken() async {
     var refreshTokenUsed = _refreshToken;
     if (refreshTokenUsed == null) {
-      final stored = await StorageService().getRefreshToken();
+      final stored = await _storage.getRefreshToken();
       if (stored == null) {
         throw TalkyException(resolveL10n().noRefreshToken, 401);
       }
@@ -296,13 +331,14 @@ class TalkyApiClient with SafeboxCalls {
       if (_accessToken == null || _refreshToken == null) {
         throw TalkyException(resolveL10n().refreshFailed, 500);
       }
+      _generationJetons++;
       await _persistTokensAfterRefresh();
       reauthSocketIfConnected();
       return;
     }
     // Token en mémoire périmé (rotation concurrente) → relire le stockage une fois.
     if (response.statusCode == 401) {
-      final stored = await StorageService().getRefreshToken();
+      final stored = await _storage.getRefreshToken();
       if (stored != null && stored != refreshTokenUsed) {
         _refreshToken = stored;
         return _performRefreshAccessTokenRetry(stored);
@@ -349,6 +385,7 @@ class TalkyApiClient with SafeboxCalls {
     if (_accessToken == null || _refreshToken == null) {
       throw TalkyException(resolveL10n().refreshFailed, 500);
     }
+    _generationJetons++;
     await _persistTokensAfterRefresh();
     reauthSocketIfConnected();
   }
@@ -358,7 +395,7 @@ class TalkyApiClient with SafeboxCalls {
     StackTrace? lastStack;
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
-        await StorageService().saveTokens(
+        await _storage.saveTokens(
           accessToken: _accessToken!,
           refreshToken: _refreshToken!,
         );
@@ -381,11 +418,19 @@ class TalkyApiClient with SafeboxCalls {
 
   /// Recharge access/refresh depuis le stockage puis renouvelle la session HTTP.
   Future<bool> refreshSessionFromStorage() async {
-    final access = await StorageService().getAccessToken();
-    final refresh = await StorageService().getRefreshToken();
+    final generation = _generationJetons;
+    final access = await _storage.getAccessToken();
+    final refresh = await _storage.getRefreshToken();
     if (access == null && refresh == null) return false;
-    if (access != null) _accessToken = access;
-    if (refresh != null) _refreshToken = refresh;
+    if (generation != _generationJetons && !renouvellementEnCours) {
+      // Renouvelé pendant la lecture : la mémoire est plus récente que le
+      // stockage, et la session vient d'être validée par le serveur.
+      return _accessToken != null;
+    }
+    if (generation == _generationJetons && !renouvellementEnCours) {
+      if (access != null) _accessToken = access;
+      if (refresh != null) _refreshToken = refresh;
+    }
     if (_refreshToken == null) return _accessToken != null;
     try {
       await _refreshAccessToken();
