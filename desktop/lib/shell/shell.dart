@@ -15,6 +15,7 @@ import '../ui/common.dart';
 import '../ui/system.dart';
 import '../browse/usage_view.dart';
 import '../browse/subscription_view.dart';
+import '../browse/music_bar.dart';
 import '../core/exporter.dart';
 import '../ui/style.dart';
 import 'export_bar.dart';
@@ -209,6 +210,7 @@ class _ShellState extends State<Shell> {
             ),
             const TransferBar(),
             const ExportBar(),
+            const MusicBar(),
           ]),
         ),
       ]),
@@ -268,14 +270,16 @@ class _Barre extends StatelessWidget {
           child: ListView(children: [
             _Entree(icon: Icons.home_outlined, label: l.navHome, active: ici is HomeDestination, onTap: onHome),
             const _Separateur(),
+            // Musique seulement si le serveur l'a (migration 130).
             for (final r in SafeboxRoot.values)
-              _Entree(
-                icon: rootIcon(r),
-                label: rootName(context, r),
-                count: quota?.byRoot[r]?.files,
-                active: ici is FolderDestination && ici.root == r,
-                onTap: vault.rootId(r) == null ? null : () => onRoot(r),
-              ),
+              if (r != SafeboxRoot.musique || vault.rootId(r) != null)
+                _Entree(
+                  icon: rootIcon(r),
+                  label: rootName(context, r),
+                  count: quota?.byRoot[r]?.files,
+                  active: ici is FolderDestination && ici.root == r,
+                  onTap: vault.rootId(r) == null ? null : () => onRoot(r),
+                ),
             const _Separateur(),
             _Entree(
               icon: Icons.backup_outlined,

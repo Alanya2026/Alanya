@@ -5,6 +5,7 @@ import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/foundation.dart';
 
 import 'desktop_api.dart';
+import 'music_backend.dart';
 import 'exporter.dart';
 import 'importer.dart';
 import 'pc_backup.dart';
@@ -14,8 +15,13 @@ import 'photo_preview.dart';
 /// L'état du coffre pour les écrans : espace, dossiers racines, albums
 /// récents, aperçus, fichiers ouverts et enregistrés, envois.
 class Vault extends ChangeNotifier {
-  Vault(this.api, {Future<Directory> Function()? baseDir, SafeboxJobStore? jobStore, SafeboxBackupStore? backupStore})
+  Vault(this.api,
+      {Future<Directory> Function()? baseDir,
+      SafeboxJobStore? jobStore,
+      SafeboxBackupStore? backupStore,
+      SafeboxAudioBackend Function()? audioBackend})
       : _baseDir = baseDir ?? safeboxLocalDir,
+        _moteurAudio = audioBackend ?? MediaKitBackend.new,
         _magasin = _MagasinFerme(jobStore ?? PrefsSafeboxJobStore()),
         previews = SafeboxPreviewCache(transport: ApiSafeboxDownloadTransport(api), baseDir: baseDir),
         downloads = SafeboxDownloadManager(transport: ApiSafeboxDownloadTransport(api), baseDir: baseDir) {
@@ -210,6 +216,34 @@ class Vault extends ChangeNotifier {
 
   Future<SafeboxFolderPage> folder(int id, {int? cursor}) => api.fetchSafeboxFolder(id, cursor: cursor);
 
+  /// Tous les fichiers d'un dossier et de ses sous-dossiers (« Tout lire »).
+  Future<List<SafeboxFile>> filesUnder(int id) async {
+    final tous = <SafeboxFile>[];
+    final sous = <int>[];
+    int? suite;
+    do {
+      final p = await folder(id, cursor: suite);
+      tous.addAll(p.files);
+      if (suite == null) sous.addAll(p.folders.map((d) => d.id));
+      suite = p.nextCursor;
+    } while (suite != null);
+    for (final s in sous) {
+      tous.addAll(await filesUnder(s));
+    }
+    return tous;
+  }
+
+  /// Le lecteur de musique (lot 4) : chaque morceau se lit en continu depuis
+  /// le coffre, comme dans la visionneuse.
+  final SafeboxAudioBackend Function() _moteurAudio;
+
+  late final SafeboxMusicPlayer music = SafeboxMusicPlayer(
+    source: (f) async => (await streams.open(f)).toString(),
+    release: (a) => streams.release(Uri.parse(a)),
+    prefetch: false,
+    backend: _moteurAudio,
+  );
+
   /// Le commentaire d'un fichier change (le serveur rend le nouveau).
   Future<SafeboxNote?> setNoteText(int fileId, String? text) => api.setSafeboxNoteText(fileId, text);
 
@@ -341,6 +375,7 @@ class Vault extends ChangeNotifier {
 
   @override
   void dispose() {
+    music.dispose();
     _magasin.closed = true;
     _relance.cancel();
     _rafraichir?.cancel();

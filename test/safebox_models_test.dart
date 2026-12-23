@@ -98,7 +98,14 @@ void main() {
   });
 
   test('six dossiers (24/10/2026) : Albums et Partager acceptent tout, les autres leur type', () {
-    expect(SafeboxRoot.values.map((r) => r.name), ['photos', 'videos', 'audios', 'documents', 'albums', 'partager']);
+    expect(SafeboxRoot.values.map((r) => r.name),
+        ['photos', 'videos', 'audios', 'documents', 'musique', 'albums', 'partager']);
+    // Musique (lot 4) : l'audio seulement, rempli à la main.
+    expect(SafeboxRoot.musique.accepts(SafeboxFamily.audios), isTrue);
+    expect(SafeboxRoot.musique.accepts(SafeboxFamily.photos), isFalse);
+    expect(SafeboxRoot.musique.automatic, isFalse);
+    expect(SafeboxRoot.audios.automatic, isTrue);
+    expect(SafeboxRoot.fromName('musique'), SafeboxRoot.musique);
     expect(SafeboxRoot.albums.accepts(SafeboxFamily.videos), isTrue);
     expect(SafeboxRoot.partager.accepts(SafeboxFamily.documents), isTrue);
     expect(SafeboxRoot.photos.accepts(SafeboxFamily.videos), isFalse);

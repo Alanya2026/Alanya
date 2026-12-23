@@ -146,6 +146,96 @@ abstract class AppLocalizations {
   /// **'Documents'**
   String get rootDocuments;
 
+  /// No description provided for @rootMusic.
+  ///
+  /// In fr, this message translates to:
+  /// **'Musique'**
+  String get rootMusic;
+
+  /// No description provided for @musicPlayAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout lire'**
+  String get musicPlayAll;
+
+  /// No description provided for @musicShuffle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aléatoire'**
+  String get musicShuffle;
+
+  /// No description provided for @musicHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettez ici vos chansons : elles se jouent à la suite. Chaque dossier se joue comme une liste à part.'**
+  String get musicHint;
+
+  /// No description provided for @musicAddSongs.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter des chansons'**
+  String get musicAddSongs;
+
+  /// No description provided for @musicNoSongs.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune chanson ici pour l\'instant.'**
+  String get musicNoSongs;
+
+  /// No description provided for @musicPlay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture'**
+  String get musicPlay;
+
+  /// No description provided for @musicPause.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pause'**
+  String get musicPause;
+
+  /// No description provided for @musicNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'Morceau suivant'**
+  String get musicNext;
+
+  /// No description provided for @musicPrevious.
+  ///
+  /// In fr, this message translates to:
+  /// **'Morceau précédent'**
+  String get musicPrevious;
+
+  /// No description provided for @musicRepeat.
+  ///
+  /// In fr, this message translates to:
+  /// **'Répéter la liste'**
+  String get musicRepeat;
+
+  /// No description provided for @musicStop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrêter la lecture'**
+  String get musicStop;
+
+  /// No description provided for @musicPreparing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préparation du morceau…'**
+  String get musicPreparing;
+
+  /// No description provided for @musicError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce morceau ne peut pas être lu.'**
+  String get musicError;
+
+  /// No description provided for @musicPosition.
+  ///
+  /// In fr, this message translates to:
+  /// **'Position dans le morceau'**
+  String get musicPosition;
+
   /// No description provided for @rootAlbums.
   ///
   /// In fr, this message translates to:

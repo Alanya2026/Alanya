@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:alanya_coffre/browse/home_view.dart';
+import 'package:alanya_coffre/browse/music_bar.dart';
 import 'package:alanya_coffre/browse/subscription_view.dart';
 import 'package:alanya_coffre/browse/usage_view.dart';
 import 'package:alanya_coffre/core/desktop_api.dart';
@@ -42,6 +43,26 @@ class _Envois implements SafeboxJobStore {
 }
 
 const _mo = 1024 * 1024;
+
+/// Un moteur audio sans son.
+class _Muet implements SafeboxAudioBackend {
+  @override
+  Future<Duration?> open(String source) async => const Duration(minutes: 4);
+  @override
+  Future<void> play() async {}
+  @override
+  Future<void> pause() async {}
+  @override
+  Future<void> seek(Duration position) async {}
+  @override
+  Future<void> stop() async {}
+  @override
+  Stream<Duration> get positions => const Stream.empty();
+  @override
+  Stream<void> get completed => const Stream.empty();
+  @override
+  Future<void> dispose() async {}
+}
 
 Map<String, dynamic> _vue({bool pin = false}) => {
       'quota': {
@@ -128,7 +149,7 @@ void main() {
         return http.Response(jsonEncode({'error': 'absent'}), 404);
       }),
     )..setTokens(access: 'a', refresh: 'r');
-    vault = Vault(api, baseDir: () async => tmp, jobStore: _Envois());
+    vault = Vault(api, baseDir: () async => tmp, jobStore: _Envois(), audioBackend: _Muet.new);
     await vault.refresh();
     tester.view.physicalSize = taille;
     tester.view.devicePixelRatio = 1;
@@ -203,6 +224,30 @@ void main() {
     expect(find.byType(EndsSoonNotice), findsOneWidget);
     expect(find.textContaining('Se termine dans'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await demonter(tester);
+  });
+
+  testWidgets('Musique : la barre de lecture en bas, avec ses commandes', (tester) async {
+    await monter(tester, const Column(children: [Expanded(child: SizedBox.shrink()), MusicBar()]));
+    expect(find.byType(Slider), findsNothing, reason: 'rien ne joue');
+    final morceau = SafeboxFile.fromJson({
+      'id': 9, 'folderId': 5, 'name': 'Lumiere.mp3', 'ext': 'mp3', 'family': 'audios', 'plainBytes': 1000,
+      'storedBytes': 1016, 'quality': 'original', 'cipherFormat': 'E2C1', 'createdAt': '2026-12-22T10:00:00Z',
+      'alsoIn': [], 'meta': {'title': 'Lumière du matin', 'artist': 'Chœur Elikia'},
+    });
+    // La lecture en continu passe par le serveur local du coffre : ici, une
+    // adresse quelconque suffit au moteur muet.
+    await tester.runAsync(() => vault.music.playQueue([morceau], title: 'Gospel'));
+    await tester.pump();
+    expect(find.text('Lumière du matin'), findsOneWidget);
+    expect(find.byTooltip(fr.musicShuffle), findsOneWidget);
+    expect(find.byTooltip(fr.musicRepeat), findsOneWidget);
+    expect(find.byTooltip(fr.musicStop), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip(fr.musicStop));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+    expect(find.text('Lumière du matin'), findsNothing);
     await demonter(tester);
   });
 

@@ -33,6 +33,52 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rootDocuments => 'Documents';
 
   @override
+  String get rootMusic => 'Musique';
+
+  @override
+  String get musicPlayAll => 'Tout lire';
+
+  @override
+  String get musicShuffle => 'Aléatoire';
+
+  @override
+  String get musicHint =>
+      'Mettez ici vos chansons : elles se jouent à la suite. Chaque dossier se joue comme une liste à part.';
+
+  @override
+  String get musicAddSongs => 'Ajouter des chansons';
+
+  @override
+  String get musicNoSongs => 'Aucune chanson ici pour l\'instant.';
+
+  @override
+  String get musicPlay => 'Lecture';
+
+  @override
+  String get musicPause => 'Pause';
+
+  @override
+  String get musicNext => 'Morceau suivant';
+
+  @override
+  String get musicPrevious => 'Morceau précédent';
+
+  @override
+  String get musicRepeat => 'Répéter la liste';
+
+  @override
+  String get musicStop => 'Arrêter la lecture';
+
+  @override
+  String get musicPreparing => 'Préparation du morceau…';
+
+  @override
+  String get musicError => 'Ce morceau ne peut pas être lu.';
+
+  @override
+  String get musicPosition => 'Position dans le morceau';
+
+  @override
   String get rootAlbums => 'Albums';
 
   @override

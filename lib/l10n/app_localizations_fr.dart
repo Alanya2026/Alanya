@@ -10400,6 +10400,82 @@ class AppLocalizationsFr extends AppLocalizations {
   String get safeboxShareSavedToast => 'Gardé dans votre coffre';
 
   @override
+  String get safeboxRootMusic => 'Musique';
+
+  @override
+  String get safeboxMusicPlayAll => 'Tout lire';
+
+  @override
+  String get safeboxMusicShuffle => 'Aléatoire';
+
+  @override
+  String get safeboxMusicHint =>
+      'Mettez ici vos chansons : elles se jouent à la suite. Chaque dossier ci-dessous se joue comme une liste à part.';
+
+  @override
+  String get safeboxMusicAddSongs => 'Ajouter des chansons';
+
+  @override
+  String get safeboxMusicPlaylists => 'Listes de lecture';
+
+  @override
+  String get safeboxMusicNewPlaylist => 'Nouvelle liste';
+
+  @override
+  String get safeboxMusicPlaylist => 'Liste de lecture';
+
+  @override
+  String safeboxMusicPlayPlaylist(String name) {
+    return 'Lire $name';
+  }
+
+  @override
+  String get safeboxMusicTracks => 'Morceaux';
+
+  @override
+  String get safeboxMusicUpNext => 'À suivre';
+
+  @override
+  String get safeboxMusicKeptOnPhone =>
+      'Gardé sur ce téléphone : le réécouter ne compte pas dans votre limite du mois.';
+
+  @override
+  String get safeboxMusicPreparing => 'Préparation du morceau…';
+
+  @override
+  String get safeboxMusicError => 'Ce morceau ne peut pas être lu.';
+
+  @override
+  String get safeboxMusicNoSongs => 'Aucune chanson ici pour l\'instant.';
+
+  @override
+  String get safeboxMusicPlay => 'Lecture';
+
+  @override
+  String get safeboxMusicPause => 'Pause';
+
+  @override
+  String get safeboxMusicNext => 'Morceau suivant';
+
+  @override
+  String get safeboxMusicPrevious => 'Morceau précédent';
+
+  @override
+  String get safeboxMusicRepeat => 'Répéter la liste';
+
+  @override
+  String get safeboxMusicClose => 'Fermer le lecteur';
+
+  @override
+  String get safeboxMusicStop => 'Arrêter la lecture';
+
+  @override
+  String get safeboxMusicOpenPlayer => 'Ouvrir le lecteur';
+
+  @override
+  String get safeboxMusicPosition => 'Position dans le morceau';
+
+  @override
   String get safeboxSubscriptionTitle => 'Mon abonnement';
 
   @override

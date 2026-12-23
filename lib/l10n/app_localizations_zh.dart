@@ -9707,6 +9707,80 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxShareSavedToast => '已保留在您的保险箱';
 
   @override
+  String get safeboxRootMusic => '音乐';
+
+  @override
+  String get safeboxMusicPlayAll => '全部播放';
+
+  @override
+  String get safeboxMusicShuffle => '随机播放';
+
+  @override
+  String get safeboxMusicHint => '把歌曲放在这里：它们会依次播放。下面的每个文件夹都可作为单独的播放列表播放。';
+
+  @override
+  String get safeboxMusicAddSongs => '添加歌曲';
+
+  @override
+  String get safeboxMusicPlaylists => '播放列表';
+
+  @override
+  String get safeboxMusicNewPlaylist => '新建播放列表';
+
+  @override
+  String get safeboxMusicPlaylist => '播放列表';
+
+  @override
+  String safeboxMusicPlayPlaylist(String name) {
+    return '播放 $name';
+  }
+
+  @override
+  String get safeboxMusicTracks => '歌曲';
+
+  @override
+  String get safeboxMusicUpNext => '接下来';
+
+  @override
+  String get safeboxMusicKeptOnPhone => '已保存在此手机上：再次收听不计入每月限额。';
+
+  @override
+  String get safeboxMusicPreparing => '正在准备歌曲…';
+
+  @override
+  String get safeboxMusicError => '无法播放这首歌曲。';
+
+  @override
+  String get safeboxMusicNoSongs => '这里还没有歌曲。';
+
+  @override
+  String get safeboxMusicPlay => '播放';
+
+  @override
+  String get safeboxMusicPause => '暂停';
+
+  @override
+  String get safeboxMusicNext => '下一首';
+
+  @override
+  String get safeboxMusicPrevious => '上一首';
+
+  @override
+  String get safeboxMusicRepeat => '循环播放列表';
+
+  @override
+  String get safeboxMusicClose => '关闭播放器';
+
+  @override
+  String get safeboxMusicStop => '停止播放';
+
+  @override
+  String get safeboxMusicOpenPlayer => '打开播放器';
+
+  @override
+  String get safeboxMusicPosition => '播放进度';
+
+  @override
   String get safeboxSubscriptionTitle => '我的订阅';
 
   @override

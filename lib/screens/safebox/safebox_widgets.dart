@@ -19,6 +19,7 @@ IconData safeboxRootIcon(SafeboxRoot r) => switch (r) {
       SafeboxRoot.videos => Icons.video_library_outlined,
       SafeboxRoot.audios => Icons.library_music_outlined,
       SafeboxRoot.documents => Icons.description_outlined,
+      SafeboxRoot.musique => Icons.queue_music_rounded,
       SafeboxRoot.albums => Icons.collections_bookmark_outlined,
       SafeboxRoot.partager => Icons.send_outlined,
     };

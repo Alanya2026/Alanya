@@ -33,6 +33,9 @@ import 'safebox_export.dart';
 import 'safebox_foreground.dart';
 import 'safebox_media_prep.dart';
 import 'safebox_received_files.dart';
+import 'safebox_music_player.dart';
+
+export 'safebox_music_player.dart';
 
 /// Le stockage sécurisé des clés d'envoi en cours, avec les options du
 /// téléphone (voir secure_storage_guard.dart).
@@ -151,6 +154,7 @@ class SafeboxController extends ChangeNotifier {
     @visibleForTesting SafeboxBackupStore? backupStore,
     @visibleForTesting Future<bool> Function()? charging,
     @visibleForTesting Future<bool> Function()? silentRemoval,
+    @visibleForTesting SafeboxMusicPlayer Function(Future<String> Function(SafeboxFile) source)? musicPlayer,
   })  : _api = api,
         _retraitSilencieux = silentRemoval ?? SafeboxSilentRemoval.granted,
         device = deviceSource ?? PhoneSafeboxDeviceSource(),
@@ -165,6 +169,8 @@ class SafeboxController extends ChangeNotifier {
             ),
         downloads = SafeboxDownloadManager(transport: ApiSafeboxDownloadTransport(api)),
         previews = SafeboxPreviewCache(transport: ApiSafeboxDownloadTransport(api)) {
+    music = (musicPlayer ?? (source) => SafeboxMusicPlayer(source: source, backend: JustAudioBackend.new))(
+        (f) async => (await downloads.fetch(f)).path);
     exports = SafeboxExporter(
       fetch: _pourExport,
       cached: downloads.cached,
@@ -311,6 +317,9 @@ class SafeboxController extends ChangeNotifier {
   /// Téléchargements groupés vers la galerie ou un ZIP (lot 8).
   late final SafeboxExporter exports;
   final SafeboxPreviewCache previews;
+
+  /// Le lecteur de musique (lot 4) : une seule file pour tout le coffre.
+  late final SafeboxMusicPlayer music;
 
   /// Fichiers reçus, enregistrés dans Téléchargements/Alanya.
   final SafeboxReceivedFiles received = SafeboxReceivedFiles();
@@ -554,6 +563,7 @@ class SafeboxController extends ChangeNotifier {
         SafeboxRoot.videos => l10n.safeboxRootVideos,
         SafeboxRoot.audios => l10n.safeboxRootAudios,
         SafeboxRoot.documents => l10n.safeboxRootDocuments,
+        SafeboxRoot.musique => l10n.safeboxRootMusic,
         SafeboxRoot.albums => l10n.safeboxRootAlbums,
         SafeboxRoot.partager => l10n.safeboxRootShare,
       };
@@ -1742,6 +1752,7 @@ class SafeboxController extends ChangeNotifier {
     downloads.removeListener(notifyListeners);
     exports.removeListener(notifyListeners);
     exports.dispose();
+    music.dispose();
     uploads.dispose();
     downloads.dispose();
     super.dispose();

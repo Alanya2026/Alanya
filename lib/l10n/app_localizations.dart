@@ -17206,6 +17206,150 @@ abstract class AppLocalizations {
   /// **'Gardé dans votre coffre'**
   String get safeboxShareSavedToast;
 
+  /// No description provided for @safeboxRootMusic.
+  ///
+  /// In fr, this message translates to:
+  /// **'Musique'**
+  String get safeboxRootMusic;
+
+  /// No description provided for @safeboxMusicPlayAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout lire'**
+  String get safeboxMusicPlayAll;
+
+  /// No description provided for @safeboxMusicShuffle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aléatoire'**
+  String get safeboxMusicShuffle;
+
+  /// No description provided for @safeboxMusicHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettez ici vos chansons : elles se jouent à la suite. Chaque dossier ci-dessous se joue comme une liste à part.'**
+  String get safeboxMusicHint;
+
+  /// No description provided for @safeboxMusicAddSongs.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter des chansons'**
+  String get safeboxMusicAddSongs;
+
+  /// No description provided for @safeboxMusicPlaylists.
+  ///
+  /// In fr, this message translates to:
+  /// **'Listes de lecture'**
+  String get safeboxMusicPlaylists;
+
+  /// No description provided for @safeboxMusicNewPlaylist.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle liste'**
+  String get safeboxMusicNewPlaylist;
+
+  /// No description provided for @safeboxMusicPlaylist.
+  ///
+  /// In fr, this message translates to:
+  /// **'Liste de lecture'**
+  String get safeboxMusicPlaylist;
+
+  /// No description provided for @safeboxMusicPlayPlaylist.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lire {name}'**
+  String safeboxMusicPlayPlaylist(String name);
+
+  /// No description provided for @safeboxMusicTracks.
+  ///
+  /// In fr, this message translates to:
+  /// **'Morceaux'**
+  String get safeboxMusicTracks;
+
+  /// No description provided for @safeboxMusicUpNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'À suivre'**
+  String get safeboxMusicUpNext;
+
+  /// No description provided for @safeboxMusicKeptOnPhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gardé sur ce téléphone : le réécouter ne compte pas dans votre limite du mois.'**
+  String get safeboxMusicKeptOnPhone;
+
+  /// No description provided for @safeboxMusicPreparing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préparation du morceau…'**
+  String get safeboxMusicPreparing;
+
+  /// No description provided for @safeboxMusicError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce morceau ne peut pas être lu.'**
+  String get safeboxMusicError;
+
+  /// No description provided for @safeboxMusicNoSongs.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune chanson ici pour l\'instant.'**
+  String get safeboxMusicNoSongs;
+
+  /// No description provided for @safeboxMusicPlay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture'**
+  String get safeboxMusicPlay;
+
+  /// No description provided for @safeboxMusicPause.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pause'**
+  String get safeboxMusicPause;
+
+  /// No description provided for @safeboxMusicNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'Morceau suivant'**
+  String get safeboxMusicNext;
+
+  /// No description provided for @safeboxMusicPrevious.
+  ///
+  /// In fr, this message translates to:
+  /// **'Morceau précédent'**
+  String get safeboxMusicPrevious;
+
+  /// No description provided for @safeboxMusicRepeat.
+  ///
+  /// In fr, this message translates to:
+  /// **'Répéter la liste'**
+  String get safeboxMusicRepeat;
+
+  /// No description provided for @safeboxMusicClose.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer le lecteur'**
+  String get safeboxMusicClose;
+
+  /// No description provided for @safeboxMusicStop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrêter la lecture'**
+  String get safeboxMusicStop;
+
+  /// No description provided for @safeboxMusicOpenPlayer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrir le lecteur'**
+  String get safeboxMusicOpenPlayer;
+
+  /// No description provided for @safeboxMusicPosition.
+  ///
+  /// In fr, this message translates to:
+  /// **'Position dans le morceau'**
+  String get safeboxMusicPosition;
+
   /// No description provided for @safeboxSubscriptionTitle.
   ///
   /// In fr, this message translates to:

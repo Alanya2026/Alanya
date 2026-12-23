@@ -33,6 +33,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rootDocuments => 'Documents';
 
   @override
+  String get rootMusic => 'Music';
+
+  @override
+  String get musicPlayAll => 'Play all';
+
+  @override
+  String get musicShuffle => 'Shuffle';
+
+  @override
+  String get musicHint =>
+      'Put your songs here: they play one after another. Each folder plays as its own playlist.';
+
+  @override
+  String get musicAddSongs => 'Add songs';
+
+  @override
+  String get musicNoSongs => 'No songs here yet.';
+
+  @override
+  String get musicPlay => 'Play';
+
+  @override
+  String get musicPause => 'Pause';
+
+  @override
+  String get musicNext => 'Next song';
+
+  @override
+  String get musicPrevious => 'Previous song';
+
+  @override
+  String get musicRepeat => 'Repeat the list';
+
+  @override
+  String get musicStop => 'Stop playback';
+
+  @override
+  String get musicPreparing => 'Getting the song ready…';
+
+  @override
+  String get musicError => 'This song can\'t be played.';
+
+  @override
+  String get musicPosition => 'Position in the song';
+
+  @override
   String get rootAlbums => 'Albums';
 
   @override

@@ -84,10 +84,11 @@ class HomeView extends StatelessWidget {
                 final largeur = (c.maxWidth - ecart * (colonnes - 1)) / colonnes;
                 return Wrap(spacing: ecart, runSpacing: ecart, children: [
                   for (final r in SafeboxRoot.values)
-                    SizedBox(
-                      width: largeur,
-                      child: _Dossier(root: r, usage: o.quota.byRoot[r], onTap: () => onOpenRoot(r)),
-                    ),
+                    if (r != SafeboxRoot.musique || o.rootIds[r] != null)
+                      SizedBox(
+                        width: largeur,
+                        child: _Dossier(root: r, usage: o.quota.byRoot[r], onTap: () => onOpenRoot(r)),
+                      ),
                 ]);
               }),
               const SizedBox(height: 28),
@@ -126,6 +127,7 @@ Color _teinte(SafeboxRoot r) => switch (r) {
       SafeboxRoot.videos => const Color(0xFF9FA8DA),
       SafeboxRoot.audios => const Color(0xFF7986CB),
       SafeboxRoot.documents => const Color(0xFFB197FC),
+      SafeboxRoot.musique => const Color(0xFFFFCC80),
       SafeboxRoot.albums => const Color(0xFFE1BEE7),
       SafeboxRoot.partager => const Color(0xFF80DEEA),
     };

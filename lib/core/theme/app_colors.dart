@@ -142,6 +142,12 @@ class AppColors {
   static const Color safeboxAlbums = Color(0xFFB197FC);
   static const Color safeboxShare = Color(0xFF0C8599);
 
+  /// Musique (lot 4) : un ambre, à part des indigos.
+  static const Color safeboxMusic = Color(0xFFE8890C);
+
+  /// Fond de l'icône de Musique.
+  static const Color safeboxMusicContainer = Color(0xFFFDF3E1);
+
   /// Fond de l'icône de Partager (teinte très claire de [safeboxShare]).
   static const Color safeboxShareContainer = Color(0xFFE3F4F7);
 }

@@ -10286,6 +10286,82 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safeboxShareSavedToast => 'Kept in your SafeBox';
 
   @override
+  String get safeboxRootMusic => 'Music';
+
+  @override
+  String get safeboxMusicPlayAll => 'Play all';
+
+  @override
+  String get safeboxMusicShuffle => 'Shuffle';
+
+  @override
+  String get safeboxMusicHint =>
+      'Put your songs here: they play one after another. Each folder below plays as its own playlist.';
+
+  @override
+  String get safeboxMusicAddSongs => 'Add songs';
+
+  @override
+  String get safeboxMusicPlaylists => 'Playlists';
+
+  @override
+  String get safeboxMusicNewPlaylist => 'New playlist';
+
+  @override
+  String get safeboxMusicPlaylist => 'Playlist';
+
+  @override
+  String safeboxMusicPlayPlaylist(String name) {
+    return 'Play $name';
+  }
+
+  @override
+  String get safeboxMusicTracks => 'Songs';
+
+  @override
+  String get safeboxMusicUpNext => 'Up next';
+
+  @override
+  String get safeboxMusicKeptOnPhone =>
+      'Kept on this phone: listening again doesn\'t count toward your monthly limit.';
+
+  @override
+  String get safeboxMusicPreparing => 'Getting the song ready…';
+
+  @override
+  String get safeboxMusicError => 'This song can\'t be played.';
+
+  @override
+  String get safeboxMusicNoSongs => 'No songs here yet.';
+
+  @override
+  String get safeboxMusicPlay => 'Play';
+
+  @override
+  String get safeboxMusicPause => 'Pause';
+
+  @override
+  String get safeboxMusicNext => 'Next song';
+
+  @override
+  String get safeboxMusicPrevious => 'Previous song';
+
+  @override
+  String get safeboxMusicRepeat => 'Repeat the list';
+
+  @override
+  String get safeboxMusicClose => 'Close the player';
+
+  @override
+  String get safeboxMusicStop => 'Stop playback';
+
+  @override
+  String get safeboxMusicOpenPlayer => 'Open the player';
+
+  @override
+  String get safeboxMusicPosition => 'Position in the song';
+
+  @override
   String get safeboxSubscriptionTitle => 'My subscription';
 
   @override

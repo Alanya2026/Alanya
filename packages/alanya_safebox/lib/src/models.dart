@@ -43,6 +43,10 @@ enum SafeboxRoot {
   videos,
   audios,
   documents,
+
+  /// Musique (lot 4, 22/12/2026) : l'audio seulement, mis à la main ; se joue
+  /// comme une liste de lecture, ses sous-dossiers aussi.
+  musique,
   albums,
   partager;
 
@@ -59,10 +63,15 @@ enum SafeboxRoot {
         videos => SafeboxFamily.videos,
         audios => SafeboxFamily.audios,
         documents => SafeboxFamily.documents,
+        musique => SafeboxFamily.audios,
         albums || partager => null,
       };
 
   bool accepts(SafeboxFamily f) => family == null || family == f;
+
+  /// Rempli depuis le téléphone, automatiquement, selon le type : les quatre
+  /// premiers. Musique, Albums et Partager se remplissent à la main.
+  bool get automatic => this == photos || this == videos || this == audios || this == documents;
 }
 
 /// Un autre endroit du coffre où se trouve le même contenu (Photos et un

@@ -108,6 +108,7 @@ String rootName(BuildContext context, SafeboxRoot r) {
     SafeboxRoot.videos => l.rootVideos,
     SafeboxRoot.audios => l.rootAudios,
     SafeboxRoot.documents => l.rootDocuments,
+    SafeboxRoot.musique => l.rootMusic,
     SafeboxRoot.albums => l.rootAlbums,
     SafeboxRoot.partager => l.rootShare,
   };
@@ -118,6 +119,7 @@ IconData rootIcon(SafeboxRoot r) => switch (r) {
       SafeboxRoot.videos => Icons.videocam_outlined,
       SafeboxRoot.audios => Icons.music_note_outlined,
       SafeboxRoot.documents => Icons.description_outlined,
+      SafeboxRoot.musique => Icons.queue_music_rounded,
       SafeboxRoot.albums => Icons.grid_view_outlined,
       SafeboxRoot.partager => Icons.send_outlined,
     };

@@ -27,6 +27,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/common/app_bottom_sheet.dart';
+import 'safebox_music_widgets.dart';
 import 'safebox_backup_screens.dart';
 import 'safebox_chat_picker.dart';
 import 'safebox_compression_sheet.dart';
@@ -86,6 +87,35 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
   SafeboxController get _c => context.read<SafeboxController>();
   bool get _grille =>
       widget.root == SafeboxRoot.photos || widget.root == SafeboxRoot.videos || widget.root == SafeboxRoot.albums;
+
+  /// Musique (lot 4) : se joue comme une liste de lecture ; ses
+  /// sous-dossiers sont des listes.
+  bool get _musique => widget.root == SafeboxRoot.musique;
+  bool _prepareLecture = false;
+
+  /// Lit les morceaux de [folderId] et de ses sous-dossiers.
+  Future<void> _jouerDossier(int folderId, {required bool shuffle, String? title}) async {
+    setState(() => _prepareLecture = true);
+    try {
+      final tous = await _fichiersDe(folderId);
+      final audios = [for (final f in tous) if (f.family == SafeboxFamily.audios) f];
+      if (!mounted) return;
+      if (audios.isEmpty) {
+        safeboxSnack(context, context.l10n.safeboxMusicNoSongs);
+        return;
+      }
+      await _c.music.playQueue(audios, shuffle: shuffle, title: title);
+    } catch (e) {
+      if (mounted) safeboxShowError(context, e);
+    } finally {
+      if (mounted) setState(() => _prepareLecture = false);
+    }
+  }
+
+  String? get _nomDuDossier {
+    final page = _page;
+    return page == null ? null : SafeboxController.folderLabel(page.folder, context.l10n);
+  }
 
   /// Photos et vidéos se parcourent par jour.
   bool get _parJour => widget.root == SafeboxRoot.photos || widget.root == SafeboxRoot.videos;
@@ -256,7 +286,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
     final type = switch (widget.root) {
       SafeboxRoot.photos => FileType.image,
       SafeboxRoot.videos => FileType.video,
-      SafeboxRoot.audios => FileType.audio,
+      SafeboxRoot.audios || SafeboxRoot.musique => FileType.audio,
       SafeboxRoot.documents || SafeboxRoot.albums || SafeboxRoot.partager => FileType.any,
     };
     final choisis = await pickSafeboxPhoneFiles(context, type: type, askGalleryAccess: widget.root != SafeboxRoot.documents);
@@ -355,6 +385,11 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
   /// autres et leurs commentaires ; les autres fichiers, dans l'application
   /// du téléphone qui sait les lire.
   Future<void> _ouvrirFichier(SafeboxFile f) async {
+    // Musique : le morceau joue, puis les suivants du dossier.
+    if (_musique && f.family == SafeboxFamily.audios) {
+      await _c.music.playQueue(_visibles, start: f, title: _nomDuDossier);
+      return;
+    }
     if (!safeboxViewable(f)) return _ouvrir(f);
     List<SafeboxFile> medias() => _visibles.where(safeboxViewable).toList();
     final liste = medias();
@@ -848,6 +883,43 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
       );
 
   /// Les fichiers : par jour (photos, vidéos), en grille (albums), ou en liste.
+  Widget _titreMusique(String texte) => Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.sm),
+        child: Text(texte, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w500)),
+      );
+
+  /// Musique : les sous-dossiers en cartes de listes de lecture, et
+  /// « Nouvelle liste ».
+  List<Widget> _listesDeLecture(AppLocalizations l10n, List<SafeboxFolder> dossiers) => [
+        SliverToBoxAdapter(child: _titreMusique(l10n.safeboxMusicPlaylists)),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          sliver: SliverGrid.count(
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.95,
+            children: [
+              for (final d in dossiers)
+                SafeboxPlaylistCard(
+                  name: d.name ?? '',
+                  onOpen: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => SafeboxFolderScreen(folderId: d.id, root: widget.root)),
+                    );
+                    if (mounted) await _charger();
+                  },
+                  onPlay: () => _jouerDossier(d.id, shuffle: false, title: d.name),
+                  onMenu: () => _menuDossier(d),
+                  onLongPress: () => _basculerDossier(d),
+                ),
+              SafeboxNewPlaylistCard(onTap: _nouveauDossier),
+            ],
+          ),
+        ),
+      ];
+
   List<Widget> _fichiersEnSlivers(AppLocalizations l10n) {
     final fichiers = _visibles;
     if (_grille && _parJour) {
@@ -1116,7 +1188,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                 tooltip: l10n.safeboxAddFiles,
                 child: const Icon(Icons.add),
               ),
-        bottomNavigationBar: _selection ? _barreSelection(l10n) : null,
+        bottomNavigationBar: SafeboxBottomBar(other: _selection ? _barreSelection(l10n) : null),
         body: _onglets == null
             ? _corps(l10n, page, envois, filtres)
             : TabBarView(
@@ -1227,6 +1299,17 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                   slivers: [
                     if (_onglets != null) SliverToBoxAdapter(child: _enTeteMesEnvois(l10n)),
                     if (filtres != null) SliverToBoxAdapter(child: filtres),
+                    if (_musique && !_selection)
+                      SliverToBoxAdapter(
+                        child: SafeboxMusicHeader(
+                          busy: _prepareLecture,
+                          showHint: page.folder.isRoot,
+                          onPlayAll: () => _jouerDossier(widget.folderId, shuffle: false, title: _nomDuDossier),
+                          onShuffle: () => _jouerDossier(widget.folderId, shuffle: true, title: _nomDuDossier),
+                          onAdd: _ajouterFichiers,
+                        ),
+                      ),
+                    if (_musique && !_selection) ..._listesDeLecture(l10n, page.folders),
                     // Le build écoute le contrôleur : l'avancement se rafraîchit.
                     SliverList.list(children: [
                       for (final p in _c.preparations)
@@ -1237,7 +1320,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                     // Les sous-dossiers se sélectionnent comme les fichiers : appui
                     // long, puis toucher pour en ajouter ; leur menu reste au ⋮.
                     SliverList.list(children: [
-                      for (final d in page.folders)
+                      for (final d in _musique && !_selection ? const <SafeboxFolder>[] : page.folders)
                         ListTile(
                           leading: Icon(Icons.folder_outlined, color: context.colors.primary),
                           title: Text(d.name ?? ''),
@@ -1259,9 +1342,23 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                         ),
                     ]),
                     if (page.folders.isEmpty && _fichiers.isEmpty && envois.isEmpty)
-                      SliverFillRemaining(hasScrollBody: false, child: _Vide(l10n: l10n))
-                    else
+                      _musique
+                          ? SliverToBoxAdapter(
+                              child: page.folder.isRoot
+                                  ? const SizedBox.shrink()
+                                  : Padding(
+                                      padding: AppSpacing.card,
+                                      child: Text(l10n.safeboxMusicNoSongs,
+                                          textAlign: TextAlign.center,
+                                          style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
+                                    ),
+                            )
+                          : SliverFillRemaining(hasScrollBody: false, child: _Vide(l10n: l10n))
+                    else ...[
+                      if (_musique && _fichiers.isNotEmpty && !_selection)
+                        SliverToBoxAdapter(child: _titreMusique(l10n.safeboxMusicTracks)),
                       ..._fichiersEnSlivers(l10n),
+                    ],
                     const SliverToBoxAdapter(child: SizedBox(height: 96)),
                   ],
                 ),

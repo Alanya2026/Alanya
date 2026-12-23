@@ -22,6 +22,7 @@ import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
 import '../../widgets/common/app_bottom_sheet.dart';
+import 'safebox_music_widgets.dart';
 import 'safebox_backup_screens.dart';
 import 'safebox_folder_screen.dart';
 import 'safebox_free_up_screen.dart';
@@ -41,6 +42,7 @@ Color safeboxRootColor(SafeboxRoot r) => switch (r) {
       SafeboxRoot.videos => AppColors.safeboxVideos,
       SafeboxRoot.audios => AppColors.safeboxAudios,
       SafeboxRoot.documents => AppColors.safeboxDocuments,
+      SafeboxRoot.musique => AppColors.safeboxMusic,
       SafeboxRoot.albums => AppColors.safeboxAlbums,
       SafeboxRoot.partager => AppColors.safeboxShare,
     };
@@ -209,7 +211,7 @@ class _Accueil extends StatelessWidget {
           children: [
             ListTile(title: Text(l10n.safeboxAddTo, style: ctx.text.titleSmall)),
             const Divider(height: 1),
-            for (final r in [SafeboxRoot.albums, SafeboxRoot.partager, ...SafeboxFamily.values.map((f) => f.root)])
+            for (final r in [SafeboxRoot.albums, SafeboxRoot.partager, ...SafeboxFamily.values.map((f) => f.root), SafeboxRoot.musique])
               if (vue.rootIds[r] != null)
                 ListTile(
                   leading: Icon(safeboxRootIcon(r), color: ctx.colors.primary),
@@ -245,6 +247,7 @@ class _Accueil extends StatelessWidget {
           ),
         ],
       ),
+      bottomNavigationBar: const SafeboxBottomBar(),
       floatingActionButton: vue == null || !c.unlocked
           ? null
           : FloatingActionButton(
@@ -282,7 +285,11 @@ class _Accueil extends StatelessWidget {
               const _CarteEtat(),
               const _CarteMemoire(),
               _Titre(l10n.safeboxMyFolders),
-              const _GrilleRacines(roots: SafeboxRoot.values),
+              // Musique seulement si le serveur l'a (migration 130).
+              _GrilleRacines(roots: [
+                for (final r in SafeboxRoot.values)
+                  if (r != SafeboxRoot.musique || vue.rootIds[r] != null) r,
+              ]),
               _AlbumsRecents(albumsId: vue.rootIds[SafeboxRoot.albums]),
               const _LignesBas(),
             ],
@@ -299,6 +306,7 @@ Color _teinteSurIndigo(SafeboxRoot r) => switch (r) {
       SafeboxRoot.videos => const Color(0xFF9FA8DA),
       SafeboxRoot.audios => const Color(0xFF7986CB),
       SafeboxRoot.documents => const Color(0xFFB197FC),
+      SafeboxRoot.musique => const Color(0xFFFFCC80),
       SafeboxRoot.albums => const Color(0xFFE1BEE7),
       SafeboxRoot.partager => const Color(0xFF80DEEA),
     };

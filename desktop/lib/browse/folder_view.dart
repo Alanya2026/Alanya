@@ -7,6 +7,7 @@
 //    Maj + clic, Ctrl+A, Suppr vers la corbeille, F2 pour renommer, Entrée
 //    pour ouvrir, Échap pour désélectionner, clic droit pour le menu.
 
+import 'music_bar.dart';
 import 'dart:async';
 
 import 'package:alanya_safebox/alanya_safebox.dart';
@@ -202,12 +203,42 @@ class _FolderViewState extends State<FolderView> {
 
   // ── Actions ──────────────────────────────────────────────────────────────
 
+  /// Musique (lot 4) : se joue comme une liste de lecture.
+  bool get _musique => widget.root == SafeboxRoot.musique;
+  bool _prepareLecture = false;
+
+  Future<void> _jouerTout({required bool shuffle}) async {
+    final vault = context.vault;
+    setState(() => _prepareLecture = true);
+    try {
+      final tous = await vault.filesUnder(widget.folderId);
+      if (!mounted) return;
+      final audios = [for (final f in tous) if (f.family == SafeboxFamily.audios) f];
+      if (audios.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.musicNoSongs)));
+        return;
+      }
+      await vault.music.playQueue(audios, shuffle: shuffle, title: _ici);
+    } catch (e) {
+      if (mounted) showErrorSnack(context, e);
+    } finally {
+      if (mounted) setState(() => _prepareLecture = false);
+    }
+  }
+
   void _ouvrir(_Cle cle) {
     if (cle.dossier) {
       widget.onOpenFolder(cle.id);
       return;
     }
     final visibles = _visibles;
+    if (_musique) {
+      final f = visibles.where((x) => x.id == cle.id).firstOrNull;
+      if (f != null && f.family == SafeboxFamily.audios) {
+        unawaited(context.vault.music.playQueue(visibles, start: f, title: _ici));
+        return;
+      }
+    }
     final i = visibles.indexWhere((x) => x.id == cle.id);
     if (i >= 0) openViewer(context, visibles, i);
   }
@@ -498,6 +529,16 @@ class _FolderViewState extends State<FolderView> {
       child: RefreshIndicator(
         onRefresh: _charger,
         child: CustomScrollView(controller: _defilement, slivers: [
+          if (_musique)
+            SliverToBoxAdapter(
+              child: MusicHeader(
+                busy: _prepareLecture,
+                showHint: page.folder.isRoot,
+                onPlayAll: () => _jouerTout(shuffle: false),
+                onShuffle: () => _jouerTout(shuffle: true),
+                onAdd: () => pickFilesAndImport(context, page.folder),
+              ),
+            ),
           if (page.folders.isNotEmpty)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(32, 16, 32, 0),
