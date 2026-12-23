@@ -48,6 +48,21 @@ void main() {
     expect(q.freeBytesAsOriginals, isNull);
   });
 
+  test('grand espace libre : pas de dépassement (capture du 23/12/2026)', () {
+    // 500 Go dont 3,76 Go occupés ; 688,8 Mo compressés qui pesaient 3,6 Go.
+    const go = 1024 * 1024 * 1024;
+    final q = SafeboxQuota.fromJson({
+      'quotaBytes': 500 * go,
+      'usedBytes': 4037269176,
+      'originalBytes': 7196669542,
+      'savings': {'storedBytes': 722256691, 'originalBytes': 3876683366},
+    });
+    final libre = 500 * go - 4037269176;
+    final attendu = libre * (3876683366 / 722256691); // ≈ 2,6 To
+    expect(q.freeBytesAsOriginals, greaterThan(0));
+    expect(q.freeBytesAsOriginals!.toDouble(), closeTo(attendu, 1));
+  });
+
   test('coffre plein : pas d\'estimation', () {
     final q = SafeboxQuota.fromJson({
       'quotaBytes': 1000,

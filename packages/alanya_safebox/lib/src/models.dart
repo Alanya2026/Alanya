@@ -184,7 +184,9 @@ class SafeboxQuota {
     final libre = freeBytes;
     if (libre <= 0 || savingsStoredBytes <= 0) return null;
     if (savingsOriginalBytes * 10 < savingsStoredBytes * 11) return null;
-    return (libre * savingsOriginalBytes / savingsStoredBytes).floor();
+    // Le rapport d'abord : libre × originaux dépasse 2^63 dès quelques
+    // centaines de Go libres (affichait un nombre négatif, 23/12/2026).
+    return (libre * (savingsOriginalBytes / savingsStoredBytes)).floor();
   }
 
   /// Au-delà de l'espace : plus de dépôt possible (fin d'Alanya Plus).
