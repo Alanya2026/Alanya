@@ -1,5 +1,8 @@
 name: APK Android
 
+# BRANCHE D'ESSAI, À NE JAMAIS FUSIONNER : publie la pré-version « apk-essai »
+# et ne touche pas à la release publique « apk ».
+
 # Chaque push sur main reconstruit l'APK et remplace celle de la release « apk ».
 # Les liens de téléchargement restent les mêmes d'un build à l'autre :
 #   https://github.com/<dépôt>/releases/download/apk/alanya.apk (universelle)
@@ -7,8 +10,6 @@ name: APK Android
 #   https://github.com/<dépôt>/releases/download/apk/alanya-armv7.apk
 #   https://github.com/<dépôt>/releases/download/apk/alanya-x86_64.apk
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +17,7 @@ permissions:
 
 # Un push plus récent rend le build en cours inutile.
 concurrency:
-  group: android-apk
+  group: android-apk-essai
   cancel-in-progress: true
 
 jobs:
@@ -146,8 +147,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           COMMIT_MSG: ${{ github.event.head_commit.message }}
         run: |
-          git tag -f apk
-          git push -f origin apk
+          git tag -f apk-essai
+          git push -f origin apk-essai
           first_line=${COMMIT_MSG%%$'\n'*}
           notes="Build n°${{ steps.version.outputs.code }} — version ${{ steps.version.outputs.name }} — commit ${GITHUB_SHA::7} du $(date -u '+%d/%m/%Y %H:%M') UTC
 
@@ -160,12 +161,13 @@ jobs:
 
           Pour les mises à jour, reprenez toujours le même fichier : un téléphone
           passé à une APK légère refuse ensuite alanya.apk tant qu'on ne désinstalle pas."
-          if gh release view apk >/dev/null 2>&1; then
-            gh release edit apk --title "Alanya — dernière version" --notes "$notes" --latest
+          notes="ESSAI — ne pas distribuer. $notes"
+          if gh release view apk-essai >/dev/null 2>&1; then
+            gh release edit apk-essai --title "Alanya — essai" --notes "$notes" --prerelease --latest=false
           else
-            gh release create apk --title "Alanya — dernière version" --notes "$notes" --latest
+            gh release create apk-essai --title "Alanya — essai" --notes "$notes" --prerelease --latest=false
           fi
-          gh release upload apk dist/* --clobber
+          gh release upload apk-essai dist/* --clobber
 
       - name: Nettoyage des clés
         if: always()
