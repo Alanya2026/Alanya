@@ -13,7 +13,14 @@ import 'package:flutter/foundation.dart';
 ///
 /// À relever en même temps que `NativeAuth.NIVEAU_APP` côté Android : un test
 /// vérifie que les deux valeurs sont égales.
-const int kNiveauApp = 1;
+///
+/// Historique :
+/// - 1 : écran de mise à jour, en-tête de niveau.
+/// - 2 : groupes chiffrés malgré les retardataires (fichiers toujours chiffrés
+///   dans un groupe chiffré, messages remplacés relus, clé servie à qui
+///   l'attend). Le serveur refuse désormais tout envoi en clair dans un
+///   groupe chiffré : une version 1 n'y enverrait plus certains fichiers.
+const int kNiveauApp = 2;
 
 /// En-tête HTTP qui porte [kNiveauApp].
 const String kEnTeteNiveauApp = 'X-Alanya-Niveau';

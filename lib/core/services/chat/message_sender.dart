@@ -978,8 +978,12 @@ class MessageSender {
     if (e2ee == null || !await e2ee.estChiffree(conversationID)) return null;
     // Un appareil d'une version qui ne lit pas les fichiers chiffrés
     // afficherait un fichier illisible : le fichier part alors comme avant,
-    // le message (légende, nom, vignette) restant chiffré.
-    if (!await e2ee.appareilsLisentLesFichiers(conversationID)) {
+    // le message (légende, nom, vignette) restant chiffré. Jamais dans un
+    // groupe chiffré : ses appareils à jour lisent tous les fichiers chiffrés,
+    // les autres (en retard) ne reçoivent qu'un texte de remplacement — et le
+    // serveur y refuse tout fichier en clair.
+    if (!await e2ee.estGroupeChiffre(conversationID) &&
+        !await e2ee.appareilsLisentLesFichiers(conversationID)) {
       debugPrint('[MessageSender] $clientId : un appareil ne lit pas encore les fichiers chiffrés');
       return null;
     }

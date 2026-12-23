@@ -10790,11 +10790,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get e2eeGroupeFeuilleTexteActif =>
-      'Messages, photos, videos and files in this group can only be read by its members. Not even Alanya can read them.';
+      'Messages, photos, videos and files in this group can only be read by its members. Not even Alanya can read them. A member who has not updated Alanya yet will read them after updating.';
 
   @override
   String get e2eeGroupeFeuilleTexteInactif =>
-      'As soon as every member has a version of Alanya that supports it, the group will switch to end-to-end encryption on its own. Messages already sent will stay as they are.';
+      'The group will switch to end-to-end encryption as soon as a member opens it with an up-to-date version of Alanya, with nothing to do. Messages already sent will stay as they are.';
 
   @override
   String e2eeGroupeActiveLe(String date) {
@@ -10829,7 +10829,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get e2eeGroupeInactif =>
-      'This group will be encrypted automatically once all its members have updated Alanya.';
+      'This group will be encrypted automatically, with nothing to do.';
 
   @override
   String get e2eeGroupeChangerCle => 'Change group key';

@@ -84,6 +84,10 @@ extension E2eeGroupes on E2eeService {
     return true;
   }
 
+  /// Cet appareil détient-il au moins une clé de ce groupe ?
+  Future<bool> aUneCleDeGroupe(int conversationID) async =>
+      (await _trousseauLocal(conversationID)).isNotEmpty;
+
   /// Version courante connue ici (0 : aucune).
   Future<int> versionGroupe(int conversationID) async {
     await estGroupeChiffre(conversationID);
@@ -422,8 +426,9 @@ extension E2eeGroupes on E2eeService {
     return _noterEtat(conversationID, await _gp.etat(conversationID));
   }
 
-  /// Chiffrement automatique : si le groupe n'est pas encore chiffré et que
-  /// tous les appareils de ses membres sont prêts, l'active. Appelé à
+  /// Chiffrement automatique : si le groupe n'est pas encore chiffré, l'active
+  /// — il suffit que cet appareil soit prêt ; le serveur sert aux appareils
+  /// des membres en retard un texte de remplacement. Appelé à
   /// l'ouverture du groupe. Rien pour un appareil que le chiffrement n'a pas
   /// inscrit ; au plus un essai toutes les 10 minutes par groupe ; jamais
   /// d'erreur (un groupe pas prêt reste simplement en clair).

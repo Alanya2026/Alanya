@@ -10160,11 +10160,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get e2eeGroupeFeuilleTexteActif =>
-      'Les messages, photos, vidéos et fichiers de ce groupe ne peuvent être lus que par ses membres. Même Alanya ne peut pas les lire.';
+      'Les messages, photos, vidéos et fichiers de ce groupe ne peuvent être lus que par ses membres. Même Alanya ne peut pas les lire. Un membre qui n\'a pas encore mis à jour Alanya les lira après sa mise à jour.';
 
   @override
   String get e2eeGroupeFeuilleTexteInactif =>
-      'Dès que tous les membres auront une version d\'Alanya qui le permet, le groupe passera en chiffré de bout en bout, sans rien à faire. Les messages déjà envoyés resteront tels quels.';
+      'Le groupe passera en chiffré de bout en bout dès qu\'un membre l\'ouvrira avec une version à jour d\'Alanya, sans rien à faire. Les messages déjà envoyés resteront tels quels.';
 
   @override
   String e2eeGroupeActiveLe(String date) {
@@ -10199,7 +10199,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get e2eeGroupeInactif =>
-      'Ce groupe sera chiffré automatiquement dès que tous ses membres auront mis à jour Alanya.';
+      'Ce groupe sera chiffré automatiquement, sans rien à faire.';
 
   @override
   String get e2eeGroupeChangerCle => 'Changer la clé du groupe';

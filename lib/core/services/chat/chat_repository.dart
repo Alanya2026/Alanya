@@ -329,6 +329,9 @@ class ChatRepository {
       await resyncActiveConversation();
       await _receipts.flushPendingReads();
       unawaited(_redemanderRenvoisPartout());
+      // Messages de groupe reçus quand l'application était trop ancienne :
+      // relus si la clé est arrivée sans que la relecture ait pu se faire.
+      unawaited(rechargerMessagesRemplaces());
     } catch (e) {
       debugPrint('[ChatRepo] authVerified handler failed: $e');
     }
@@ -383,6 +386,7 @@ class ChatRepository {
       _api.onSocketEvent(SocketEvents.conversationCleared, _onConversationCleared);
       _api.onSocketEvent(SocketEvents.conversationE2ee, _onConversationE2ee);
       _api.onSocketEvent('e2ee:boite', _onBoiteGroupe);
+      _api.onSocketEvent('e2ee:boite-attendue', _onBoiteAttendue);
       _api.onSocketEvent('e2ee:cle-version', _onCleVersionGroupe);
       _api.onSocketEvent(
           SocketEvents.groupParticipantRemoved, _onGroupParticipantRemoved);
@@ -459,6 +463,7 @@ class ChatRepository {
         SocketEvents.conversationCleared, _onConversationCleared);
     _api.removeSocketListener(SocketEvents.conversationE2ee, _onConversationE2ee);
     _api.removeSocketListener('e2ee:boite', _onBoiteGroupe);
+    _api.removeSocketListener('e2ee:boite-attendue', _onBoiteAttendue);
     _api.removeSocketListener('e2ee:cle-version', _onCleVersionGroupe);
     _api.removeSocketListener(
         SocketEvents.groupParticipantRemoved, _onGroupParticipantRemoved);
@@ -768,6 +773,79 @@ class ChatRepository {
     if (conversID > 0) await _relireGroupe(conversID);
   }
 
+  /// `e2ee:boite-attendue` : un appareil d'un membre — souvent en retard, qui
+  /// vient de mettre à jour — attend la clé d'un groupe. Cet appareil la lui
+  /// dépose s'il le peut (administrateur, membre qui a activé, ou autre
+  /// appareil du même compte) ; sinon `distribuerTrousseau` ne dépose rien.
+  Future<void> _onBoiteAttendue(dynamic data) async {
+    if (data is! Map) return;
+    final conversID = _toInt(data['conversationID']);
+    final e2ee = E2eeService.maybeInstance;
+    if (conversID <= 0 || e2ee == null) return;
+    try {
+      final n = await e2ee.distribuerTrousseau(conversID);
+      if (n > 0) debugPrint('[ChatRepo] clé du groupe $conversID servie à $n appareil(s)');
+    } catch (e) {
+      debugPrint('[ChatRepo] e2ee:boite-attendue $conversID : $e');
+    }
+  }
+
+  bool _rechargementRemplaces = false;
+
+  /// Redemande au serveur les messages de groupe rangés avec le texte de
+  /// remplacement ([kE2eeTexteRemplacement]) : reçus quand cette application
+  /// était trop ancienne pour les lire. Seulement pour les groupes dont cet
+  /// appareil a la clé — sans elle, ils deviendraient « en attente de la clé »
+  /// au lieu de rester explicites. Rend le nombre de messages relus.
+  Future<int> rechargerMessagesRemplaces({int? conversationID}) async {
+    final e2ee = E2eeService.maybeInstance;
+    if (e2ee == null || _rechargementRemplaces) return 0;
+    _rechargementRemplaces = true;
+    var relus = 0;
+    try {
+      final m = _db.localMessages;
+      final premier = m.msgID.min();
+      final dernier = m.msgID.max();
+      final q = _db.selectOnly(m)
+        ..addColumns([m.conversationID, premier, dernier])
+        ..where(m.content.equals(kE2eeTexteRemplacement) &
+            m.msgID.isBiggerThanValue(0) &
+            (conversationID == null
+                ? const Constant(true)
+                : m.conversationID.equals(conversationID)))
+        ..groupBy([m.conversationID]);
+      for (final ligne in await q.get()) {
+        final conv = ligne.read(m.conversationID) ?? 0;
+        final min = ligne.read(premier) ?? 0;
+        final max = ligne.read(dernier) ?? 0;
+        if (conv <= 0 || min <= 0 || !await e2ee.aUneCleDeGroupe(conv)) continue;
+        // Du plus récent au plus ancien : l'historique se lit par pages
+        // `before`, bornées en bas par le premier message remplacé.
+        var avant = max + 1;
+        while (true) {
+          final page = await _api.getMessages(conv, before: avant, after: min - 1, limit: 50);
+          if (page.isEmpty) break;
+          var plusAncien = avant;
+          for (final brut in page) {
+            if (brut is! Map) continue;
+            await _upsertServerMsg(Map<String, dynamic>.from(brut));
+            relus += 1;
+            final id = _toInt(brut['msgID']);
+            if (id > 0 && id < plusAncien) plusAncien = id;
+          }
+          if (plusAncien >= avant || page.length < 50) break;
+          avant = plusAncien;
+        }
+        debugPrint('[ChatRepo] groupe $conv : messages reçus avant la mise à jour relus');
+      }
+    } catch (e) {
+      debugPrint('[ChatRepo] relecture des messages remplacés : $e');
+    } finally {
+      _rechargementRemplaces = false;
+    }
+    return relus;
+  }
+
   /// `e2ee:cle-version` : un administrateur a créé une nouvelle clé.
   Future<void> _onCleVersionGroupe(dynamic data) async {
     if (data is! Map) return;
@@ -792,7 +870,10 @@ class ChatRepository {
     if (e2ee == null) return;
     try {
       final recues = await e2ee.releverBoites(conversationID: conversID);
-      if (recues > 0) await syncMessages(conversID);
+      if (recues > 0) {
+        await syncMessages(conversID);
+        unawaited(rechargerMessagesRemplaces(conversationID: conversID));
+      }
     } catch (e) {
       debugPrint('[ChatRepo] boîtes du groupe $conversID : $e');
     }
