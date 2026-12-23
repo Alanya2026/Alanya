@@ -83,6 +83,9 @@ class TalkyApplication : Application() {
         NotifBridge.remplacerTexte = { ctx, conv, msgID, texte ->
             MessageNotificationHelper.remplacerTexte(ctx, conv, msgID, texte)
         }
+        // Pas de texte à attendre pour ce message (échec, vue unique) : sa
+        // notification part sans attendre la fin du délai.
+        NotifBridge.texteIndisponible = { msgID -> AttenteTexteE2ee.instance.signaler(msgID) }
     }
 
     private fun onActiveCallsChanged() {

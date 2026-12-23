@@ -37,4 +37,22 @@ class AlanyaNotifBridge {
       return false;
     }
   }
+
+  /// Aucun texte ne viendra pour le message [msgID] (échec du déchiffrement,
+  /// vue unique) : le service natif, qui retient sa notification en
+  /// attendant le texte, l'affiche aussitôt avec « Nouveau message ». Ne
+  /// lève jamais.
+  static Future<void> texteIndisponible({
+    required int conversationId,
+    required int msgID,
+  }) async {
+    try {
+      await _canal.invokeMethod<void>('texteIndisponible', {
+        'conversationId': conversationId,
+        'msgID': msgID,
+      });
+    } catch (e) {
+      debugPrint('[NotifE2ee] signal « texte indisponible » impossible : $e');
+    }
+  }
 }

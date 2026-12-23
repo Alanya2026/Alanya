@@ -108,6 +108,10 @@ object MessageNotificationHelper {
         // réaffiche le nom via Person : re-préfixer donnait « Nom: Nom: Nom: ».
         val displayBody = when {
             texteDechiffre != null -> texteDechiffre
+            // Chiffré mais pas ouvert à temps : jamais le libellé neutre du
+            // serveur (« 🔒 Message chiffré »). `remplacerTexte` posera le
+            // vrai texte s'il arrive plus tard.
+            data["enc"] == "1" -> context.getString(R.string.notif_e2ee_nouveau_message)
             isGroup -> stripLeadingSenderPrefix(senderName, rawBody)
             else -> rawBody
         }

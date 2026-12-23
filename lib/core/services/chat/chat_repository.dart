@@ -2248,8 +2248,9 @@ class ChatRepository {
     }
   }
 
-  /// Pose le vrai texte dans la notification de ce message (Android), à la
-  /// place du libellé neutre « 🔒 Message chiffré ».
+  /// Pose le vrai texte dans la notification de ce message (Android). Le
+  /// natif retient cette notification en l'attendant ; sans texte (vue
+  /// unique), on le lui dit pour qu'il affiche « Nouveau message » aussitôt.
   ///
   /// L'isolate des notifications le fait aussi quand il ouvre le message ;
   /// ici, c'est l'app qui l'a ouvert la première (socket encore connectée,
@@ -2272,7 +2273,10 @@ class ChatRepository {
       vueUnique: vueUnique,
       nomFichier: json['mediaName']?.toString(),
     );
-    if (texte == null) return;
+    if (texte == null) {
+      unawaited(AlanyaNotifBridge.texteIndisponible(conversationId: conv, msgID: msgID));
+      return;
+    }
     unawaited(AlanyaNotifBridge.remplacerTexte(conversationId: conv, msgID: msgID, texte: texte));
   }
 
