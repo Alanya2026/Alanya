@@ -167,6 +167,61 @@ jobs:
           fi
           gh release upload apk dist/* --clobber
 
+      # Le même APK universel sur le site : alanya237.com/android (servi par le
+      # serveur d'après android.json, voir Alanya-backend src/utils/androidApk.js).
+      # Même dépôt que le coffre de bureau (coffre-bureau.yml) : l'APK d'abord,
+      # android.json en dernier, pour ne jamais annoncer un fichier pas arrivé.
+      - name: Dépôt sur alanya237.com
+        env:
+          VPS_HOST: ${{ secrets.ALANYA_HOST }}
+          VPS_USER: ${{ secrets.ALANYA_USER }}
+          VPS_PORT: ${{ secrets.ALANYA_PORT }}
+          VPS_KEY: ${{ secrets.ALANYA_SSH_KEY }}
+          DOSSIER: Alanya-backend/downloads/coffre
+          NOM: AlanyaBox-${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}.apk
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$VPS_KEY" ]; then
+            echo "::warning::Secrets ALANYA_HOST, ALANYA_USER, ALANYA_SSH_KEY absents : APK non déposé sur le site"
+            exit 0
+          fi
+          mkdir -p site
+          cp dist/alanya.apk "site/$NOM"
+          python3 - <<'PY'
+          import hashlib, json, os, datetime
+          nom = os.environ['NOM']
+          chemin = os.path.join('site', nom)
+          h = hashlib.sha256()
+          with open(chemin, 'rb') as f:
+              for bloc in iter(lambda: f.read(1 << 20), b''):
+                  h.update(bloc)
+          fiche = {
+              'date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'),
+              'file': nom,
+              'bytes': os.path.getsize(chemin),
+              'sha256': h.hexdigest(),
+          }
+          with open('site/android.json', 'w') as f:
+              json.dump(fiche, f)
+          print(fiche)
+          PY
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_KEY" > ~/.ssh/cle
+          chmod 600 ~/.ssh/cle
+          P="${VPS_PORT:-22}"
+          SSH="ssh -i $HOME/.ssh/cle -p $P -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+          SCP="scp -i $HOME/.ssh/cle -P $P -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+          $SSH "$VPS_USER@$VPS_HOST" "mkdir -p ~/$DOSSIER"
+          $SCP "site/$NOM" "$VPS_USER@$VPS_HOST:$DOSSIER/"
+          $SCP site/android.json "$VPS_USER@$VPS_HOST:$DOSSIER/android.json.nouveau"
+          # Garde les trois derniers APK, efface les plus anciens.
+          $SSH "$VPS_USER@$VPS_HOST" "cd ~/$DOSSIER && mv android.json.nouveau android.json && ls -t AlanyaBox-*.apk | tail -n +4 | xargs -r rm --"
+          rm -f ~/.ssh/cle
+          sleep 5
+          ATTENDU=$(python3 -c 'import json; print(json.load(open("site/android.json"))["bytes"])')
+          RECU=$(curl -fsSI https://www.alanya237.com/android | tr -d '\r' | sed -n 's/^[Cc]ontent-[Ll]ength: //p')
+          echo "alanya237.com/android : $RECU octets (attendu $ATTENDU)"
+          [ "$RECU" = "$ATTENDU" ] || { echo "::error::le site ne sert pas le nouvel APK"; exit 1; }
+
       - name: Nettoyage des clés
         if: always()
         run: rm -f "$RUNNER_TEMP/previous.keystore" android/app/alanya-release.jks android/key.properties
