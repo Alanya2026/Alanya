@@ -93,7 +93,7 @@ void main() {
     expect(p.playing, isTrue);
     expect(p.queueTitle, 'Gospel');
     expect(moteur.ouverts, ['/coffre/2']);
-    expect(p.upNext.map((f) => f.id), [4], reason: 'la photo est écartée, la file part du morceau touché');
+    expect(p.upNext.map((f) => f.id), [4], reason: 'la photo est écartée, la lecture part du morceau touché');
     await Future<void>.delayed(Duration.zero);
     expect(telecharges, [2, 4], reason: 'le suivant est mis en clair à l\'avance');
   });
@@ -114,6 +114,19 @@ void main() {
     p.toggleRepeat();
     await p.next();
     expect(p.current!.id, 1, reason: 'Répéter : la liste recommence');
+  });
+
+  test('toucher un morceau puis « Précédent » : celui d\'avant dans le dossier', () async {
+    final p = lecteur();
+    await p.playQueue(album, start: album[3]);
+    expect(p.current!.id, 4);
+    await p.previous();
+    expect(p.current!.id, 2, reason: 'la photo est écartée, le morceau d\'avant reste dans la file');
+    // Aléatoire puis retour à l'ordre : la place du morceau en cours est gardée.
+    p.toggleShuffle();
+    p.toggleShuffle();
+    expect(p.current!.id, 2);
+    expect(p.upNext.map((f) => f.id), [4]);
   });
 
   test('précédent : au début du morceau après 3 secondes, sinon le morceau d\'avant', () async {

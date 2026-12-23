@@ -122,8 +122,9 @@ class SafeboxMusicPlayer extends ChangeNotifier {
     _titreListe = title;
     _aleatoire = shuffle;
     final depart = start == null ? -1 : audios.indexWhere((f) => f.id == start.id);
-    _ordre = _faireOrdre(depart < 0 && !shuffle ? 0 : depart);
-    _rang = 0;
+    _ordre = _faireOrdre(depart);
+    // Dans l'ordre, la file garde les morceaux d'avant : « Précédent » y revient.
+    _rang = shuffle || depart < 0 ? 0 : depart;
     await _jouerRang();
   }
 
@@ -201,7 +202,8 @@ class SafeboxMusicPlayer extends ChangeNotifier {
     final actuel = _ordre[_rang];
     _aleatoire = !_aleatoire;
     _ordre = _faireOrdre(actuel);
-    _rang = 0;
+    // Retour à l'ordre du dossier : on reprend à la place du morceau en cours.
+    _rang = _aleatoire ? 0 : actuel;
     notifyListeners();
     unawaited(_preparerSuivant());
   }
@@ -230,13 +232,11 @@ class SafeboxMusicPlayer extends ChangeNotifier {
 
   // ── Intérieur ────────────────────────────────────────────────────────
 
-  /// L'ordre de lecture, en commençant par [premier] (ou au hasard si -1).
+  /// L'ordre de lecture : celui du dossier, ou, en aléatoire, [premier]
+  /// d'abord (au hasard si -1) puis les autres mélangés.
   List<int> _faireOrdre(int premier) {
     final n = _morceaux.length;
-    if (!_aleatoire) {
-      final debut = premier < 0 ? 0 : premier;
-      return [for (var i = debut; i < n; i += 1) i];
-    }
+    if (!_aleatoire) return [for (var i = 0; i < n; i += 1) i];
     final reste = [for (var i = 0; i < n; i += 1) if (i != premier) i]..shuffle(_hasard);
     return premier < 0 ? reste : [premier, ...reste];
   }
