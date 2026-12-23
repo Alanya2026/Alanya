@@ -223,6 +223,7 @@ extension SocketApi on TalkyApiClient {
       final code = data is Map ? data['code']?.toString() : null;
       debugPrint('[Socket] Erreur auth: ${data is Map ? data['message'] : data} (code=$code)');
       _isSocketAuthVerified = false;
+      MiseAJourRequise.signalerSiRefus(code: code, url: data is Map ? data['url'] : null);
       // Token d'accès expiré : rafraîchir le JWT puis ré-émettre `auth:login`.
       // Sans ça, après une reconnexion avec un token périmé le socket reste
       // connecté mais NON authentifié → plus aucun `message:received` (temps
@@ -409,6 +410,7 @@ extension SocketApi on TalkyApiClient {
     _socket!.emit(SocketEvents.authLogin, {
       'token': _accessToken,
       'deviceId': deviceId,
+      'niveau': kNiveauApp,
     });
   }
 
@@ -501,6 +503,38 @@ extension SocketApi on TalkyApiClient {
       debugPrint('[Socket] ** "$event" sans accusé — socket probablement mort');
     }
     return ok;
+  }
+
+  /// Émet un événement et rend **la réponse** de l'accusé du serveur, ou
+  /// `null` si le socket n'est pas prêt ou que rien n'arrive dans [timeout].
+  ///
+  /// Pour les échanges qui rendent un résultat (rescellement d'un message
+  /// chiffré : `{ ok, code, … }`), là où [sendSocketEventAcked] ne dit que
+  /// oui ou non.
+  Future<Map<String, dynamic>?> sendSocketEventAvecReponse(
+    String event,
+    dynamic data, {
+    Duration timeout = const Duration(seconds: 10),
+  }) async {
+    if (!isSocketReady) return null;
+    final reponse = Completer<Map<String, dynamic>?>();
+    void onAck([dynamic r, dynamic _]) {
+      if (reponse.isCompleted) return;
+      reponse.complete(r is Map ? Map<String, dynamic>.from(r) : <String, dynamic>{'ok': true});
+    }
+
+    try {
+      _socket!.emitWithAck(event, data, ack: onAck);
+    } catch (e) {
+      debugPrint('[Socket] ** emit avec réponse "$event" a levé: $e');
+      return null;
+    }
+    final timer = Timer(timeout, () {
+      if (!reponse.isCompleted) reponse.complete(null);
+    });
+    final r = await reponse.future;
+    timer.cancel();
+    return r;
   }
 
   void onSocketEvent(String event, void Function(dynamic) callback) {

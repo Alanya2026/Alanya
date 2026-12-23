@@ -3613,6 +3613,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signupEmailOptionalSubtitle => '仅用于找回密码';
 
   @override
+  String get signupEmailRequiredHint => '电子邮箱';
+
+  @override
+  String get signupEmailRequiredSubtitle => '必填：用于找回密码';
+
+  @override
   String get signupNoEmailWarningTitle => '未填写邮箱';
 
   @override
@@ -6389,6 +6395,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errCodeRegisterRateLimited => '注册尝试次数过多。请稍后再试。';
+
+  @override
+  String get errCodeEmailRequired => '创建账号必须填写电子邮箱。';
 
   @override
   String get errCodeInvalidCredentials => '账号或密码不正确。';
@@ -10097,6 +10106,55 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxCompressNothingToGain => '文件已经很小：压缩几乎没有效果。';
 
   @override
+  String get e2eeMessageEnAttente => '🔒 正在等待此消息…';
+
+  @override
+  String get e2eeApercuChiffre => '🔒 加密消息';
+
+  @override
+  String get e2eeMediaNonChiffre => '在此对话中，文字已端到端加密；照片和文件暂未加密。';
+
+  @override
+  String get e2eeBanniereDebut => '从这里开始，此对话中的消息已端到端加密。照片和文件暂未加密。';
+
+  @override
+  String get e2eeCodeSecuriteTitre => '安全码';
+
+  @override
+  String get e2eeCodeSecuriteMenu => '安全码';
+
+  @override
+  String e2eeCodeSecuriteExplication(String nom) {
+    return '请通过语音或当面，将这些数字与 $nom 手机上显示的数字进行比对。如果一致，你们的消息只有你们两人能读取。';
+  }
+
+  @override
+  String get e2eeCodeSecuriteManquants => '部分设备尚未发布密钥：此安全码可能与对方的不同。请稍后再试。';
+
+  @override
+  String get e2eeCodeIndisponible => '此对话的安全码不可用。';
+
+  @override
+  String get e2eeMarquerVerifie => '标记为已验证';
+
+  @override
+  String get e2eeRetirerVerification => '取消验证';
+
+  @override
+  String get e2eeVerifie => '已验证';
+
+  @override
+  String get e2eeVerifieExplication => '你已比对过此安全码。如果密钥变化，该标记会自动消失。';
+
+  @override
+  String e2eeAlerteCleChangee(String nom) {
+    return '$nom 的安全码已更改：新设备或重新安装。';
+  }
+
+  @override
+  String get e2eeAlerteVerifier => '验证';
+
+  @override
   String get safeboxDesktopTitle => '电脑上的保险箱';
 
   @override
@@ -10784,4 +10842,104 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxPinErase => '删除';
+
+  @override
+  String get attachDocument => '文档';
+
+  @override
+  String get attachTrip => '行程';
+
+  @override
+  String get attachProtectedSection => '受保护的发送';
+
+  @override
+  String get attachSensitiveTitle => '敏感文件';
+
+  @override
+  String get attachSensitiveDetail => '仅可查看，不可转发';
+
+  @override
+  String get attachSafeboxDetail => '大文件，最大 1 GB';
+
+  @override
+  String get e2eeGroupeTitre => 'Chiffrement de bout en bout';
+
+  @override
+  String get e2eeGroupeLigneTitre => 'Chiffrement';
+
+  @override
+  String get e2eeGroupeLigneActif =>
+      'Messages et fichiers chiffrés de bout en bout. Appuyez pour en savoir plus.';
+
+  @override
+  String get e2eeGroupeFeuilleTitreActif => 'Chiffré de bout en bout';
+
+  @override
+  String get e2eeGroupeFeuilleTitreInactif => 'Pas encore chiffré';
+
+  @override
+  String get e2eeGroupeFeuilleTexteActif =>
+      'Les messages, photos, vidéos et fichiers de ce groupe ne peuvent être lus que par ses membres. Même Alanya ne peut pas les lire. Un membre qui n\'a pas encore mis à jour Alanya les lira après sa mise à jour.';
+
+  @override
+  String get e2eeGroupeFeuilleTexteInactif =>
+      'Le groupe passera en chiffré de bout en bout dès qu\'un membre l\'ouvrira avec une version à jour d\'Alanya, sans rien à faire. Les messages déjà envoyés resteront tels quels.';
+
+  @override
+  String e2eeGroupeActiveLe(String date) {
+    return 'Chiffré depuis le $date';
+  }
+
+  @override
+  String get e2eeGroupeRetireNeLitPlus =>
+      'Un membre retiré du groupe ne peut pas lire les messages suivants';
+
+  @override
+  String get e2eeGroupeChangerCleTitre => 'Changer la clé du groupe ?';
+
+  @override
+  String get e2eeGroupeChangerCleTexte =>
+      'À faire seulement si le téléphone d\'un membre a été perdu ou volé. Les membres reçoivent la nouvelle clé automatiquement ; les messages déjà reçus restent lisibles.';
+
+  @override
+  String get e2eeGroupeChangerCleConfirmer => 'Changer la clé';
+
+  @override
+  String get e2eeGroupeCleNonChangee =>
+      'La clé n\'a pas pu être changée. Réessayez.';
+
+  @override
+  String get errCodeE2eeMiseAJourRequise =>
+      'Ce membre doit d\'abord mettre à jour Alanya.';
+
+  @override
+  String get groupInviteMiseAJourRequise =>
+      'Mettez d\'abord à jour Alanya pour rejoindre ce groupe.';
+
+  @override
+  String get e2eeGroupeInactif =>
+      'Ce groupe sera chiffré automatiquement, sans rien à faire.';
+
+  @override
+  String get e2eeGroupeChangerCle => 'Changer la clé du groupe';
+
+  @override
+  String get e2eeGroupeCleChangee => 'Nouvelle clé distribuée aux membres.';
+
+  @override
+  String get e2eeGroupeEnAttenteCle => '🔒 En attente de la clé du groupe…';
+
+  @override
+  String get miseAJourRequiseTitre => 'Mettez à jour Alanya';
+
+  @override
+  String get miseAJourRequiseTexte =>
+      'Cette version d\'Alanya n\'est plus prise en charge. Installez la nouvelle version pour continuer à envoyer et recevoir vos messages. Vos conversations restent sur ce téléphone.';
+
+  @override
+  String get miseAJourRequiseBouton => 'Télécharger la mise à jour';
+
+  @override
+  String get miseAJourRequiseLienEchec =>
+      'Impossible d\'ouvrir le lien. Copiez-le dans votre navigateur :';
 }

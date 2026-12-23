@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:alanya_safebox/alanya_safebox.dart' show SafeboxPinWatch, safeboxUnlock;
 import 'package:flutter/material.dart';
+import '../core/e2ee/e2ee_service.dart';
 import '../core/services/billing/entitlement_service.dart';
 import '../core/services/video_codec_policy.dart';
 import '../core/services/storage_service.dart';
@@ -157,10 +158,21 @@ class AuthProvider extends ChangeNotifier {
 
   /// Charge access/refresh token depuis le stockage vers le client API.
   /// Ne connecte pas le socket : AuthWrapper le fait après `ChatProvider.bind`.
+  ///
+  /// Ne remet rien en mémoire si les jetons y ont changé pendant la lecture,
+  /// ou si un renouvellement est en cours : le stockage, réécrit après coup,
+  /// tient alors encore les anciens (voir `TalkyApiClient.generationJetons`).
+  /// C'était la course du démarrage : l'écran, libéré par [init], lance ses
+  /// appels, l'un d'eux renouvelle le jeton, et cette relecture remettait
+  /// l'ancien sous les appels qui rejouaient — tous en « Session expirée ».
   Future<bool> _hydrateTokensFromStorage() async {
+    final generation = _apiClient.generationJetons;
     final accessToken = await _storage.getAccessToken();
     final refreshToken = await _storage.getRefreshToken();
     if (accessToken == null && refreshToken == null) return false;
+    if (generation != _apiClient.generationJetons || _apiClient.renouvellementEnCours) {
+      return _apiClient.accessToken != null || _apiClient.currentRefreshToken != null;
+    }
     if (accessToken != null) {
       _apiClient.setToken(accessToken);
     }
@@ -334,6 +346,11 @@ class AuthProvider extends ChangeNotifier {
       _setLoading(false);
     }
   }
+
+  /// L'écran d'inscription doit-il exiger l'e-mail ? `null` si inconnu (pas
+  /// de réseau, serveur ancien) : l'e-mail reste alors facultatif à l'écran.
+  Future<bool?> fetchRegisterEmailRequired() =>
+      _apiClient.fetchRegisterEmailRequired();
 
   Future<void> register({
     required String password,
@@ -509,6 +526,13 @@ class AuthProvider extends ChangeNotifier {
   Future<void> logout() async {
     currentSessionEndReason = SessionEndReason.explicitLogout;
     await _detachPushDevice();
+    // Le bundle de chiffrement est retiré du serveur AVANT l'effacement des
+    // jetons, pour la même raison que l'appareil push : après, la requête
+    // partirait sans autorisation. Sans ce retrait, les correspondants
+    // chiffreraient pour une identité dont plus personne ne détient la
+    // privée (docs/e2ee, chapitre 22). Borné à 5 s, et un échec n'empêche
+    // pas la déconnexion.
+    await E2eeService.maybeInstance?.oublier(retirerDuServeur: true);
     _apiClient.logout();
     // Le déverrouillage du coffre ne passe pas au compte suivant.
     safeboxUnlock.clear();

@@ -141,6 +141,8 @@ String? _messagePourCode(AppLocalizations l10n, String? code) {
       return l10n.errCodeAccountDeletionPending;
     case 'REGISTER_RATE_LIMITED':
       return l10n.errCodeRegisterRateLimited;
+    case 'EMAIL_REQUIRED':
+      return l10n.errCodeEmailRequired;
     case 'INVALID_CREDENTIALS':
       return l10n.errCodeInvalidCredentials;
     case 'PASSWORD_INCORRECT':
@@ -163,6 +165,8 @@ String? _messagePourCode(AppLocalizations l10n, String? code) {
       return l10n.errCodeAddAlreadyUsed;
     case 'ADD_ME_POLICY_DENIED':
       return l10n.errCodeAddMePolicyDenied;
+    case 'E2EE_MISE_A_JOUR_REQUISE':
+      return l10n.errCodeE2eeMiseAJourRequise;
 
     // Réunions
     case 'MEETING_EXPIRED':

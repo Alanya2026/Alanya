@@ -17,6 +17,7 @@ import 'providers/connectivity_provider.dart';
 import 'providers/status_provider.dart';
 import 'providers/admin_provider.dart';
 import 'core/services/safebox/safebox_controller.dart';
+import 'core/e2ee/e2ee_service.dart';
 import 'core/services/billing/entitlement_service.dart';
 import 'core/services/billing/entitlements.dart';
 import 'widgets/billing/paywall_sheet.dart' show showPaywall;
@@ -24,6 +25,7 @@ import 'core/db/app_database.dart';
 import 'dart:convert';
 import 'core/services/backup/restore_state.dart';
 import 'screens/profile/restore_screen.dart';
+import 'screens/mise_a_jour_requise_screen.dart';
 import 'core/services/backup/backup_target.dart';
 import 'core/services/backup/backup_runner.dart';
 import 'core/services/backup/server_backup_key_provider.dart';
@@ -335,6 +337,9 @@ class _TalkyAppState extends State<TalkyApp> {
   @override
   void initState() {
     super.initState();
+    // Chiffrement de bout en bout : installé ici, utilisé à l'ouverture de
+    // session. Inerte tant que le serveur ne l'ouvre pas pour le compte.
+    E2eeService.installer(_apiClient);
     // Un changement d'état de trajet doit réécrire la carte déjà posée dans la
     // conversation. Seul le dépôt de chat sait retrouver la ligne et relancer le
     // recalcul de l'aperçu ; le service socket lui délègue.
@@ -573,8 +578,10 @@ class _TalkyAppState extends State<TalkyApp> {
                 ),
                 disableAnimations: AppSettingsSyncService.reduceMotion,
               ),
-              child: ActiveSessionChrome(
-                child: child ?? const SizedBox.shrink(),
+              child: MiseAJourRequiseGarde(
+                child: ActiveSessionChrome(
+                  child: child ?? const SizedBox.shrink(),
+                ),
               ),
             );
           },
@@ -998,6 +1005,13 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
   Future<void> _bootstrap() async {
     final apiClient = Provider.of<TalkyApiClient>(context, listen: false);
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
+    // Avant toute attente : l'accueil se monte dès la session locale restaurée
+    // et écrit aussitôt dans le service de notifications.
+    try {
+      PushService.prepare(apiClient, navKey: navigatorKey);
+    } catch (e) {
+      debugPrint('[AuthWrapper] PushService.prepare failed: $e');
+    }
     try {
       try {
         await authProvider.init();
@@ -1520,6 +1534,18 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
       // savoir si le pair de leur conversation ouvre la traduction.
       MessageTranslationService.maybeInstance?.bind(myId);
       await chatProvider.bind(myId);
+      // Clés de chiffrement : publiées, regarnies, tournées. Sans attente — la
+      // session ne dépend pas d'elles — et sans échec possible : une panne
+      // laisse la messagerie en clair, comme avant.
+      final e2ee = E2eeService.maybeInstance;
+      if (e2ee != null) {
+        // Puis les clés des groupes chiffrés déposées pendant l'absence.
+        unawaited(e2ee.synchroniser(myId).then((_) => e2ee.releverBoites()).then<void>(
+              (_) {},
+              onError: (Object e) => debugPrint('[E2EE] boîtes au démarrage : $e'),
+            ));
+        chatProvider.repository.suivreConversationsChiffrees(e2ee);
+      }
       if (mounted) {
         final cache = Provider.of<LocalCacheRepository>(context, listen: false);
         cache.syncPreferredContacts();
@@ -1614,6 +1640,14 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
       await hidden.clearAll();
     } catch (e) {
       debugPrint('[AuthWrapper] LocalHiddenStore.clearAll échoué: $e');
+    }
+    // L'état Signal part avec la session, comme les messages qu'il a servi à
+    // lire. Le retrait du bundle sur le serveur a déjà eu lieu dans
+    // `AuthProvider.logout`, tant que le jeton était valide.
+    try {
+      await E2eeService.maybeInstance?.oublier();
+    } catch (e) {
+      debugPrint('[AuthWrapper] oubli du coffre E2EE échoué: $e');
     }
     // Files déposées par la couche native : les actions et accusés d'un compte
     // ne doivent jamais être rejoués avec le token d'un autre.

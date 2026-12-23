@@ -773,6 +773,22 @@ class ChatDao {
     });
   }
 
+  /// Suppression « pour tous » CONFIRMÉE par le serveur : le texte, sa
+  /// traduction et la vignette quittent aussi le téléphone (et ses
+  /// sauvegardes). Masquer ne suffit pas : d'un message chiffré, cet appareil
+  /// détient la seule copie lisible. Jamais sur la suppression optimiste, que
+  /// le serveur peut encore refuser ([restoreManyByServerId]).
+  Future<void> effacerContenuSupprimes(List<int> msgIDs) {
+    if (msgIDs.isEmpty) return Future.value();
+    return (db.update(db.localMessages)
+          ..where((m) => m.msgID.isIn(msgIDs) & m.isDeleted.equals(true)))
+        .write(const LocalMessagesCompanion(
+      content: Value(null),
+      translatedContent: Value(null),
+      mediaThumb: Value(null),
+    ));
+  }
+
   /// Annule une suppression locale « pour tous » que le serveur a refusée
   /// (fenêtre de 72 h dépassée, droits insuffisants) : le message redevient
   /// visible, comme chez tous les autres.

@@ -6598,6 +6598,18 @@ abstract class AppLocalizations {
   /// **'Uniquement pour récupérer votre mot de passe'**
   String get signupEmailOptionalSubtitle;
 
+  /// No description provided for @signupEmailRequiredHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse e-mail'**
+  String get signupEmailRequiredHint;
+
+  /// No description provided for @signupEmailRequiredSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Obligatoire : elle sert à récupérer votre mot de passe'**
+  String get signupEmailRequiredSubtitle;
+
   /// No description provided for @signupNoEmailWarningTitle.
   ///
   /// In fr, this message translates to:
@@ -11625,6 +11637,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Trop de créations de compte. Réessayez plus tard.'**
   String get errCodeRegisterRateLimited;
+
+  /// No description provided for @errCodeEmailRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une adresse e-mail est obligatoire pour créer un compte.'**
+  String get errCodeEmailRequired;
 
   /// No description provided for @errCodeInvalidCredentials.
   ///
@@ -17842,6 +17860,96 @@ abstract class AppLocalizations {
   /// **'Déjà léger : la compression n\'y gagnerait presque rien.'**
   String get safeboxCompressNothingToGain;
 
+  /// Message chiffré que cet appareil n'a pas (encore) pu déchiffrer.
+  ///
+  /// In fr, this message translates to:
+  /// **'🔒 En attente de ce message…'**
+  String get e2eeMessageEnAttente;
+
+  /// Aperçu d'un message chiffré dans la liste, tant qu'il n'est pas déchiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'🔒 Message chiffré'**
+  String get e2eeApercuChiffre;
+
+  /// Avertissement au choix d'un fichier dans une conversation chiffrée (étape 2).
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans cette conversation, les textes sont chiffrés de bout en bout ; les photos et fichiers ne le sont pas encore.'**
+  String get e2eeMediaNonChiffre;
+
+  /// Repère posé dans le fil au moment où la conversation passe en chiffré : les messages au-dessus ont été écrits en clair.
+  ///
+  /// In fr, this message translates to:
+  /// **'À partir d\'ici, les messages, les photos et les fichiers de cette discussion sont chiffrés de bout en bout.'**
+  String get e2eeBanniereDebut;
+
+  /// Code de sécurité E2EE (étape 3).
+  ///
+  /// In fr, this message translates to:
+  /// **'Code de sécurité'**
+  String get e2eeCodeSecuriteTitre;
+
+  /// Code de sécurité E2EE (étape 3).
+  ///
+  /// In fr, this message translates to:
+  /// **'Code de sécurité'**
+  String get e2eeCodeSecuriteMenu;
+
+  /// Code de sécurité E2EE (étape 3).
+  ///
+  /// In fr, this message translates to:
+  /// **'Comparez ces chiffres avec ceux affichés sur le téléphone de {nom}, de vive voix ou en personne. S\'ils sont identiques, vos messages ne peuvent être lus que par vous deux.'**
+  String e2eeCodeSecuriteExplication(String nom);
+
+  /// Code de sécurité E2EE (étape 3).
+  ///
+  /// In fr, this message translates to:
+  /// **'Certains appareils n\'ont pas encore publié leurs clés : ce code peut différer de celui de votre correspondant. Réessayez plus tard.'**
+  String get e2eeCodeSecuriteManquants;
+
+  /// Code de sécurité E2EE (étape 3).
+  ///
+  /// In fr, this message translates to:
+  /// **'Le code de sécurité n\'est pas disponible pour cette discussion.'**
+  String get e2eeCodeIndisponible;
+
+  /// Code de sécurité E2EE (étape 3).
+  ///
+  /// In fr, this message translates to:
+  /// **'Marquer comme vérifié'**
+  String get e2eeMarquerVerifie;
+
+  /// Code de sécurité E2EE (étape 3).
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer la vérification'**
+  String get e2eeRetirerVerification;
+
+  /// Code de sécurité E2EE (étape 3).
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifié'**
+  String get e2eeVerifie;
+
+  /// Code de sécurité E2EE (étape 3).
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous avez comparé ce code. La marque disparaît d\'elle-même si une clé change.'**
+  String get e2eeVerifieExplication;
+
+  /// Code de sécurité E2EE (étape 3).
+  ///
+  /// In fr, this message translates to:
+  /// **'Le code de sécurité de {nom} a changé : nouvel appareil ou réinstallation.'**
+  String e2eeAlerteCleChangee(String nom);
+
+  /// Code de sécurité E2EE (étape 3).
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifier'**
+  String get e2eeAlerteVerifier;
+
   /// No description provided for @safeboxDesktopTitle.
   ///
   /// In fr, this message translates to:
@@ -18987,6 +19095,180 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Effacer'**
   String get safeboxPinErase;
+
+  /// Menu des pièces jointes : envoyer un document.
+  ///
+  /// In fr, this message translates to:
+  /// **'Document'**
+  String get attachDocument;
+
+  /// Menu des pièces jointes : démarrer un trajet de confiance (libellé court, sous une icône).
+  ///
+  /// In fr, this message translates to:
+  /// **'Trajet'**
+  String get attachTrip;
+
+  /// Menu des pièces jointes : titre de la section des envois protégés (document sensible, coffre-fort).
+  ///
+  /// In fr, this message translates to:
+  /// **'Envois protégés'**
+  String get attachProtectedSection;
+
+  /// Menu des pièces jointes : carte « document sensible ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Document sensible'**
+  String get attachSensitiveTitle;
+
+  /// Menu des pièces jointes : ce que garantit un document sensible (une ligne courte).
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture seule, sans transfert'**
+  String get attachSensitiveDetail;
+
+  /// Menu des pièces jointes : à quoi sert le coffre-fort (une ligne courte).
+  ///
+  /// In fr, this message translates to:
+  /// **'Gros fichiers, jusqu\'à 1 Go'**
+  String get attachSafeboxDetail;
+
+  /// Carte des infos d'un groupe : titre de la section chiffrement.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chiffrement de bout en bout'**
+  String get e2eeGroupeTitre;
+
+  /// Infos du groupe : titre de la ligne chiffrement.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chiffrement'**
+  String get e2eeGroupeLigneTitre;
+
+  /// Infos du groupe : sous-titre de la ligne, groupe chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Messages et fichiers chiffrés de bout en bout. Appuyez pour en savoir plus.'**
+  String get e2eeGroupeLigneActif;
+
+  /// Feuille d'explication : titre, groupe chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chiffré de bout en bout'**
+  String get e2eeGroupeFeuilleTitreActif;
+
+  /// Feuille d'explication : titre, groupe pas encore chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore chiffré'**
+  String get e2eeGroupeFeuilleTitreInactif;
+
+  /// Feuille d'explication : texte, groupe chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les messages, photos, vidéos et fichiers de ce groupe ne peuvent être lus que par ses membres. Même Alanya ne peut pas les lire. Un membre qui n\'a pas encore mis à jour Alanya les lira après sa mise à jour.'**
+  String get e2eeGroupeFeuilleTexteActif;
+
+  /// Feuille d'explication : texte, groupe pas encore chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le groupe passera en chiffré de bout en bout dès qu\'un membre l\'ouvrira avec une version à jour d\'Alanya, sans rien à faire. Les messages déjà envoyés resteront tels quels.'**
+  String get e2eeGroupeFeuilleTexteInactif;
+
+  /// Feuille d'explication : date du passage en chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chiffré depuis le {date}'**
+  String e2eeGroupeActiveLe(String date);
+
+  /// Feuille d'explication : effet d'une exclusion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un membre retiré du groupe ne peut pas lire les messages suivants'**
+  String get e2eeGroupeRetireNeLitPlus;
+
+  /// Confirmation du changement de clé : titre.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer la clé du groupe ?'**
+  String get e2eeGroupeChangerCleTitre;
+
+  /// Confirmation du changement de clé : explication.
+  ///
+  /// In fr, this message translates to:
+  /// **'À faire seulement si le téléphone d\'un membre a été perdu ou volé. Les membres reçoivent la nouvelle clé automatiquement ; les messages déjà reçus restent lisibles.'**
+  String get e2eeGroupeChangerCleTexte;
+
+  /// Confirmation du changement de clé : bouton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer la clé'**
+  String get e2eeGroupeChangerCleConfirmer;
+
+  /// Échec du changement de clé.
+  ///
+  /// In fr, this message translates to:
+  /// **'La clé n\'a pas pu être changée. Réessayez.'**
+  String get e2eeGroupeCleNonChangee;
+
+  /// Ajout refusé : le nouveau membre a une version trop ancienne pour un groupe chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce membre doit d\'abord mettre à jour Alanya.'**
+  String get errCodeE2eeMiseAJourRequise;
+
+  /// Entrée par lien refusée : version trop ancienne pour un groupe chiffré.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettez d\'abord à jour Alanya pour rejoindre ce groupe.'**
+  String get groupInviteMiseAJourRequise;
+
+  /// Infos du groupe : le groupe n'est pas encore chiffré ; il le deviendra tout seul.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce groupe sera chiffré automatiquement, sans rien à faire.'**
+  String get e2eeGroupeInactif;
+
+  /// Bouton (administrateur) : créer une nouvelle clé, par exemple si un téléphone a été perdu.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer la clé du groupe'**
+  String get e2eeGroupeChangerCle;
+
+  /// Message après le changement de clé d'un groupe.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle clé distribuée aux membres.'**
+  String get e2eeGroupeCleChangee;
+
+  /// Message de groupe chiffré dont la clé n'est pas encore arrivée sur cet appareil.
+  ///
+  /// In fr, this message translates to:
+  /// **'🔒 En attente de la clé du groupe…'**
+  String get e2eeGroupeEnAttenteCle;
+
+  /// Écran bloquant : titre, version trop ancienne.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mettez à jour Alanya'**
+  String get miseAJourRequiseTitre;
+
+  /// Écran bloquant : explication.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette version d\'Alanya n\'est plus prise en charge. Installez la nouvelle version pour continuer à envoyer et recevoir vos messages. Vos conversations restent sur ce téléphone.'**
+  String get miseAJourRequiseTexte;
+
+  /// Écran bloquant : bouton qui ouvre le lien de l'APK.
+  ///
+  /// In fr, this message translates to:
+  /// **'Télécharger la mise à jour'**
+  String get miseAJourRequiseBouton;
+
+  /// Écran bloquant : le lien n'a pas pu s'ouvrir ; il est affiché en dessous.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d\'ouvrir le lien. Copiez-le dans votre navigateur :'**
+  String get miseAJourRequiseLienEchec;
 }
 
 class _AppLocalizationsDelegate

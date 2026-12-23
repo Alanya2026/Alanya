@@ -3,6 +3,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talky_flutter/core/db/app_database.dart';
 import 'package:talky_flutter/core/db/chat_dao.dart';
+import 'package:talky_flutter/core/e2ee/e2ee_affichage.dart';
 import 'package:talky_flutter/core/services/chat/conversation_summary_reducer.dart';
 
 void main() {
@@ -127,6 +128,38 @@ void main() {
     expect(c.lastMessageAt!.toUtc(), maintenant);
     // Les compteurs, eux, restent dérivés des messages présents.
     expect(c.unreadCount, 1);
+  });
+
+  test('fil chiffré : l\'aperçu générique du serveur, daté un instant après, cède au texte déchiffré', () async {
+    final envoi = DateTime.utc(2026, 12, 5, 22, 9, 12);
+    await seedConv(
+      1,
+      lastMessage: kE2eeApercuServeur,
+      lastMessageAt: envoi.add(const Duration(seconds: 1)),
+      lastMessageSenderID: 9,
+    );
+    await seedMsg(msgID: 1, conversID: 1, senderID: 9, content: 'Bien recu le vocal', sendAt: envoi);
+
+    await reducer.recompute(1, 7);
+
+    final c = await (db.select(db.localConversations)..where((c) => c.conversID.equals(1))).getSingle();
+    expect(c.lastMessage, 'Bien recu le vocal');
+  });
+
+  test('fil chiffré : un aperçu générique bien plus récent attend son message', () async {
+    final envoi = DateTime.utc(2026, 12, 5, 22, 9, 12);
+    await seedConv(
+      1,
+      lastMessage: kE2eeApercuServeur,
+      lastMessageAt: envoi.add(const Duration(minutes: 5)),
+      lastMessageSenderID: 9,
+    );
+    await seedMsg(msgID: 1, conversID: 1, senderID: 9, content: 'Bien recu le vocal', sendAt: envoi);
+
+    await reducer.recompute(1, 7);
+
+    final c = await (db.select(db.localConversations)..where((c) => c.conversID.equals(1))).getSingle();
+    expect(c.lastMessage, kE2eeApercuServeur);
   });
 
   // Le pendant du test précédent : un recul qui s'explique en local doit bien

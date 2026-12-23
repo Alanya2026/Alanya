@@ -13,6 +13,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../firebase_options.dart';
 import '../../models/qr_models.dart';
 import '../../talky_api_client.dart';
+import '../e2ee/e2ee_notification.dart';
 import '../theme/locale_controller.dart';
 import 'callkit_service.dart';
 import 'local_notification_helper.dart';
@@ -138,6 +139,15 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
       await _handleMessageReadSync(Map<String, dynamic>.from(data));
     } else {
       await _showBackgroundNotification(message);
+      // Message chiffré : le service natif a posé « 🔒 Message chiffré » ;
+      // l'ouvrir ici remplace ce libellé par le vrai texte. Android
+      // seulement — sur iOS, l'alerte vient du serveur telle quelle.
+      if (type == 'message' &&
+          data['enc']?.toString() == '1' &&
+          data['silent']?.toString() != '1' &&
+          _androidNativeMessagesHandlePush) {
+        await traiterNotificationChiffree(Map<String, dynamic>.from(data));
+      }
     }
   } catch (e, st) {
     debugPrint('[Push] background handler error: $e\n$st');
@@ -306,6 +316,22 @@ class PushService {
 
   static PushService? _instance;
   static PushService get instance => _instance!;
+
+  /// L'instance si elle existe déjà, sans lever.
+  static PushService? get maybeInstance => _instance;
+
+  /// Crée l'instance sans rien brancher ni rien demander au réseau.
+  ///
+  /// L'accueil y écrit l'état de l'appareil dès son montage. Il se monte dès
+  /// la session locale restaurée, donc parfois avant [bindNotificationOpens],
+  /// qui attend d'abord le CallKit : `instance` levait alors dans le rappel de
+  /// montage, et tout ce qui le suit (taps de notification, appel entrant
+  /// repris, coffre-fort) sautait pour la session entière.
+  static PushService prepare(
+    TalkyApiClient apiClient, {
+    GlobalKey<NavigatorState>? navKey,
+  }) =>
+      _instance ??= PushService._(apiClient, navKey);
 
   static const _nativeOpenChannel = MethodChannel('com.alanya/notification_open');
   static const _nativeCallChannel = MethodChannel('com.alanya/call_native');

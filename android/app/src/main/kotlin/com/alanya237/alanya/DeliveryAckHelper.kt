@@ -124,6 +124,7 @@ object DeliveryAckHelper {
             readTimeout = 8000
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
+            setRequestProperty(NativeAuth.EN_TETE_NIVEAU, NativeAuth.NIVEAU_APP.toString())
             setRequestProperty("Authorization", "Bearer $token")
         }
         return try {
@@ -160,6 +161,7 @@ object DeliveryAckHelper {
             readTimeout = 8000
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
+            setRequestProperty(NativeAuth.EN_TETE_NIVEAU, NativeAuth.NIVEAU_APP.toString())
         }
         return try {
             OutputStreamWriter(conn.outputStream).use {

@@ -20,6 +20,57 @@ void main() {
 
   final t0 = DateTime.utc(2026, 1, 1, 12);
 
+  /// Attend [condition] (jusqu'à 5 s) : sous charge, la socket factice met
+  /// plus que les 50 ms de `receiveIncoming` à ranger le message.
+  Future<void> attendre(Future<bool> Function() condition) async {
+    for (var i = 0; i < 250 && !await condition(); i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+    }
+  }
+
+  /// Chaque message reçu planifie une synchro de la liste 600 ms plus tard ;
+  /// un serveur factice qui ne connaît pas la discussion l'effacerait, avec
+  /// ses messages. Les tests qui attendent plus longtemps la lui font connaître.
+  void serveurConnaitLaDiscussion() => h.api.conversations = [
+        {
+          'conversID': ChatTestHarness.convId,
+          'isGroup': 0,
+          'unreadCount': 0,
+          'participants': [
+            {'userID': ChatTestHarness.myId, 'username': 'me'},
+            {'userID': ChatTestHarness.otherId, 'username': 'other'},
+          ],
+        },
+      ];
+
+  test('« pour tous » confirmé par le serveur : le texte quitte aussi le téléphone', () async {
+    serveurConnaitLaDiscussion();
+    await h.receiveIncoming(msgID: 40, content: 'à oublier', sendAt: t0);
+    await attendre(() async => (await h.messages()).any((m) => m.msgID == 40));
+    h.api.emit('message:deleted', {'msgID': 40, 'conversationID': ChatTestHarness.convId, 'all': true});
+    await attendre(() async => (await h.messages()).any((m) => m.msgID == 40 && m.isDeleted && m.content == null));
+    await h.pumpEventQueue();
+    final m = (await h.messages()).firstWhere((m) => m.msgID == 40);
+    expect(m.isDeleted, isTrue);
+    expect(m.content, isNull);
+  });
+
+  test('« pour tous » en lot confirmé : textes effacés, les autres messages intacts', () async {
+    serveurConnaitLaDiscussion();
+    await h.receiveIncoming(msgID: 41, content: 'un', sendAt: t0);
+    await h.receiveIncoming(msgID: 42, content: 'deux', sendAt: t0.add(const Duration(seconds: 1)));
+    await h.receiveIncoming(msgID: 43, content: 'trois', sendAt: t0.add(const Duration(seconds: 2)));
+    await attendre(() async => (await h.messages()).where((m) => m.msgID != null).length == 3);
+    h.api.emit('messages:deleted', {'msgIDs': [41, 42], 'conversationID': ChatTestHarness.convId, 'all': true});
+    await attendre(() async =>
+        (await h.messages()).where((m) => (m.msgID == 41 || m.msgID == 42) && m.content == null).length == 2);
+    await h.pumpEventQueue();
+    final tous = await h.messages();
+    expect(tous.firstWhere((m) => m.msgID == 41).content, isNull);
+    expect(tous.firstWhere((m) => m.msgID == 42).content, isNull);
+    expect(tous.firstWhere((m) => m.msgID == 43).content, 'trois');
+  });
+
   group('« pour tous » refusé par le serveur', () {
     test('72 h dépassées (403 DELETE_WINDOW_EXPIRED) : le message revient, l\'erreur remonte', () async {
       await h.receiveIncoming(msgID: 50, content: 'ancien', sendAt: t0);

@@ -108,6 +108,7 @@ object NotificationActionHelper {
             readTimeout = 4_000
             doOutput = true
             setRequestProperty("Content-Type", "application/json")
+            setRequestProperty(NativeAuth.EN_TETE_NIVEAU, NativeAuth.NIVEAU_APP.toString())
             setRequestProperty("Authorization", "Bearer $token")
         }
         return try {

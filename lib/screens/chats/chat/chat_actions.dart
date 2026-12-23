@@ -547,6 +547,15 @@ extension _ChatActions on _ChatDetailScreenState {
       );
 
   bool _canEditMessage(LocalMessage msg) {
+    // Fil chiffré : seul un texte écrit APRÈS le passage en chiffré se
+    // modifie — rescellé pour tous les appareils, jamais en clair. Un ancien
+    // message en clair, non : le texte modifié entrerait lisible dans un fil
+    // annoncé chiffré. Ni un message dont cet appareil n'a pas le texte.
+    final depuis = _e2eeDepuis;
+    if (depuis != null) {
+      if (msg.type != 0 || msg.sendAt.isBefore(depuis)) return false;
+      if (msg.msgID == 0 || !e2eeEstTexteReel(msg.content)) return false;
+    }
     final sent = msg.sendAt.toUtc();
     return DateTime.now().toUtc().difference(sent) <= _messageEditWindow;
   }
@@ -706,7 +715,7 @@ extension _ChatActions on _ChatDetailScreenState {
                   _togglePin(msg);
                 },
               ),
-            if (isText && msg.content != null)
+            if (isText && msg.content != null && !estEnAttenteE2ee(msg.content))
               ListTile(
                 leading: Icon(Icons.copy, color: primary),
                 title: Text(context.l10n.copy),
@@ -1263,85 +1272,81 @@ extension _ChatActions on _ChatDetailScreenState {
   }
 
   // ── Médias ─────────────────────────────────────────────────────────
+  /// Le menu des pièces jointes (docs/design/feuille-pieces-jointes.md).
+  ///
+  /// Deux étages. En haut, une grille régulière de quatre colonnes pour les
+  /// envois de tous les jours, la galerie en tête (photos ET vidéos, comme
+  /// l'attend quiconque ouvre une galerie). En bas, les deux envois protégés,
+  /// en cartes qui disent ce qu'ils font : « Sensible » et « Coffre-fort »
+  /// seuls, sous une icône, ne s'expliquaient pas.
+  ///
+  /// La vue unique se choisit sur l'écran d'envoi, à côté de la légende.
   void _showAttachSheet() {
     final sem = context.semantic;
-    // La vue unique se choisit désormais sur l'écran d'envoi, à côté de la
-    // légende (discussions à deux, un seul média).
+    final l10n = context.l10n;
     showAppBottomSheet(
       context: context,
-      builder: (_) => StatefulBuilder(
-        builder: (context, setSheet) => AppBottomSheet(
+      builder: (_) => AppBottomSheet(
+        // Défile si l'écran est trop bas (téléphone couché).
+        child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _attachRow([
-                  _attachOption(Icons.photo_library, context.l10n.gallery, sem.info, _pickImageFromGallery),
-                  _attachOption(Icons.camera_alt, context.l10n.camera, context.colors.primary, _pickImageFromCamera),
-                  _attachOption(Icons.videocam, context.l10n.video2, context.colors.error, _pickVideo),
-                  _attachOption(Icons.insert_drive_file, context.l10n.file2, sem.warning, _pickFile),
-                  // Document sensible, à côté des fichiers : visionneuse
-                  // protégée seulement, ni transfert ni partage, copie signée
-                  // à l'enregistrement.
-                  _attachOption(
-                    Icons.verified_user_outlined,
-                    context.l10n.sensitiveDocument,
-                    context.colors.error,
-                    _pickSensitive,
-                  ),
+              _attachGrid([
+                _attachTile(Icons.photo_library_outlined, l10n.gallery, sem.info, _pickFromGallery),
+                _attachTile(Icons.photo_camera_outlined, l10n.camera, context.colors.primary, _pickImageFromCamera),
+                _attachTile(Icons.description_outlined, l10n.attachDocument, sem.warning, _pickFile),
+                _attachTile(Icons.music_note_outlined, l10n.music, context.colors.tertiary, _pickMusic),
+                _attachTile(Icons.location_on_outlined, l10n.location2, sem.success, _pickLocation),
+                _attachTile(Icons.person_outline, l10n.contact2, sem.info, _pickContact),
+                // Voisin de « position » : c'est là que vit le réflexe « je
+                // partage où je suis ». Une position est un instantané, un
+                // trajet un engagement à confirmer son arrivée.
+                _attachTile(Icons.route_outlined, l10n.attachTrip, context.colors.primary, _startTrip),
               ]),
               AppSpacing.vGapMd,
-              _attachRow([
-                  _attachOption(
-                    Icons.location_on,
-                    context.l10n.location2,
-                    sem.success,
-                    _pickLocation,
-                  ),
-                  // Voisin de « position », parce que c'est là que vit déjà le
-                  // réflexe « je partage où je suis ». Mais l'objet est
-                  // différent : une position est un instantané, un trajet est
-                  // un engagement à confirmer son arrivée.
-                  _attachOption(
-                    Icons.shield_outlined,
-                    // Libellé court : les entrées du menu sont côte à côte sous
-                    // une icône, « Trajets de confiance » y déborde.
-                    context.l10n.tripsShort,
-                    context.colors.primary,
-                    _startTrip,
-                  ),
-                  _attachOption(
-                    Icons.person,
-                    context.l10n.contact2,
-                    sem.info,
-                    _pickContact,
-                  ),
-                  _attachOption(
-                    Icons.music_note,
-                    context.l10n.music,
-                    context.colors.tertiary,
-                    _pickMusic,
-                  ),
-              ]),
-              AppSpacing.vGapMd,
-              // Coffre-fort : les fichiers trop gros pour une discussion (jusqu'à
-              // 1 Go), qui passent par le coffre et non par les médias. Trois
-              // places vides gardent l'alignement de la grille au-dessus.
-              _attachRow([
-                  _attachOption(
-                    Icons.lock_outline,
-                    context.l10n.safeboxShareAttach,
-                    context.colors.primary,
-                    _pickSafebox,
-                  ),
-                  for (var i = 0; i < 3; i += 1)
-                    Visibility(
-                      visible: false,
-                      maintainSize: true,
-                      maintainAnimation: true,
-                      maintainState: true,
-                      child: _attachOption(Icons.lock_outline, context.l10n.safeboxShareAttach, context.colors.primary, () {}),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+                child: Text(
+                  l10n.attachProtectedSection,
+                  style: context.text.labelMedium?.copyWith(color: context.colors.onSurfaceVariant),
+                ),
+              ),
+              AppSpacing.vGapSm,
+              // Hauteur commune : les deux cartes s'alignent même quand un
+              // titre passe sur deux lignes.
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Document sensible : visionneuse protégée seulement, ni
+                    // transfert ni partage, copie signée à l'enregistrement.
+                    Expanded(
+                      child: _attachProtected(
+                        Icons.verified_user_outlined,
+                        l10n.attachSensitiveTitle,
+                        l10n.attachSensitiveDetail,
+                        context.colors.error,
+                        _pickSensitive,
+                      ),
                     ),
-              ]),
+                    AppSpacing.hGapSm,
+                    // Coffre-fort : les fichiers trop gros pour une discussion,
+                    // qui passent par le coffre et non par les médias.
+                    Expanded(
+                      child: _attachProtected(
+                        Icons.lock_outline,
+                        l10n.safeboxShareAttach,
+                        l10n.attachSafeboxDetail,
+                        context.colors.primary,
+                        _pickSafebox,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              AppSpacing.vGapSm,
             ],
           ),
         ),
@@ -1349,53 +1354,147 @@ extension _ChatActions on _ChatDetailScreenState {
     );
   }
 
-  /// Une rangée du menu : chaque entrée y prend la même largeur. La première
-  /// en compte cinq depuis « Sensible » et doit tenir sur un écran de 360 dp
-  /// (5 × 64 dp dans les 328 dp que laisse la feuille).
-  ///
-  /// L'`Expanded` est posé ICI, sur l'enfant direct de la `Row`, et non dans
-  /// [_attachOption] : la rangée du coffre aligne ses colonnes avec des
-  /// entrées invisibles (`Visibility`), et un `Flexible` sous un `Visibility`
-  /// casse la construction de toute la feuille.
-  Widget _attachRow(List<Widget> entrees) => Row(
+  /// Grille de [colonnes] entrées de même largeur, alignée à gauche : la
+  /// dernière rangée se complète de cases vides, jamais d'entrées invisibles.
+  Widget _attachGrid(List<Widget> entrees, {int colonnes = 4}) {
+    final rangees = <Widget>[];
+    for (var i = 0; i < entrees.length; i += colonnes) {
+      final rang = entrees.sublist(i, i + colonnes > entrees.length ? entrees.length : i + colonnes);
+      rangees.add(Row(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [for (final e in entrees) Expanded(child: e)],
-      );
+        children: [
+          for (final e in rang) Expanded(child: e),
+          for (var k = rang.length; k < colonnes; k++) const Expanded(child: SizedBox()),
+        ],
+      ));
+    }
+    return Column(mainAxisSize: MainAxisSize.min, children: rangees);
+  }
 
-  /// Une entrée du menu, à retrait latéral réduit (voir [_attachRow]).
-  Widget _attachOption(IconData icon, String label, Color color, VoidCallback onTap) {
-    return InkWell(
-      onTap: () {
-        Navigator.pop(context);
-        onTap();
-      },
-      borderRadius: AppRadius.brSm,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.xs,
-          vertical: AppSpacing.sm,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircleAvatar(radius: 28, backgroundColor: color.withAlpha(30), child: Icon(icon, color: color)),
-            AppSpacing.vGapSm,
-            Text(
-              label,
-              style: context.text.bodySmall,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-            ),
-          ],
+  /// Une entrée de la grille : pastille arrondie teintée, libellé dessous.
+  Widget _attachTile(IconData icon, String label, Color color, VoidCallback onTap) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: () {
+          Navigator.pop(context);
+          onTap();
+        },
+        borderRadius: AppRadius.brMd,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: AppSpacing.sm),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(color: color.withAlpha(28), borderRadius: AppRadius.brLg),
+                child: Icon(icon, color: color, size: 26),
+              ),
+              AppSpacing.vGapSm,
+              Text(
+                label,
+                style: context.text.bodySmall?.copyWith(fontWeight: FontWeight.w500),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
-  Future<void> _pickImageFromGallery() async {
-    final items = await _pickPhotoItems(ChatRepository.maxAlbumItems);
+  /// Une carte d'envoi protégé : ce que c'est, et ce que ça garantit.
+  Widget _attachProtected(IconData icon, String titre, String detail, Color color, VoidCallback onTap) {
+    return Semantics(
+      button: true,
+      label: '$titre. $detail',
+      excludeSemantics: true,
+      child: Material(
+        color: color.withAlpha(18),
+        borderRadius: AppRadius.brMd,
+        child: InkWell(
+          onTap: () {
+            Navigator.pop(context);
+            onTap();
+          },
+          borderRadius: AppRadius.brMd,
+          // Icône au-dessus : le titre a toute la largeur de la carte
+          // (« Document sensible » ne tenait pas à côté de l'icône sur un
+          // écran de 360 dp).
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, color: color, size: 24),
+                AppSpacing.vGapSm,
+                Text(
+                  titre,
+                  style: context.text.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  detail,
+                  style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Galerie : photos et vidéos ensemble, dans un même envoi (album mixte).
+  Future<void> _pickFromGallery() async {
+    final limit = ChatRepository.maxAlbumItems;
+    final picked = await _picker.pickMultipleMedia(
+      maxWidth: _kChatPhotoMaxSide,
+      maxHeight: _kChatPhotoMaxSide,
+      limit: limit < 2 ? 2 : limit,
+    );
+    if (picked.isEmpty) return;
+    if (picked.length > limit && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${context.l10n.maxMedias(limit)} ${context.l10n.albumFirstOnly(limit)}'),
+        ),
+      );
+    }
+    final retenus = picked.take(limit).toList();
+    final videos = await _videoItemsFrom([for (final x in retenus) if (_estVideo(x)) x]);
+    final items = <AlbumSendItem>[];
+    var v = 0;
+    for (final x in retenus) {
+      if (!_estVideo(x)) {
+        items.add(AlbumSendItem(file: File(x.path), type: 1));
+      } else {
+        // Une vidéo écartée (trop lourde, proposée au coffre) laisse sa place.
+        while (v < videos.length && videos[v].file.path != x.path) {
+          v++;
+        }
+        if (v < videos.length) items.add(videos[v++]);
+      }
+    }
     await _composeAndSendMedia(items);
+  }
+
+  /// Le sélecteur rend un mélange : la nature se lit au type MIME, à défaut à
+  /// l'extension.
+  static bool _estVideo(XFile x) {
+    final mime = x.mimeType ?? lookupMimeType(x.path) ?? lookupMimeType(x.name) ?? '';
+    return mime.startsWith('video/');
   }
 
   /// Photos de la galerie, au plus [limit] (le surplus est signalé).
@@ -1444,7 +1543,7 @@ extension _ChatActions on _ChatDetailScreenState {
     final result = await Navigator.push<CameraResult>(
       context,
       MaterialPageRoute(
-        builder: (_) => CameraScreen(onPickFromGallery: _pickImageFromGallery),
+        builder: (_) => CameraScreen(onPickFromGallery: _pickFromGallery),
       ),
     );
     if (result == null || !mounted) return;
@@ -1457,11 +1556,6 @@ extension _ChatActions on _ChatDetailScreenState {
     await _composeAndSendMedia(
       [AlbumSendItem(file: File(result.file.path), type: type, duration: durSec)],
     );
-  }
-
-  Future<void> _pickVideo() async {
-    final items = await _pickVideoItems(ChatRepository.maxAlbumItems);
-    await _composeAndSendMedia(items);
   }
 
   /// Vidéos de la galerie, au plus [limit] ; les trop lourdes sont écartées
@@ -1482,7 +1576,13 @@ extension _ChatActions on _ChatDetailScreenState {
       );
     }
 
-    final limited = picked.take(limit).toList();
+    return _videoItemsFrom(picked.take(limit).toList());
+  }
+
+  /// Les vidéos choisies, prêtes à partir : les trop lourdes pour une
+  /// discussion sont écartées et proposées par le coffre-fort.
+  Future<List<AlbumSendItem>> _videoItemsFrom(List<XFile> limited) async {
+    if (limited.isEmpty) return const [];
     final items = <AlbumSendItem>[];
     final tropLourdes = <({File file, String? name, int estime})>[];
     for (final x in limited) {

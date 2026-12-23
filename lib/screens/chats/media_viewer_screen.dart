@@ -7,6 +7,8 @@ import '../../widgets/video/double_tap_seek_overlay.dart';
 import '../../widgets/video/video_speed_memory.dart';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
+import '../../core/e2ee/e2ee_service.dart';
+import '../../core/services/media_cache_service.dart';
 import '../../core/services/alanya_media_export_service.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_theme.dart';
@@ -127,10 +129,22 @@ class _MediaViewerScreenState extends State<MediaViewerScreen> {
 
     if (item.isExpired) return;
 
-    final hasLocal =
-        item.localPath != null && File(item.localPath!).existsSync();
+    var local = item.localPath;
+    var hasLocal = local != null && File(local).existsSync();
+    // Fichier chiffré : il ne se lit pas en flux, on le télécharge et le
+    // déchiffre d'abord.
+    if (!hasLocal && (E2eeService.maybeInstance?.estMediaChiffre(item.networkUrl) ?? false)) {
+      local = await MediaCacheService().ensureCached(item.networkUrl!);
+      hasLocal = local != null;
+      if (!mounted) return;
+      if (!hasLocal) {
+        setState(() => _videoFailed.add(index));
+        return;
+      }
+      if (_videos[index] != null) return;
+    }
     final video = hasLocal
-        ? VideoPlayerController.file(File(item.localPath!))
+        ? VideoPlayerController.file(File(local!))
         : VideoPlayerController.networkUrl(
             Uri.parse(item.networkUrl ?? ''),
           );
@@ -338,6 +352,21 @@ class _MediaViewerScreenState extends State<MediaViewerScreen> {
         item.localPath != null && File(item.localPath!).existsSync();
     if (hasLocal) {
       return InteractiveViewer(child: Image.file(File(item.localPath!)));
+    }
+    if (E2eeService.maybeInstance?.estMediaChiffre(item.networkUrl) ?? false) {
+      return FutureBuilder<String?>(
+        future: MediaCacheService().ensureCached(item.networkUrl!),
+        builder: (context, snap) {
+          if (snap.connectionState != ConnectionState.done) {
+            return const CircularProgressIndicator(color: AppColors.white);
+          }
+          final chemin = snap.data;
+          if (chemin == null) {
+            return Icon(Icons.broken_image, color: AppColors.white.withValues(alpha: 0.54), size: 64);
+          }
+          return InteractiveViewer(child: Image.file(File(chemin)));
+        },
+      );
     }
     return InteractiveViewer(
       child: CachedNetworkImage(

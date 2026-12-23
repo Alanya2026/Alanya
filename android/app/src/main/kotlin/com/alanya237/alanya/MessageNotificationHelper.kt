@@ -31,6 +31,18 @@ object MessageNotificationHelper {
 
     private val bufferLock = Any()
 
+    // Textes déchiffrés arrivés AVANT la notification de leur message : le
+    // déchiffrement (isolate Dart) a devancé `showMessage` (service natif).
+    // En mémoire seulement — jamais sur disque, c'est le texte en clair —,
+    // 50 au plus, 10 minutes chacun. Sous [bufferLock].
+    private const val TAG_E2EE = "NotifE2ee"
+    private const val MAX_TEXTES_EN_ATTENTE = 50
+    private const val VALIDITE_TEXTE_MS = 10 * 60 * 1000L
+    private val textesEnAttente = object : LinkedHashMap<Int, Pair<String, Long>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Int, Pair<String, Long>>?): Boolean =
+            size > MAX_TEXTES_EN_ATTENTE
+    }
+
     // v3 : introduit un son de notification. Les canaux Android étant
     // immuables une fois créés, on change d'ID (et on supprime l'ancien) pour
     // que le son s'applique sans réinstallation.
@@ -89,19 +101,21 @@ object MessageNotificationHelper {
         val senderName = data["senderName"]?.takeIf { it.isNotBlank() }
             ?: if (isGroup) "Alanya" else (data["title"] ?: "Alanya")
         val rawBody = data["body"] ?: ""
+        // Message chiffré déjà ouvert par l'app ou l'isolate des notifications :
+        // son vrai texte attend ici, il remplace le libellé neutre du serveur.
+        val texteDechiffre = if (data["enc"] == "1" && msgID > 0) prendreTexteEnAttente(msgID) else null
         // Le serveur préfixe déjà `Nom: ` pour iOS / FCM système. MessagingStyle
         // réaffiche le nom via Person : re-préfixer donnait « Nom: Nom: Nom: ».
-        val displayBody = if (isGroup) {
-            stripLeadingSenderPrefix(senderName, rawBody)
-        } else {
-            rawBody
+        val displayBody = when {
+            texteDechiffre != null -> texteDechiffre
+            isGroup -> stripLeadingSenderPrefix(senderName, rawBody)
+            else -> rawBody
         }
         // Le serveur a déjà assaini ces deux URLs (sanitizeAvatarUrl) : ce qui
         // arrive ici est soit une URL https utilisable, soit une chaîne vide.
         val senderAvatar = data["senderAvatar"]?.trim().orEmpty()
         val groupAvatar = data["groupAvatar"]?.trim().orEmpty()
 
-        val buffer = appendBuffer(context, convId, senderName, displayBody, msgID, avatar = senderAvatar)
         val listSound = resolveListMessageSound(context, data["senderId"].orEmpty())
         val channelId = ensureMessageChannel(context, listSound)
         if (listSound?.customPath != null) {
@@ -124,18 +138,24 @@ object MessageNotificationHelper {
         // Conservés pour qu'une réécriture après réponse rapide n'appauvrisse pas
         // les extras du PendingIntent de contenu.
         persistOpenExtras(context, convId, openExtras)
-        postNotification(
-            context,
-            convId,
-            isGroup,
-            groupName,
-            senderName,
-            displayBody,
-            buffer,
-            openExtras,
-            channelId = channelId,
-            groupAvatar = groupAvatar,
-        )
+        // Ajout et affichage d'un seul tenant : [remplacerTexte] réécrit la même
+        // notification depuis un autre fil. Entre les deux, il pourrait poser son
+        // texte, aussitôt recouvert par un affichage parti d'un tampon plus ancien.
+        synchronized(bufferLock) {
+            val buffer = appendBuffer(context, convId, senderName, displayBody, msgID, avatar = senderAvatar)
+            postNotification(
+                context,
+                convId,
+                isGroup,
+                groupName,
+                senderName,
+                displayBody,
+                buffer,
+                openExtras,
+                channelId = channelId,
+                groupAvatar = groupAvatar,
+            )
+        }
         NotificationDedupHelper.markShown(context, msgID, eventId)
 
         // La notification est déjà affichée. Si une photo manque au cache, on la
@@ -168,6 +188,86 @@ object MessageNotificationHelper {
                     groupAvatar = groupAvatar,
                 )
             }
+        }
+    }
+
+    /**
+     * Remplace le texte du message [msgID] — le libellé neutre d'un message
+     * chiffré — par [texte], déchiffré sur l'appareil. Appelé par le pont Dart
+     * (`pont_notifications`), depuis l'app ou l'isolate des notifications.
+     *
+     * - Ligne trouvée : texte remplacé et rangé ; la notification est réécrite
+     *   sans sonner (`alertOnce`) si elle est encore affichée. Balayée, elle
+     *   n'est pas ressuscitée.
+     * - Ligne absente : soit `showMessage` n'est pas encore passé (le
+     *   déchiffrement l'a devancé), soit la conversation a été lue. Dans les
+     *   deux cas on ne poste rien ; le texte attend en mémoire, et ne servira
+     *   que si `showMessage` arrive pour ce message.
+     *
+     * Rend `true` si la notification a été réécrite.
+     */
+    fun remplacerTexte(context: Context, convId: Int, msgID: Int, texte: String): Boolean {
+        if (convId <= 0 || msgID <= 0 || texte.isBlank()) return false
+        synchronized(bufferLock) {
+            val list = readBufferUnlocked(context, convId)
+            val idx = list.indexOfFirst { it.msgID == msgID && !it.isOutgoing }
+            if (idx < 0) {
+                textesEnAttente[msgID] = texte to System.currentTimeMillis()
+                Log.d(TAG_E2EE, "texte en attente msgID=$msgID conv=$convId")
+                return false
+            }
+            if (list[idx].body == texte) return false
+            val fresh = list.toMutableList().also { it[idx] = it[idx].copy(body = texte) }
+            persistBufferUnlocked(context, convId, fresh)
+            if (!isConversationNotificationActive(context, convId)) {
+                Log.d(TAG_E2EE, "texte rangé, notification absente msgID=$msgID conv=$convId")
+                return false
+            }
+            val fallbackSender = fresh[idx].sender
+            val openExtras = readOpenExtras(context, convId, false, "", fallbackSender)
+            val isGroup = openExtras[EXTRA_IS_GROUP] == "1"
+            val groupName = openExtras[EXTRA_GROUP_NAME].orEmpty()
+            val senderName = openExtras[EXTRA_SENDER_NAME]?.takeIf { it.isNotBlank() } ?: fallbackSender
+            // Même canal que l'affichage d'origine : un changement de canal
+            // ferait poster une notification neuve, donc sonner.
+            val channelId = ensureMessageChannel(
+                context,
+                resolveListMessageSound(context, openExtras["senderId"].orEmpty()),
+            )
+            postNotification(
+                context,
+                convId,
+                isGroup,
+                groupName,
+                senderName,
+                fresh.last().body,
+                fresh,
+                openExtras,
+                alertOnce = true,
+                channelId = channelId,
+                groupAvatar = openExtras["groupAvatar"].orEmpty(),
+            )
+            Log.i(TAG_E2EE, "texte posé msgID=$msgID conv=$convId")
+            return true
+        }
+    }
+
+    /** Le texte déchiffré qui attendait ce message, s'il est encore valable. */
+    private fun prendreTexteEnAttente(msgID: Int): String? {
+        synchronized(bufferLock) {
+            val (texte, le) = textesEnAttente.remove(msgID) ?: return null
+            return if (System.currentTimeMillis() - le <= VALIDITE_TEXTE_MS) texte else null
+        }
+    }
+
+    private fun isConversationNotificationActive(context: Context, convId: Int): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return false
+        val tag = "conv_$convId"
+        return try {
+            nm.activeNotifications.any { it.tag == tag }
+        } catch (_: Exception) {
+            true
         }
     }
 

@@ -316,6 +316,7 @@ class MainActivity : FlutterFragmentActivity() {
         SecureStorageBridge.attach(flutterEngine.dartExecutor.binaryMessenger, this)
         // La compression vidéo (VideoTranscodeBridge) est branchée sur chaque
         // moteur, celui-ci compris, par TalkyApplication (07/12/2026).
+        FichierChiffreBridge.attach(flutterEngine.dartExecutor.binaryMessenger)
 
         notificationOpenChannel = MethodChannel(
             flutterEngine.dartExecutor.binaryMessenger,

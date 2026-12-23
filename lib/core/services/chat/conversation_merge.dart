@@ -2,6 +2,7 @@ import '../../utils/safebox_share_payload.dart';
 import 'package:drift/drift.dart';
 
 import '../../db/app_database.dart';
+import '../../e2ee/e2ee_affichage.dart';
 import '../../../talky_models.dart';
 import '../../utils/audio_message_kind.dart';
 import '../../utils/contact_payload.dart';
@@ -83,10 +84,32 @@ class ConversationMerge {
       }
     }
 
+    // Message chiffré : le serveur n'en connaît que « 🔒 Message chiffré »,
+    // daté de son horloge un instant après le message. Le vrai aperçu est
+    // celui calculé ici depuis le texte déchiffré : on le garde.
+    if (local.lastMessage != null &&
+        local.lastMessage!.isNotEmpty &&
+        local.lastMessage != kE2eeApercuServeur &&
+        e2eeApercuGeneriqueDuMeme(server.lastMessage, serverAt, localAt)) {
+      companion = companion.copyWith(
+        lastMessage: Value(local.lastMessage),
+        lastMessageAt: Value(local.lastMessageAt),
+        lastMessageType: Value(local.lastMessageType),
+      );
+    }
+
     final localLast = local.lastMessage;
     // Préserver l'aperçu « supprimé » local face à un catch-up HTTP qui
-    // renverrait encore le contenu d'avant suppression.
+    // renverrait encore le contenu d'avant suppression — pour CE message-là
+    // seulement. Un aperçu serveur nettement plus récent décrit un message
+    // arrivé depuis : le recouvrir de « supprimé » l'affichait comme effacé
+    // (et le réducteur, voyant un aperçu plus récent que ses messages, ne le
+    // corrigeait pas).
+    final serveurPlusRecent = serverAt != null &&
+        localAt != null &&
+        serverAt.difference(localAt) > const Duration(seconds: 3);
     if (isDeletedPreview(localLast) &&
+        !serveurPlusRecent &&
         companion.lastMessage.present &&
         !isDeletedPreview(companion.lastMessage.value)) {
       companion = companion.copyWith(lastMessage: const Value(deletedPreview));

@@ -3721,6 +3721,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Only used to recover your password';
 
   @override
+  String get signupEmailRequiredHint => 'Email address';
+
+  @override
+  String get signupEmailRequiredSubtitle =>
+      'Required: used to recover your password';
+
+  @override
   String get signupNoEmailWarningTitle => 'No email address';
 
   @override
@@ -6643,6 +6650,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errCodeRegisterRateLimited =>
       'Too many sign-up attempts. Try again later.';
+
+  @override
+  String get errCodeEmailRequired =>
+      'An email address is required to create an account.';
 
   @override
   String get errCodeInvalidCredentials => 'Incorrect sign-in details.';
@@ -10710,6 +10721,60 @@ class AppLocalizationsEn extends AppLocalizations {
       'Already light: compressing would save almost nothing.';
 
   @override
+  String get e2eeMessageEnAttente => '🔒 Waiting for this message…';
+
+  @override
+  String get e2eeApercuChiffre => '🔒 Encrypted message';
+
+  @override
+  String get e2eeMediaNonChiffre =>
+      'In this conversation, texts are end-to-end encrypted; photos and files are not yet.';
+
+  @override
+  String get e2eeBanniereDebut =>
+      'From here on, messages, photos and files in this chat are end-to-end encrypted.';
+
+  @override
+  String get e2eeCodeSecuriteTitre => 'Security code';
+
+  @override
+  String get e2eeCodeSecuriteMenu => 'Security code';
+
+  @override
+  String e2eeCodeSecuriteExplication(String nom) {
+    return 'Compare these numbers with the ones shown on $nom\'s phone, by voice or in person. If they match, your messages can only be read by the two of you.';
+  }
+
+  @override
+  String get e2eeCodeSecuriteManquants =>
+      'Some devices have not published their keys yet: this code may differ from your contact\'s. Try again later.';
+
+  @override
+  String get e2eeCodeIndisponible =>
+      'The security code is not available for this chat.';
+
+  @override
+  String get e2eeMarquerVerifie => 'Mark as verified';
+
+  @override
+  String get e2eeRetirerVerification => 'Remove verification';
+
+  @override
+  String get e2eeVerifie => 'Verified';
+
+  @override
+  String get e2eeVerifieExplication =>
+      'You compared this code. The mark disappears by itself if a key changes.';
+
+  @override
+  String e2eeAlerteCleChangee(String nom) {
+    return '$nom\'s security code changed: new device or reinstall.';
+  }
+
+  @override
+  String get e2eeAlerteVerifier => 'Verify';
+
+  @override
   String get safeboxDesktopTitle => 'SafeBox on your computer';
 
   @override
@@ -11465,4 +11530,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeboxPinErase => 'Delete';
+
+  @override
+  String get attachDocument => 'Document';
+
+  @override
+  String get attachTrip => 'Trip';
+
+  @override
+  String get attachProtectedSection => 'Protected sharing';
+
+  @override
+  String get attachSensitiveTitle => 'Sensitive document';
+
+  @override
+  String get attachSensitiveDetail => 'View only, no forwarding';
+
+  @override
+  String get attachSafeboxDetail => 'Large files, up to 1 GB';
+
+  @override
+  String get e2eeGroupeTitre => 'End-to-end encryption';
+
+  @override
+  String get e2eeGroupeLigneTitre => 'Encryption';
+
+  @override
+  String get e2eeGroupeLigneActif =>
+      'Messages and files are end-to-end encrypted. Tap to learn more.';
+
+  @override
+  String get e2eeGroupeFeuilleTitreActif => 'End-to-end encrypted';
+
+  @override
+  String get e2eeGroupeFeuilleTitreInactif => 'Not encrypted yet';
+
+  @override
+  String get e2eeGroupeFeuilleTexteActif =>
+      'Messages, photos, videos and files in this group can only be read by its members. Not even Alanya can read them. A member who has not updated Alanya yet will read them after updating.';
+
+  @override
+  String get e2eeGroupeFeuilleTexteInactif =>
+      'The group will switch to end-to-end encryption as soon as a member opens it with an up-to-date version of Alanya, with nothing to do. Messages already sent will stay as they are.';
+
+  @override
+  String e2eeGroupeActiveLe(String date) {
+    return 'Encrypted since $date';
+  }
+
+  @override
+  String get e2eeGroupeRetireNeLitPlus =>
+      'A member removed from the group cannot read later messages';
+
+  @override
+  String get e2eeGroupeChangerCleTitre => 'Change the group key?';
+
+  @override
+  String get e2eeGroupeChangerCleTexte =>
+      'Only do this if a member\'s phone has been lost or stolen. Members receive the new key automatically; messages already received stay readable.';
+
+  @override
+  String get e2eeGroupeChangerCleConfirmer => 'Change key';
+
+  @override
+  String get e2eeGroupeCleNonChangee =>
+      'The key could not be changed. Please try again.';
+
+  @override
+  String get errCodeE2eeMiseAJourRequise =>
+      'This member must update Alanya first.';
+
+  @override
+  String get groupInviteMiseAJourRequise =>
+      'Update Alanya first to join this group.';
+
+  @override
+  String get e2eeGroupeInactif =>
+      'This group will be encrypted automatically, with nothing to do.';
+
+  @override
+  String get e2eeGroupeChangerCle => 'Change group key';
+
+  @override
+  String get e2eeGroupeCleChangee => 'New key sent to members.';
+
+  @override
+  String get e2eeGroupeEnAttenteCle => '🔒 Waiting for the group key…';
+
+  @override
+  String get miseAJourRequiseTitre => 'Update Alanya';
+
+  @override
+  String get miseAJourRequiseTexte =>
+      'This version of Alanya is no longer supported. Install the new version to keep sending and receiving messages. Your conversations stay on this phone.';
+
+  @override
+  String get miseAJourRequiseBouton => 'Download the update';
+
+  @override
+  String get miseAJourRequiseLienEchec =>
+      'Couldn\'t open the link. Copy it into your browser:';
 }

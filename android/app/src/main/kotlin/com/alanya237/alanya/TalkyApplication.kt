@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.SharedPreferences
 import android.util.Log
 import com.alanya237.enginehook.AlanyaEngineHookPlugin
+import com.alanya237.notifbridge.NotifBridge
 import com.hiennv.flutter_callkit_incoming.CallkitConstants
 import com.hiennv.flutter_callkit_incoming.CallkitEventCallback
 import com.hiennv.flutter_callkit_incoming.CallkitNotificationService
@@ -90,6 +91,11 @@ class TalkyApplication : Application() {
                 video.dispose()
                 documents.dispose()
             }
+        }
+        // Texte déchiffré des messages chiffrés : le plugin du pont, présent dans
+        // tous les moteurs Flutter, ne voit pas les classes de l'app.
+        NotifBridge.remplacerTexte = { ctx, conv, msgID, texte ->
+            MessageNotificationHelper.remplacerTexte(ctx, conv, msgID, texte)
         }
     }
 

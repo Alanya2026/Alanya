@@ -2,6 +2,29 @@
 part of '../talky_api_client.dart';
 
 extension AuthApi on TalkyApiClient {
+  /// L'inscription exige-t-elle une adresse e-mail ? Endpoint public, réglé
+  /// depuis le back-office.
+  ///
+  /// `null` quand le serveur ne répond pas ou ne connaît pas encore la route :
+  /// l'écran garde alors l'e-mail facultatif, et la garde de `register` tranche
+  /// à l'envoi (`EMAIL_REQUIRED`).
+  Future<bool?> fetchRegisterEmailRequired() async {
+    try {
+      final response = await _client
+          .get(
+            Uri.parse('${TalkyApiClient.baseUrl}/auth/register-config'),
+            headers: _headersPublics,
+          )
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode != 200) return null;
+      final data = jsonDecode(response.body);
+      final exige = data is Map ? data['emailRequired'] : null;
+      return exige is bool ? exige : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<Map<String, dynamic>> register({
     String? email,
     required String password,
@@ -16,7 +39,7 @@ extension AuthApi on TalkyApiClient {
     final cleanEmail = email?.trim();
     final response = await _client.post(
       Uri.parse('${TalkyApiClient.baseUrl}/auth/register'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headersPublics,
       body: jsonEncode({
         if (cleanEmail != null && cleanEmail.isNotEmpty) 'email': cleanEmail,
         'password': password,
@@ -33,6 +56,7 @@ extension AuthApi on TalkyApiClient {
     final data = _parseResponse(response);
     _accessToken  = data['accessToken'];
     _refreshToken = data['refreshToken'];
+    _generationJetons++;
     return data as Map<String, dynamic>;
   }
 
@@ -46,7 +70,7 @@ extension AuthApi on TalkyApiClient {
     final deviceModel = await TalkyApiClient._currentDeviceModel();
     final response = await _client.post(
       Uri.parse('${TalkyApiClient.baseUrl}/auth/login'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headersPublics,
       body: jsonEncode({
         'alanyaPhone': alanyaPhone,
         'password': password,
@@ -60,6 +84,7 @@ extension AuthApi on TalkyApiClient {
     final data = _parseResponse(response);
     _accessToken  = data['accessToken'];
     _refreshToken = data['refreshToken'];
+    _generationJetons++;
     return data as Map<String, dynamic>;
   }
 
@@ -69,7 +94,7 @@ extension AuthApi on TalkyApiClient {
   Future<Map<String, dynamic>> requestPasswordReset(String email) async {
     final response = await _client.post(
       Uri.parse('${TalkyApiClient.baseUrl}/auth/forgot-password'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headersPublics,
       body: jsonEncode({'email': email}),
     );
     return _parseResponse(response);
@@ -79,7 +104,7 @@ extension AuthApi on TalkyApiClient {
   Future<Map<String, dynamic>> validateOTP(String email, String otp) async {
     final response = await _client.post(
       Uri.parse('${TalkyApiClient.baseUrl}/auth/validate-otp'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headersPublics,
       body: jsonEncode({'email': email, 'otp': otp}),
     );
     return _parseResponse(response);
@@ -94,7 +119,7 @@ extension AuthApi on TalkyApiClient {
   }) async {
     final response = await _client.post(
       Uri.parse('${TalkyApiClient.baseUrl}/auth/recovery-code/validate'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headersPublics,
       body: jsonEncode({
         'alanyaPhone': alanyaPhone,
         'recoveryCode': recoveryCode,
@@ -141,7 +166,7 @@ extension AuthApi on TalkyApiClient {
     final deviceModel = enrole ? await TalkyApiClient._currentDeviceModel() : null;
     final response = await _client.post(
       Uri.parse('${TalkyApiClient.baseUrl}/auth/reset-password-confirm'),
-      headers: {'Content-Type': 'application/json'},
+      headers: _headersPublics,
       body: jsonEncode({
         'resetToken': resetToken,
         'newPassword': newPassword,
@@ -604,6 +629,9 @@ extension AuthApi on TalkyApiClient {
   void logout() {
     _accessToken  = null;
     _refreshToken = null;
+    // Une lecture du stockage commencée avant ne doit pas ressusciter la
+    // session (voir _generationJetons).
+    _generationJetons++;
     _cachedIceServers = null;
     _iceServersExpiresAt = null;
     disconnectSocket();

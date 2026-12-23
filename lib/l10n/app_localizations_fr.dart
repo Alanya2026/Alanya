@@ -3756,6 +3756,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'Uniquement pour récupérer votre mot de passe';
 
   @override
+  String get signupEmailRequiredHint => 'Adresse e-mail';
+
+  @override
+  String get signupEmailRequiredSubtitle =>
+      'Obligatoire : elle sert à récupérer votre mot de passe';
+
+  @override
   String get signupNoEmailWarningTitle => 'Sans adresse e-mail';
 
   @override
@@ -6715,6 +6722,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get errCodeRegisterRateLimited =>
       'Trop de créations de compte. Réessayez plus tard.';
+
+  @override
+  String get errCodeEmailRequired =>
+      'Une adresse e-mail est obligatoire pour créer un compte.';
 
   @override
   String get errCodeInvalidCredentials =>
@@ -10827,6 +10838,60 @@ class AppLocalizationsFr extends AppLocalizations {
       'Déjà léger : la compression n\'y gagnerait presque rien.';
 
   @override
+  String get e2eeMessageEnAttente => '🔒 En attente de ce message…';
+
+  @override
+  String get e2eeApercuChiffre => '🔒 Message chiffré';
+
+  @override
+  String get e2eeMediaNonChiffre =>
+      'Dans cette conversation, les textes sont chiffrés de bout en bout ; les photos et fichiers ne le sont pas encore.';
+
+  @override
+  String get e2eeBanniereDebut =>
+      'À partir d\'ici, les messages, les photos et les fichiers de cette discussion sont chiffrés de bout en bout.';
+
+  @override
+  String get e2eeCodeSecuriteTitre => 'Code de sécurité';
+
+  @override
+  String get e2eeCodeSecuriteMenu => 'Code de sécurité';
+
+  @override
+  String e2eeCodeSecuriteExplication(String nom) {
+    return 'Comparez ces chiffres avec ceux affichés sur le téléphone de $nom, de vive voix ou en personne. S\'ils sont identiques, vos messages ne peuvent être lus que par vous deux.';
+  }
+
+  @override
+  String get e2eeCodeSecuriteManquants =>
+      'Certains appareils n\'ont pas encore publié leurs clés : ce code peut différer de celui de votre correspondant. Réessayez plus tard.';
+
+  @override
+  String get e2eeCodeIndisponible =>
+      'Le code de sécurité n\'est pas disponible pour cette discussion.';
+
+  @override
+  String get e2eeMarquerVerifie => 'Marquer comme vérifié';
+
+  @override
+  String get e2eeRetirerVerification => 'Retirer la vérification';
+
+  @override
+  String get e2eeVerifie => 'Vérifié';
+
+  @override
+  String get e2eeVerifieExplication =>
+      'Vous avez comparé ce code. La marque disparaît d\'elle-même si une clé change.';
+
+  @override
+  String e2eeAlerteCleChangee(String nom) {
+    return 'Le code de sécurité de $nom a changé : nouvel appareil ou réinstallation.';
+  }
+
+  @override
+  String get e2eeAlerteVerifier => 'Vérifier';
+
+  @override
   String get safeboxDesktopTitle => 'Coffre-fort sur ordinateur';
 
   @override
@@ -11587,4 +11652,104 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safeboxPinErase => 'Effacer';
+
+  @override
+  String get attachDocument => 'Document';
+
+  @override
+  String get attachTrip => 'Trajet';
+
+  @override
+  String get attachProtectedSection => 'Envois protégés';
+
+  @override
+  String get attachSensitiveTitle => 'Document sensible';
+
+  @override
+  String get attachSensitiveDetail => 'Lecture seule, sans transfert';
+
+  @override
+  String get attachSafeboxDetail => 'Gros fichiers, jusqu\'à 1 Go';
+
+  @override
+  String get e2eeGroupeTitre => 'Chiffrement de bout en bout';
+
+  @override
+  String get e2eeGroupeLigneTitre => 'Chiffrement';
+
+  @override
+  String get e2eeGroupeLigneActif =>
+      'Messages et fichiers chiffrés de bout en bout. Appuyez pour en savoir plus.';
+
+  @override
+  String get e2eeGroupeFeuilleTitreActif => 'Chiffré de bout en bout';
+
+  @override
+  String get e2eeGroupeFeuilleTitreInactif => 'Pas encore chiffré';
+
+  @override
+  String get e2eeGroupeFeuilleTexteActif =>
+      'Les messages, photos, vidéos et fichiers de ce groupe ne peuvent être lus que par ses membres. Même Alanya ne peut pas les lire. Un membre qui n\'a pas encore mis à jour Alanya les lira après sa mise à jour.';
+
+  @override
+  String get e2eeGroupeFeuilleTexteInactif =>
+      'Le groupe passera en chiffré de bout en bout dès qu\'un membre l\'ouvrira avec une version à jour d\'Alanya, sans rien à faire. Les messages déjà envoyés resteront tels quels.';
+
+  @override
+  String e2eeGroupeActiveLe(String date) {
+    return 'Chiffré depuis le $date';
+  }
+
+  @override
+  String get e2eeGroupeRetireNeLitPlus =>
+      'Un membre retiré du groupe ne peut pas lire les messages suivants';
+
+  @override
+  String get e2eeGroupeChangerCleTitre => 'Changer la clé du groupe ?';
+
+  @override
+  String get e2eeGroupeChangerCleTexte =>
+      'À faire seulement si le téléphone d\'un membre a été perdu ou volé. Les membres reçoivent la nouvelle clé automatiquement ; les messages déjà reçus restent lisibles.';
+
+  @override
+  String get e2eeGroupeChangerCleConfirmer => 'Changer la clé';
+
+  @override
+  String get e2eeGroupeCleNonChangee =>
+      'La clé n\'a pas pu être changée. Réessayez.';
+
+  @override
+  String get errCodeE2eeMiseAJourRequise =>
+      'Ce membre doit d\'abord mettre à jour Alanya.';
+
+  @override
+  String get groupInviteMiseAJourRequise =>
+      'Mettez d\'abord à jour Alanya pour rejoindre ce groupe.';
+
+  @override
+  String get e2eeGroupeInactif =>
+      'Ce groupe sera chiffré automatiquement, sans rien à faire.';
+
+  @override
+  String get e2eeGroupeChangerCle => 'Changer la clé du groupe';
+
+  @override
+  String get e2eeGroupeCleChangee => 'Nouvelle clé distribuée aux membres.';
+
+  @override
+  String get e2eeGroupeEnAttenteCle => '🔒 En attente de la clé du groupe…';
+
+  @override
+  String get miseAJourRequiseTitre => 'Mettez à jour Alanya';
+
+  @override
+  String get miseAJourRequiseTexte =>
+      'Cette version d\'Alanya n\'est plus prise en charge. Installez la nouvelle version pour continuer à envoyer et recevoir vos messages. Vos conversations restent sur ce téléphone.';
+
+  @override
+  String get miseAJourRequiseBouton => 'Télécharger la mise à jour';
+
+  @override
+  String get miseAJourRequiseLienEchec =>
+      'Impossible d\'ouvrir le lien. Copiez-le dans votre navigateur :';
 }

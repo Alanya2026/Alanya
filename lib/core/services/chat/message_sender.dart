@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
@@ -26,6 +27,10 @@ import '../video_codec_policy.dart';
 import '../video_upload_compressor.dart';
 import '../../utils/audio_message_kind.dart';
 import '../billing/entitlement_service.dart';
+import '../../e2ee/e2ee_charge.dart';
+import '../../e2ee/e2ee_fichier.dart';
+import '../media_cache_service.dart';
+import '../../e2ee/e2ee_service.dart';
 import '../../../talky_api_client.dart' show TalkyException;
 import '../../../talky_models.dart';
 import 'chat_api.dart';
@@ -405,6 +410,34 @@ class MessageSender {
       return;
     }
     if (!_outgoingAllowed()) return;
+
+    // Fichier chiffré transféré vers un fil en clair : son destinataire n'en
+    // aurait pas la clé. On renvoie la copie déchiffrée de cet appareil,
+    // comme un nouveau fichier. Vers un fil chiffré, l'adresse et la clé
+    // suffisent : la clé part dans la charge.
+    final e2ee = E2eeService.maybeInstance;
+    if (e2ee != null && e2ee.estMediaChiffre(mediaUrl) && !await e2ee.estChiffree(conversationID)) {
+      var local = localMediaPath;
+      if (local == null || !File(local).existsSync()) {
+        local = await MediaCacheService().ensureCached(mediaUrl);
+      }
+      if (local == null) {
+        debugPrint('[MessageSender] transfert d\'un fichier chiffré impossible : copie locale absente');
+        return;
+      }
+      return sendMediaFile(
+        conversationID: conversationID,
+        type: type,
+        file: File(local),
+        mediaName: mediaName,
+        mediaDuration: mediaDuration,
+        content: content,
+        isForwarded: isForwarded,
+        isViewOnce: isViewOnce,
+        sensible: sensible,
+      );
+    }
+
     final clientId = _newClientId();
     final localNow = DateTime.now();
     final now = localNow.toUtc();
@@ -856,11 +889,16 @@ class MessageSender {
       // recompresser à la reprise suivante.
       final toUpload =
           await _prepareMedia(clientId, file, type, conversationID);
+      // Conversation chiffrée : le fichier part chiffré, sa clé voyagera dans
+      // la charge du message. Seulement quand le fil l'est DÉJÀ — un fichier
+      // chiffré ne doit jamais accompagner un message parti en clair, son
+      // destinataire n'aurait pas la clé.
+      final fichier = await _chiffrerFichierSiBesoin(clientId, toUpload, conversationID);
       var attempt429 = 0;
       while (true) {
         try {
           final res = await _api.uploadMedia(
-            toUpload,
+            fichier?.chiffre ?? toUpload,
             onProgress: (p) => _setUploadProgress(clientId, p),
           );
           _setUploadProgress(clientId, null);
@@ -868,6 +906,10 @@ class MessageSender {
           final url = res['url'] as String?;
           if (url == null) {
             throw Exception(LocaleController.instance.l10n.invalidUploadResponse);
+          }
+          if (fichier != null) {
+            await E2eeService.maybeInstance!.noterCleMedia(url, fichier.cle);
+            await _supprimerSansBruit(fichier.chiffre);
           }
 
           await (_db.update(_db.localMessages)..where((m) => m.clientId.equals(clientId)))
@@ -916,12 +958,50 @@ class MessageSender {
             await Future.delayed(Duration(seconds: attempt429 == 1 ? 2 : 5));
             continue;
           }
+          if (fichier != null) await _supprimerSansBruit(fichier.chiffre);
           rethrow;
         }
       }
     } finally {
       _inFlightUploads.remove(clientId);
     }
+  }
+
+  /// Le fichier chiffré à envoyer à la place de [source], avec sa clé, ou
+  /// `null` s'il part tel quel (fil non chiffré, chiffrement absent).
+  Future<({File chiffre, Uint8List cle})?> _chiffrerFichierSiBesoin(
+    String clientId,
+    File source,
+    int conversationID,
+  ) async {
+    final e2ee = E2eeService.maybeInstance;
+    if (e2ee == null || !await e2ee.estChiffree(conversationID)) return null;
+    // Un appareil d'une version qui ne lit pas les fichiers chiffrés
+    // afficherait un fichier illisible : le fichier part alors comme avant,
+    // le message (légende, nom, vignette) restant chiffré. Jamais dans un
+    // groupe chiffré : ses appareils à jour lisent tous les fichiers chiffrés,
+    // les autres (en retard) ne reçoivent qu'un texte de remplacement — et le
+    // serveur y refuse tout fichier en clair.
+    if (!await e2ee.estGroupeChiffre(conversationID) &&
+        !await e2ee.appareilsLisentLesFichiers(conversationID)) {
+      debugPrint('[MessageSender] $clientId : un appareil ne lit pas encore les fichiers chiffrés');
+      return null;
+    }
+    final cle = nouvelleCleFichier();
+    // Même extension que l'original : le type déclaré au stockage s'en
+    // déduit, et il doit rester dans la liste des types acceptés.
+    final nom = source.path.split('/').last;
+    final point = nom.lastIndexOf('.');
+    final ext = point > 0 ? nom.substring(point) : '';
+    final chiffre = File('${Directory.systemTemp.path}/e2ee_${clientId}_${DateTime.now().microsecondsSinceEpoch}$ext');
+    await chiffrerFichier(source.path, chiffre.path, cle);
+    return (chiffre: chiffre, cle: cle);
+  }
+
+  static Future<void> _supprimerSansBruit(File f) async {
+    try {
+      if (f.existsSync()) await f.delete();
+    } catch (_) {}
   }
 
   /// Compresse la photo (1) ou la vidéo (2) d'un message en attente et bascule
@@ -1089,7 +1169,7 @@ class MessageSender {
       return;
     }
     MessagePathTracer.mark(clientId, 'socket_emit');
-    _api.sendSocketEvent(SocketEvents.messageSend, {
+    final payload = <String, dynamic>{
       'clientId': clientId,
       'conversationID': conversationID,
       if (content != null) 'content': content,
@@ -1114,7 +1194,30 @@ class MessageSender {
       // intention, pas une autorisation.
       if (mentions != null && mentions.isNotEmpty) 'mentions': mentions,
       if (mentionsAll) 'mentionsAll': true,
-    });
+    };
+    // Chemin d'avant le chiffrement, synchrone : compte non inscrit ou fil
+    // non chiffré, et aucune émission chiffrée en attente devant. Rien n'est
+    // attendu — l'émission reste le premier geste du chemin critique.
+    final e2ee = E2eeService.maybeInstance;
+    final peutEtreChiffre = e2ee != null &&
+        type != 10 &&
+        type != 11 &&
+        (e2ee.inscritEnMemoire || e2ee.estChiffreeEnMemoire(conversationID));
+    if (!peutEtreChiffre && _emissionsEnAttente == 0) {
+      _api.sendSocketEvent(SocketEvents.messageSend, payload);
+    } else {
+      // Émission en file : un message plus long à chiffrer ne doit pas passer
+      // derrière le suivant. Le corps ne renvoie rien — un `=>` renverrait le
+      // Future attendu (docs/e2ee, chapitre 26).
+      _emissionsEnAttente += 1;
+      _fileEmission = _fileEmission.then((_) async {
+        try {
+          await _emettre(payload, type: type);
+        } finally {
+          _emissionsEnAttente -= 1;
+        }
+      });
+    }
     // Marque la ligne comme « tout juste émise » → backoff outbox.
     _dao.touchEmitted(clientId);
     _ackWatchdog?.arm(clientId, conversationID);
@@ -1128,6 +1231,101 @@ class MessageSender {
           isSensitive: m.isSensitive,
           mediaProtection: m.mediaProtection,
         );
+
+  /// Émissions en cours, une par une.
+  Future<void> _fileEmission = Future<void>.value();
+  int _emissionsEnAttente = 0;
+
+  /// Émet `message:send`, chiffré quand la conversation l'est.
+  ///
+  /// Conversation chiffrée et chiffrement impossible (réseau, aucun appareil
+  /// du correspondant atteint) : RIEN ne part. La ligne reste en file, le
+  /// veilleur d'accusé la relancera — un message ne part jamais en clair dans
+  /// un fil chiffré.
+  Future<void> _emettre(Map<String, dynamic> payload, {required int type}) async {
+    try {
+      final chiffre = await _chiffrerSiBesoin(payload, type: type);
+      final fichierChiffre =
+          E2eeService.maybeInstance?.estMediaChiffre(payload['mediaUrl'] as String?) ?? false;
+      if (chiffre == null && fichierChiffre) {
+        // Fichier chiffré, message en clair : le destinataire n'aurait pas
+        // la clé. Ne peut arriver que sur un fil chiffré — on retient.
+        throw const _EnvoiRetenu('fichier chiffré, message non chiffré');
+      }
+      if (chiffre != null) {
+        payload
+          ..remove('content')
+          ..remove('replyToContent')
+          ..addAll(chiffre.versJson());
+        // Nom et vignette du fichier chiffré : dans la charge seulement.
+        if (fichierChiffre) {
+          payload
+            ..remove('mediaName')
+            ..remove('mediaThumb');
+        }
+      }
+      _api.sendSocketEvent(SocketEvents.messageSend, payload);
+    } on _EnvoiRetenu catch (e) {
+      debugPrint('[MessageSender] message ${payload['clientId']} retenu : ${e.raison}');
+    } catch (e) {
+      debugPrint('[MessageSender] émission ${payload['clientId']} : $e');
+    }
+  }
+
+  /// Le corps chiffré de ce message, ou `null` s'il part en clair.
+  ///
+  /// Aucun appel réseau pour un compte que le chiffrement n'a pas inscrit,
+  /// ni pour un groupe (les groupes viennent plus tard). Autocollant et
+  /// partage du coffre partent en clair : leur contenu est réécrit par le
+  /// serveur à partir de sa propre base.
+  Future<EnvoiChiffre?> _chiffrerSiBesoin(
+    Map<String, dynamic> payload, {
+    required int type,
+  }) async {
+    final e2ee = E2eeService.maybeInstance;
+    if (e2ee == null || type == 10 || type == 11) return null;
+    final conversationID = payload['conversationID'] as int;
+    final dejaChiffree = await e2ee.estChiffree(conversationID);
+    if (!dejaChiffree) {
+      if (!await e2ee.estInscrit()) return null;
+      final conv = await _dao.getConversation(conversationID);
+      if (conv == null || conv.isGroup) return null;
+    }
+    final replyToID = payload['replyToID'];
+    final replyToContent = payload['replyToContent'] as String?;
+    try {
+      final media = await e2ee.mediaPourCharge(
+        payload['mediaUrl'] as String?,
+        nom: payload['mediaName'] as String?,
+        vignette: payload['mediaThumb'] as String?,
+      );
+      return await e2ee
+          .chiffrer(
+            conversationID: conversationID,
+            moi: _myId(),
+            charge: ChargeE2ee(
+              id: payload['clientId'] as String,
+              conv: conversationID,
+              texte: payload['content'] as String?,
+              reponseA: replyToID?.toString(),
+              // Sans message cité (réponse à un statut, cité encore sans
+              // numéro), le destinataire ne retrouverait pas la citation.
+              citation: replyToID == null && (replyToContent?.isNotEmpty ?? false) ? replyToContent : null,
+              media: media,
+            ),
+          )
+          .timeout(const Duration(seconds: 30));
+    } catch (e) {
+      // Fil connu chiffré : on retient. Inconnu (première question au
+      // serveur en échec) : on part en clair ; si le fil l'était en fait, le
+      // serveur refuse (CONVERSATION_CHIFFREE) et le renvoi repartira
+      // chiffré.
+      if (dejaChiffree || await e2ee.estChiffree(conversationID)) {
+        throw _EnvoiRetenu('$e');
+      }
+      return null;
+    }
+  }
 
   String _newClientId() =>
       'c_${_myId()}_${DateTime.now().microsecondsSinceEpoch}_${Random().nextInt(99999)}';
@@ -1155,4 +1353,10 @@ class _PendingMediaUpload {
   final int? mediaDuration;
   final bool isForwarded;
   final DateTime clickSentAt;
+}
+
+/// Un message à chiffrer qui n'a pas pu l'être : il reste en file.
+class _EnvoiRetenu implements Exception {
+  const _EnvoiRetenu(this.raison);
+  final String raison;
 }

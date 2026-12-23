@@ -113,6 +113,9 @@ class MutedConversationsScreen extends StatelessWidget {
                       userName: name,
                       avatarUrl: avatar,
                       isGroup: conv.isGroup,
+                      // Sans lui, l'écran perdait tout ce qui tient au
+                      // correspondant : code de sécurité, alerte de clé.
+                      userId: conv.isGroup ? null : conversationOtherUserId(conv, myId),
                     ),
                   ),
                 ),

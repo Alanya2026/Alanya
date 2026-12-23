@@ -9,12 +9,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:mime/mime.dart' show lookupMimeType;
 import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:record/record.dart';
 import 'package:video_player/video_player.dart';
 import '../../core/db/app_database.dart';
+import '../../core/e2ee/e2ee_affichage.dart';
+import '../../core/e2ee/e2ee_service.dart';
+import 'e2ee_code_securite_screen.dart';
 import '../../core/call_limits.dart';
 import '../../core/db/chat_dao.dart' show decodeParticipants, mentionsUser;
 import '../../core/navigation/app_navigator.dart';
@@ -427,6 +431,79 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   /// extensions de cette librairie puissent déclencher un rebuild.
   void rebuild(VoidCallback fn) => setState(fn);
 
+  /// Date à partir de laquelle ce fil est chiffré de bout en bout, d'après cet
+  /// appareil ; `null` tant qu'il est en clair. Pose la bannière « chiffré à
+  /// partir d'ici » et retire « Modifier » (le serveur la refuserait).
+  DateTime? get _e2eeDepuis {
+    final convId = _convId;
+    if (convId == null) return null;
+    return E2eeService.maybeInstance?.conversationsChiffrees.value[convId];
+  }
+
+  /// Une conversation vient de passer en chiffré (ici ou ailleurs) : rare, un
+  /// rebuild suffit — la bannière apparaît sans rouvrir le fil.
+  void _onE2eeChange() {
+    if (mounted) setState(() {});
+  }
+
+  /// Prépare la liste d'appareils du correspondant dès l'ouverture : le
+  /// premier message n'attend plus le réseau pour savoir pour qui chiffrer.
+  /// Rien pour un groupe, ni pour un compte que le chiffrement n'a pas
+  /// inscrit (aucun appel réseau pour lui).
+  void _prechargerAppareilsE2ee(int convId) {
+    final e2ee = E2eeService.maybeInstance;
+    // Groupe chiffré : relever sa boîte, et (administrateur) servir les
+    // appareils membres arrivés depuis — nouveau membre, nouveau téléphone.
+    if (e2ee != null && widget.isGroup && e2ee.estChiffreeEnMemoire(convId)) {
+      unawaited(e2ee.entretenirGroupe(convId));
+      return;
+    }
+    // Groupe encore en clair : chiffré automatiquement, comme à deux, dès que
+    // tous les appareils de ses membres sont prêts.
+    if (e2ee != null && widget.isGroup) {
+      unawaited(e2ee.chiffrerGroupeSiPossible(convId));
+      return;
+    }
+    if (e2ee == null || widget.isGroup || _isSelfChat) return;
+    if (!e2ee.inscritEnMemoire && !e2ee.estChiffreeEnMemoire(convId)) return;
+    unawaited(e2ee.prechargerAppareils(convId));
+    if (e2ee.estChiffreeEnMemoire(convId)) {
+      unawaited(_chat.repository.demanderRenvoisEnAttente(convId));
+    }
+  }
+
+  /// Le code de sécurité est proposé dans une discussion chiffrée à deux.
+  bool get _codeSecuriteDisponible =>
+      _e2eeDepuis != null &&
+      !widget.isGroup &&
+      !_isSelfChat &&
+      widget.userId != null &&
+      _myId != null;
+
+  /// Une clé du correspondant a changé et l'utilisateur ne l'a pas encore vu.
+  bool get _alerteCleAffichee =>
+      _codeSecuriteDisponible &&
+      (E2eeService.maybeInstance?.comptesAvecAlerte.value.contains('${widget.userId}') ?? false);
+
+  void _ouvrirCodeSecurite() {
+    final convId = _convId;
+    final moi = _myId;
+    if (convId == null || moi == null) return;
+    if (widget.userId != null) {
+      unawaited(E2eeService.maybeInstance?.marquerAlertesVues(widget.userId!));
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => E2eeCodeSecuriteScreen(
+          conversationID: convId,
+          moi: moi,
+          nom: widget.userName,
+        ),
+      ),
+    );
+  }
+
   final ScreenshotWatcher _screenshotWatcher = ScreenshotWatcher();
   final ScreenshotAlertGate _screenshotGate = ScreenshotAlertGate();
   final ScreenshotAlertGate _screenRecordingGate = ScreenshotAlertGate();
@@ -470,6 +547,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     _screenshotWatcher.start(_onScreenshotDetected,
         onScreenRecording: _onScreenRecordingDetected);
     WidgetsBinding.instance.addObserver(this);
+    E2eeService.maybeInstance?.conversationsChiffrees.addListener(_onE2eeChange);
+    E2eeService.maybeInstance?.comptesAvecAlerte.addListener(_onE2eeChange);
     _init();
   }
 
@@ -569,6 +648,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     if (convId == null) return;
     if (visible) {
       _chat.repository.setActiveConversation(convId);
+      _prechargerAppareilsE2ee(convId);
       // L'instantané DOIT précéder markAsRead, qui passe tout en status=3 et
       // efface définitivement l'information « non lu ».
       //
@@ -693,6 +773,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
     // auquel cas le premier appel avait un convId nul.
     _watchGroupState();
     unawaited(_restoreDraft(convId));
+    _prechargerAppareilsE2ee(convId);
 
     if (widget.openSearch && !_openSearchHandled && mounted) {
       _openSearchHandled = true;
@@ -1159,6 +1240,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
   void dispose() {
     _screenshotWatcher.stop();
     WidgetsBinding.instance.removeObserver(this);
+    E2eeService.maybeInstance?.conversationsChiffrees.removeListener(_onE2eeChange);
+    E2eeService.maybeInstance?.comptesAvecAlerte.removeListener(_onE2eeChange);
     if (_observedRoute is PageRoute) appRouteObserver.unsubscribe(this);
     _typingTimer?.cancel();
     _recordTimer?.cancel();
@@ -1236,6 +1319,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
               const OfflineBanner(wrapSafeArea: false),
               _buildSearchNoResultBanner(),
               _buildPinnedBanner(),
+              if (_alerteCleAffichee)
+                E2eeAlerteCleBandeau(
+                  nom: widget.userName,
+                  onVerifier: _ouvrirCodeSecurite,
+                  onFermer: () => unawaited(
+                    E2eeService.maybeInstance?.marquerAlertesVues(widget.userId!),
+                  ),
+                ),
               if (widget.isGroup && _myPendingJoinMsgID != null)
                 GroupJoinBanner(
                   actorName: _joinBannerActor.isNotEmpty
@@ -1313,11 +1404,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                                         _scrollToBottom();
                                       });
                                     }
-                                    // Fil unifié : messages/albums + appels, triés par date.
+                                    // Fil unifié : messages/albums + appels, triés par date,
+                                    // et le repère du passage en chiffré.
+                                    final e2eeDepuis = _e2eeDepuis;
                                     final feed = <Object>[
                                       ...groupMessagesForDisplay(messages),
                                       ...calls,
-                                    ]..sort((a, b) => _feedTime(a).compareTo(_feedTime(b)));
+                                      if (e2eeDepuis != null) _DebutChiffrement(e2eeDepuis),
+                                    ]..sort(_compareFeed);
                                     // reverse: true → index 0 en bas ; on inverse pour afficher
                                     // les récents près de la zone de saisie.
                                     final reversedFeed = feed.reversed.toList();
@@ -1347,6 +1441,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                                               children: [
                                                 if (showDate) _buildDateSeparator(itemTime.toLocal()),
                                                 _buildCallBubble(item),
+                                              ],
+                                            );
+                                          }
+
+                                          if (item is _DebutChiffrement) {
+                                            return Column(
+                                              children: [
+                                                if (showDate) _buildDateSeparator(itemTime.toLocal()),
+                                                _buildE2eeBanner(),
                                               ],
                                             );
                                           }
@@ -1701,6 +1804,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                       conversationId: _convId!,
                     ));
                   }
+                case 'securite':
+                  _ouvrirCodeSecurite();
                 case 'translation':
                   Navigator.push(
                     context,
@@ -1738,6 +1843,16 @@ class _ChatDetailScreenState extends State<ChatDetailScreen>
                   title: Text(context.l10n.mediaLinksAndDocs),
                 ),
               ),
+              if (_codeSecuriteDisponible && _convId != null)
+                PopupMenuItem(
+                  value: 'securite',
+                  child: ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.lock_outline),
+                    title: Text(context.l10n.e2eeCodeSecuriteMenu),
+                  ),
+                ),
               PopupMenuItem(
                 value: 'translation',
                 child: ListTile(

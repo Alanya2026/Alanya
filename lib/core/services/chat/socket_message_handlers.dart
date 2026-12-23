@@ -22,6 +22,8 @@ import '../billing/entitlements.dart';
 import 'message_sound_service.dart';
 import 'message_path_tracer.dart';
 import 'receipt_service.dart';
+import '../../e2ee/e2ee_affichage.dart';
+import '../../e2ee/e2ee_service.dart';
 
 typedef UpsertServerMsgFn = Future<bool> Function(
   Map<String, dynamic> json, {
@@ -73,7 +75,9 @@ class SocketMessageHandlers {
     required void Function() scheduleListCatchUp,
     MessageAckWatchdog? ackWatchdog,
     Future<void> Function(String packCode)? onStickerPackUnavailable,
+    void Function(LocalMessage ligne)? reemettre,
   })  : _api = api,
+        _reemettre = reemettre,
         _dao = dao,
         _db = db,
         _myId = myId,
@@ -89,6 +93,15 @@ class SocketMessageHandlers {
 
   final ChatApi _api;
   final ChatDao _dao;
+
+  /// Réémet une ligne restée en file, sans attendre le veilleur d'accusé.
+  final void Function(LocalMessage ligne)? _reemettre;
+
+  /// Refus de couverture déjà essuyés, par message : au-delà de
+  /// [_kRelancesCouvertureMax], la liste ne converge pas (un appareil dont le
+  /// bundle est refusé, par exemple) et le message passe en échec.
+  final Map<String, int> _relancesCouverture = {};
+  static const int _kRelancesCouvertureMax = 3;
 
   /// Réactions en attente de confirmation HTTP (`msgID:userID`).
   final Set<String> _pendingReactionKeys = {};
@@ -298,6 +311,7 @@ class SocketMessageHandlers {
     if (clientId != null) {
       MessagePathTracer.ackReceived(clientId);
       _ackWatchdog?.cancel(clientId);
+      _relancesCouverture.remove(clientId);
     }
     // Son d'envoi : joué quand le SERVEUR confirme l'envoi (une seule fois par
     // message), pas au tap. `Set.add` renvoie false si déjà présent.
@@ -338,6 +352,89 @@ class SocketMessageHandlers {
       'code=${json['code']} msg=${json['message']}',
     );
     final code = json['code']?.toString();
+    // Le serveur sait le fil chiffré alors que ce téléphone l'ignorait encore
+    // (première question au serveur en échec, ou passage en chiffré pendant
+    // l'envoi). Rien n'est parti : on retient le fil comme chiffré, et la
+    // ligne reste en file — le veilleur la relancera, chiffrée cette fois.
+    // Un appareil destinataire a disparu entre la liste et l'envoi : on
+    // redemandera la liste, et la ligne reste en file pour repartir.
+    // La liste d'appareils de ce téléphone a vieilli (appareil ajouté ou
+    // révoqué depuis). Le refus porte la liste à jour : on la retient, et le
+    // message repart tout de suite, chiffré pour les bons appareils.
+    if (code == 'E2EE_APPAREILS_CHANGES') {
+      final ligne = await (_db.select(_db.localMessages)
+            ..where((m) => m.clientId.equals(clientId)))
+          .getSingleOrNull();
+      final e2ee = E2eeService.maybeInstance;
+      final appareils = json['appareils'];
+      final relances = (_relancesCouverture[clientId] ?? 0) + 1;
+      if (ligne != null && e2ee != null && appareils is Map) {
+        e2ee.recevoirAppareils(
+          ligne.conversationID,
+          Map<String, dynamic>.from(appareils),
+        );
+        if (relances <= _kRelancesCouvertureMax && _reemettre != null) {
+          _relancesCouverture[clientId] = relances;
+          _reemettre(ligne);
+          return;
+        }
+      }
+      _relancesCouverture.remove(clientId);
+    }
+    // Groupe chiffré : la clé a changé (nouvelle version) ou ce téléphone
+    // ignorait que le groupe était chiffré par trousseau. On relève la
+    // boîte, puis le message repart, chiffré avec la bonne clé.
+    if (code == 'E2EE_CLE_VERSION' || code == 'E2EE_FORMAT_GROUPE') {
+      final ligne = await (_db.select(_db.localMessages)
+            ..where((m) => m.clientId.equals(clientId)))
+          .getSingleOrNull();
+      final e2ee = E2eeService.maybeInstance;
+      final relances = (_relancesCouverture[clientId] ?? 0) + 1;
+      if (ligne != null && e2ee != null) {
+        try {
+          final details = json['details'];
+          final courante = details is Map ? _toInt(details['courante']) : 0;
+          if (courante > 0) {
+            await e2ee.noterVersionGroupe(ligne.conversationID, courante);
+          } else {
+            final etat = await e2ee.etatGroupe(ligne.conversationID);
+            final v = _toInt(etat['cleVersion']);
+            if (v > 0) await e2ee.noterVersionGroupe(ligne.conversationID, v);
+          }
+          await e2ee.releverBoites(conversationID: ligne.conversationID);
+        } catch (e) {
+          debugPrint('[SocketHandlers] clé du groupe ${ligne.conversationID} : $e');
+        }
+        if (relances <= _kRelancesCouvertureMax && _reemettre != null) {
+          _relancesCouverture[clientId] = relances;
+          _reemettre(ligne);
+          return;
+        }
+      }
+      _relancesCouverture.remove(clientId);
+    }
+    if (code == 'E2EE_ENVELOPPE_APPAREIL_INCONNU') {
+      final ligne = await (_db.select(_db.localMessages)
+            ..where((m) => m.clientId.equals(clientId)))
+          .getSingleOrNull();
+      if (ligne != null) {
+        E2eeService.maybeInstance?.oublierAppareils(ligne.conversationID);
+        return;
+      }
+    }
+    if (code == 'CONVERSATION_CHIFFREE') {
+      // Le refus ne porte que le `clientId` : la conversation se retrouve
+      // par la ligne locale.
+      final ligne = await (_db.select(_db.localMessages)
+            ..where((m) => m.clientId.equals(clientId)))
+          .getSingleOrNull();
+      final convID = ligne?.conversationID ?? _toInt(json['conversationID']);
+      final e2ee = E2eeService.maybeInstance;
+      if (e2ee != null && convID != 0) {
+        await e2ee.noterConversationChiffree(convID, DateTime.now());
+        return;
+      }
+    }
     await _dao.markFailed(
       clientId,
       failureCode: kTerminalSendFailures.contains(code) ? code : null,
@@ -442,7 +539,21 @@ class SocketMessageHandlers {
     final pendingKey = _reactionKey(msgID, myId);
     _pendingReactionKeys.add(pendingKey);
     try {
-      await _api.setReaction(msgID, emoji);
+      // Fil chiffré : l'emoji part chiffré par la clé de réactions du
+      // message. Message trop ancien pour en avoir une : en clair, comme
+      // avant.
+      var envoye = emoji;
+      final e2ee = E2eeService.maybeInstance;
+      if (e2ee != null && e2ee.estChiffreeEnMemoire(convID)) {
+        envoye = await e2ee.chiffrerReaction(
+              conversationID: convID,
+              msgID: msgID,
+              userID: myId,
+              emoji: emoji,
+            ) ??
+            emoji;
+      }
+      await _api.setReaction(msgID, envoye);
     } catch (e) {
       if (previous != null) {
         await _dao.upsertReaction(
@@ -509,13 +620,29 @@ class SocketMessageHandlers {
       convID = await _conversationIdForMsg(msgID) ?? 0;
       if (convID == 0) return;
     }
+    final lisible = await lireReaction(convID, msgID, userID, emoji);
     await _dao.upsertReaction(
       msgID: msgID,
       userID: userID,
       conversationID: convID,
-      emoji: emoji,
+      emoji: lisible,
       reactedAt: _parseDate(json['reactedAt']),
     );
+  }
+
+  /// L'emoji à ranger : déchiffré si la réaction l'est, `🔒` si elle ne
+  /// s'ouvre pas sur cet appareil.
+  static Future<String> lireReaction(int convID, int msgID, int userID, String emoji) async {
+    if (!estReactionChiffree(emoji)) return emoji;
+    final e2ee = E2eeService.maybeInstance;
+    if (e2ee == null) return kE2eeReactionIllisible;
+    return await e2ee.dechiffrerReaction(
+          conversationID: convID,
+          msgID: msgID,
+          userID: userID,
+          valeur: emoji,
+        ) ??
+        kE2eeReactionIllisible;
   }
 
   /// Signale au serveur qu'un média à vue unique a été consulté, puis marque
@@ -574,6 +701,7 @@ class SocketMessageHandlers {
     final deletedForID = _toInt(data['deletedForID']);
     if (all) {
       await _dao.softDeleteByServerId(id);
+      await _dao.effacerContenuSupprimes([id]);
     } else if (deletedForID == _myId()) {
       await _dao.softDeleteForUser(id, _myId());
     } else {
@@ -593,6 +721,7 @@ class SocketMessageHandlers {
     final deletedForID = _toInt(data['deletedForID']);
     if (all) {
       await _dao.softDeleteManyByServerId(ids);
+      await _dao.effacerContenuSupprimes(ids);
     } else if (deletedForID == _myId()) {
       await _dao.softDeleteManyForUser(ids, _myId());
     } else {
