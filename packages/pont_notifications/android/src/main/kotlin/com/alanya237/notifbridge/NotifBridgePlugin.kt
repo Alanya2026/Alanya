@@ -17,6 +17,10 @@ object NotifBridge {
     /** (contexte, conversation, msgID, texte) → la notification a-t-elle été touchée ? */
     @Volatile
     var remplacerTexte: ((Context, Int, Int, String) -> Boolean)? = null
+
+    /** (msgID) → aucun texte ne viendra pour ce message : l'afficher sans attendre. */
+    @Volatile
+    var texteIndisponible: ((Int) -> Unit)? = null
 }
 
 /** Canal `alanya/notif_messages`, présent dans chaque moteur Flutter. */
@@ -60,6 +64,17 @@ class NotifBridgePlugin : FlutterPlugin, MethodChannel.MethodCallHandler {
                     }
                     Handler(Looper.getMainLooper()).post { result.success(ok) }
                 }.start()
+            }
+            "texteIndisponible" -> {
+                val msgID = call.argument<Int>("msgID") ?: 0
+                if (msgID > 0) {
+                    try {
+                        NotifBridge.texteIndisponible?.invoke(msgID)
+                    } catch (e: Exception) {
+                        Log.e(TAG, "texteIndisponible msgID=$msgID", e)
+                    }
+                }
+                result.success(null)
             }
             else -> result.notImplemented()
         }

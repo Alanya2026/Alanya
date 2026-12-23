@@ -58,13 +58,13 @@ class TalkyFirebaseMessagingService : FirebaseMessagingService() {
                 val msgID = data["msgID"]?.toIntOrNull() ?: 0
                 val convId = data["conversationId"]?.toIntOrNull() ?: 0
                 if (data["enc"] == "1" && msgID > 0 && convId > 0) {
-                    // Message chiffré : attendre (au plus 3 s) que l'isolate
-                    // Dart l'ouvre, pour afficher d'emblée le vrai texte au
-                    // lieu du libellé neutre aussitôt remplacé.
+                    // Message chiffré : attendre (au plus 8 s) que l'isolate
+                    // Dart l'ouvre, pour afficher d'emblée le vrai texte.
+                    // Le libellé neutre du serveur n'est jamais affiché.
                     val appContext = applicationContext
                     val donnees = HashMap(data)
                     // Écran éteint, le processeur pourrait dormir pendant
-                    // l'attente et retarder l'affichage bien au-delà de 3 s.
+                    // l'attente et retarder l'affichage bien au-delà du délai.
                     val eveil = (getSystemService(Context.POWER_SERVICE) as? PowerManager)
                         ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "alanya:notif-e2ee")
                         ?.apply { acquire(AttenteTexteE2ee.DELAI_MS + 2_000L) }

@@ -20,7 +20,8 @@ import 'e2ee_service.dart';
 /// Le vrai texte d'un message chiffré dans sa notification (Android).
 ///
 /// Le serveur ne lit pas un message chiffré : la poussée porte le libellé
-/// neutre « 🔒 Message chiffré » et `enc: '1'`. Le service natif retient
+/// neutre « 🔒 Message chiffré » et `enc: '1'`, jamais affiché sur Android.
+/// Le service natif retient
 /// son affichage au plus 3 s (AttenteTexteE2ee.kt). Pendant ce temps,
 /// l'isolate des notifications (`firebaseMessagingBackgroundHandler`) passe
 /// ici : il récupère l'enveloppe de cet appareil, l'ouvre, et passe le texte
@@ -34,8 +35,9 @@ import 'e2ee_service.dart';
 /// le message notifié, sous le verrou de processus, et range sa charge
 /// (`e2ee_lus`) pour que l'app la relise au lieu de rouvrir l'enveloppe.
 ///
-/// Tout échec — réseau, verrou trop long, coffre introuvable — laisse le
-/// libellé neutre. Le message, lui, n'est pas perdu : l'app l'ouvrira.
+/// Tout échec — réseau, verrou trop long, coffre introuvable — est signalé
+/// au natif (`texteIndisponible`), qui affiche alors « Nouveau message ». Le
+/// message, lui, n'est pas perdu : l'app l'ouvrira.
 
 const String _tag = '[NotifE2ee]';
 
@@ -50,10 +52,11 @@ const int kNotifE2eeLongueurMax = 100;
 Future<void> traiterNotificationChiffree(Map<String, dynamic> data) async {
   if (kIsWeb || !Platform.isAndroid) return;
   E2eeDatabase? db;
+  var textePose = false;
   final travail = Future<void>(() async {
     final api = await E2eeApiArrierePlan.depuisPreferences();
     if (api == null) {
-      debugPrint('$_tag pas de jeton : libellé neutre');
+      debugPrint('$_tag pas de jeton : « Nouveau message »');
       return;
     }
     if (LocaleController.maybeInstance == null) {
@@ -69,21 +72,31 @@ Future<void> traiterNotificationChiffree(Map<String, dynamic> data) async {
       api: api,
       groupes: E2eeGroupeArrierePlan(api),
     );
-    await NotificationChiffree(
+    final texte = await NotificationChiffree(
       service: service,
       api: api,
       ligneHistorique: api.ligneHistorique,
       remplacer: (conv, msgID, texte) =>
           AlanyaNotifBridge.remplacerTexte(conversationId: conv, msgID: msgID, texte: texte),
     ).traiter(data);
+    textePose = texte != null;
   });
   try {
     await travail.timeout(kNotifE2eeEcheance);
   } on TimeoutException {
-    debugPrint('$_tag délai dépassé : libellé neutre');
+    debugPrint('$_tag délai dépassé : « Nouveau message »');
   } catch (e) {
     debugPrint('$_tag échec : $e');
   } finally {
+    // Pas de texte : le natif, qui retenait la notification, l'affiche
+    // maintenant avec « Nouveau message » au lieu d'attendre son délai.
+    if (!textePose) {
+      final msgID = int.tryParse('${data['msgID'] ?? ''}') ?? 0;
+      final conv = int.tryParse('${data['conversationId'] ?? ''}') ?? 0;
+      if (msgID > 0 && conv > 0) {
+        await AlanyaNotifBridge.texteIndisponible(conversationId: conv, msgID: msgID);
+      }
+    }
     // Jamais fermée sous une opération en cours : la base attend la fin du
     // travail, même après l'échéance.
     unawaited(travail.then<void>((_) {}, onError: (Object _) {}).whenComplete(() async {

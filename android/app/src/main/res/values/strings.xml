@@ -8,4 +8,10 @@
       Même texte que `callIncoming` (lib/l10n/app_fr.arb).
     -->
     <string name="callkit_incoming_label">APPEL ENTRANT</string>
+    <!--
+      Notification d'un message chiffré que l'appareil n'a pas pu ouvrir à
+      temps (coffre verrouillé après redémarrage, réseau…). Jamais le libellé
+      « 🔒 Message chiffré » du serveur. Remplacé par le vrai texte s'il arrive.
+    -->
+    <string name="notif_e2ee_nouveau_message">Nouveau message</string>
 </resources>

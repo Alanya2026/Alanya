@@ -67,6 +67,17 @@ class AttenteTexteE2eeTest {
     }
 
     @Test
+    fun `signal arrive avant l enregistrement - pas d attente`() {
+        val attente = AttenteTexteE2ee(planificateur, delaiMs = 5_000L)
+        val fait = CountDownLatch(1)
+
+        attente.signaler(42) // l'isolate a devancé le service natif
+        attente.differer(42, 7, dejaPret = { false }) { fait.countDown() }
+
+        assertTrue(fait.await(2, TimeUnit.SECONDS))
+    }
+
+    @Test
     fun `conversation lue pendant l attente - rien ne s affiche`() {
         val attente = AttenteTexteE2ee(planificateur, delaiMs = 100L)
         val affichages = AtomicInteger()
