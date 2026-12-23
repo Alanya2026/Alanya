@@ -167,9 +167,11 @@ jobs:
           fi
           gh release upload apk dist/* --clobber
 
-      # Le même APK universel sur le site : alanya237.com/android (servi par le
+      # Les APK sur le site : alanya237.com/android, une page (servie par le
       # serveur d'après android.json, voir Alanya-backend src/utils/androidApk.js).
-      # Même dépôt que le coffre de bureau (coffre-bureau.yml) : l'APK d'abord,
+      # Bouton principal : l'APK arm64, bien plus léger ; secours : l'universel,
+      # pour un téléphone qui refuse le premier (Android 32 bits).
+      # Même dépôt que le coffre de bureau (coffre-bureau.yml) : les APK d'abord,
       # android.json en dernier, pour ne jamais annoncer un fichier pas arrivé.
       # Seulement pour un push sur main : un lancement à la main (depuis une
       # branche d'essai) ne touche jamais au site.
@@ -181,31 +183,33 @@ jobs:
           VPS_PORT: ${{ secrets.ALANYA_PORT }}
           VPS_KEY: ${{ secrets.ALANYA_SSH_KEY }}
           DOSSIER: Alanya-backend/downloads/coffre
-          NOM: AlanyaBox-${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}.apk
+          BASE: AlanyaBox-${{ steps.version.outputs.name }}-${{ steps.version.outputs.code }}
         run: |
           if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$VPS_KEY" ]; then
-            echo "::warning::Secrets ALANYA_HOST, ALANYA_USER, ALANYA_SSH_KEY absents : APK non déposé sur le site"
+            echo "::warning::Secrets ALANYA_HOST, ALANYA_USER, ALANYA_SSH_KEY absents : APK non déposés sur le site"
             exit 0
           fi
           mkdir -p site
-          cp dist/alanya.apk "site/$NOM"
+          cp dist/alanya-arm64.apk "site/$BASE-arm64.apk"
+          cp dist/alanya.apk "site/$BASE.apk"
           python3 - <<'PY'
           import hashlib, json, os, datetime
-          nom = os.environ['NOM']
-          chemin = os.path.join('site', nom)
-          h = hashlib.sha256()
-          with open(chemin, 'rb') as f:
-              for bloc in iter(lambda: f.read(1 << 20), b''):
-                  h.update(bloc)
-          fiche = {
+          base = os.environ['BASE']
+          def fiche(nom):
+              chemin = os.path.join('site', nom)
+              h = hashlib.sha256()
+              with open(chemin, 'rb') as f:
+                  for bloc in iter(lambda: f.read(1 << 20), b''):
+                      h.update(bloc)
+              return {'file': nom, 'bytes': os.path.getsize(chemin), 'sha256': h.hexdigest()}
+          donnees = {
               'date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'),
-              'file': nom,
-              'bytes': os.path.getsize(chemin),
-              'sha256': h.hexdigest(),
+              'arm64': fiche(base + '-arm64.apk'),
+              'universel': fiche(base + '.apk'),
           }
           with open('site/android.json', 'w') as f:
-              json.dump(fiche, f)
-          print(fiche)
+              json.dump(donnees, f)
+          print(donnees)
           PY
           install -m 700 -d ~/.ssh
           printf '%s\n' "$VPS_KEY" > ~/.ssh/cle
@@ -214,16 +218,20 @@ jobs:
           SSH="ssh -i $HOME/.ssh/cle -p $P -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
           SCP="scp -i $HOME/.ssh/cle -P $P -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
           $SSH "$VPS_USER@$VPS_HOST" "mkdir -p ~/$DOSSIER"
-          $SCP "site/$NOM" "$VPS_USER@$VPS_HOST:$DOSSIER/"
+          $SCP site/*.apk "$VPS_USER@$VPS_HOST:$DOSSIER/"
           $SCP site/android.json "$VPS_USER@$VPS_HOST:$DOSSIER/android.json.nouveau"
-          # Garde les trois derniers APK, efface les plus anciens.
-          $SSH "$VPS_USER@$VPS_HOST" "cd ~/$DOSSIER && mv android.json.nouveau android.json && ls -t AlanyaBox-*.apk | tail -n +4 | xargs -r rm --"
+          # Garde les APK des deux dernières versions (deux fichiers chacune).
+          $SSH "$VPS_USER@$VPS_HOST" "cd ~/$DOSSIER && mv android.json.nouveau android.json && ls -t AlanyaBox-*.apk | tail -n +5 | xargs -r rm --"
           rm -f ~/.ssh/cle
           sleep 5
-          ATTENDU=$(python3 -c 'import json; print(json.load(open("site/android.json"))["bytes"])')
-          RECU=$(curl -fsSI https://www.alanya237.com/android | tr -d '\r' | sed -n 's/^[Cc]ontent-[Ll]ength: //p')
-          echo "alanya237.com/android : $RECU octets (attendu $ATTENDU)"
-          [ "$RECU" = "$ATTENDU" ] || { echo "::error::le site ne sert pas le nouvel APK"; exit 1; }
+          for apk in "$BASE-arm64.apk" "$BASE.apk"; do
+            ATTENDU=$(stat -c %s "site/$apk")
+            RECU=$(curl -fsSI "https://www.alanya237.com/android/fichiers/$apk" | tr -d '\r' | sed -n 's/^[Cc]ontent-[Ll]ength: //p')
+            echo "$apk : $RECU octets servis (attendu $ATTENDU)"
+            [ "$RECU" = "$ATTENDU" ] || { echo "::error::le site ne sert pas $apk"; exit 1; }
+          done
+          curl -fsS https://www.alanya237.com/android | grep -q "$BASE-arm64.apk" \
+            || { echo "::error::la page /android ne propose pas le nouvel APK"; exit 1; }
 
       - name: Nettoyage des clés
         if: always()
