@@ -171,7 +171,10 @@ jobs:
       # serveur d'après android.json, voir Alanya-backend src/utils/androidApk.js).
       # Même dépôt que le coffre de bureau (coffre-bureau.yml) : l'APK d'abord,
       # android.json en dernier, pour ne jamais annoncer un fichier pas arrivé.
+      # Seulement pour un push sur main : un lancement à la main (depuis une
+      # branche d'essai) ne touche jamais au site.
       - name: Dépôt sur alanya237.com
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           VPS_HOST: ${{ secrets.ALANYA_HOST }}
           VPS_USER: ${{ secrets.ALANYA_USER }}
