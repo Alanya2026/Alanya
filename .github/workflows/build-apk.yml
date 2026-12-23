@@ -4,11 +4,16 @@ on:
   push:
     branches:
       - '**' # Écoute toutes les branches
+    # Une étiquette android-v<date> (ex. android-v2026.12.23) publie en plus
+    # l'APK de publication sur alanya237.com/android (voir les étapes
+    # « Publication » en bas). Sans étiquette, rien n'est publié.
+    tags:
+      - 'android-v*'
 
 jobs:
   build:
     name: Build Android APK
-    if: github.actor == 'Sparkfs'
+    if: github.actor == 'Sparkfs' || startsWith(github.ref, 'refs/tags/android-v')
     runs-on: ubuntu-latest
 
     steps:
@@ -38,6 +43,7 @@ jobs:
 
       # 1. Compilation de l'APK Debug
       - name: Build Debug APK
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         run: flutter build apk --debug --android-skip-build-dependency-validation
 
       # 2. Compilation de l'APK Release
@@ -46,6 +52,7 @@ jobs:
 
       # 3. Sauvegarde de l'APK Debug comme artefact
       - name: Upload Debug APK Artifact
+        if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         uses: actions/upload-artifact@v4
         with:
           name: alanya-debug-apk
@@ -59,3 +66,79 @@ jobs:
           name: alanya-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 7
+
+      # ── Publication (étiquette android-v… seulement) ──────────────────────
+      # Même dépôt que le coffre de bureau (coffre-bureau.yml) : l'APK puis
+      # android.json, lu par le serveur pour alanya237.com/android.
+
+      # La clé doit être celle de l'application installée (SHA-1 99:14:A5…),
+      # sinon le téléphone refuse la mise à jour par-dessus.
+      - name: Publication — vérifier la signature
+        if: startsWith(github.ref, 'refs/tags/android-v')
+        run: |
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          SHA1=$("$APKSIGNER" verify --print-certs build/app/outputs/flutter-apk/app-release.apk | sed -n 's/^Signer #1 certificate SHA-1 digest: //p')
+          echo "SHA-1 : $SHA1"
+          [ "$SHA1" = "9914a5b081b4118b00cad9bb710f8e8be114d9ce" ] || { echo "::error::APK signé avec une autre clé"; exit 1; }
+
+      - name: Publication — préparer les fichiers
+        if: startsWith(github.ref, 'refs/tags/android-v')
+        run: |
+          mkdir -p publication
+          NOM="AlanyaBox-${GITHUB_REF_NAME#android-v}.apk"
+          cp build/app/outputs/flutter-apk/app-release.apk "publication/$NOM"
+          NOM="$NOM" python3 - <<'PY'
+          import hashlib, json, os, datetime
+          nom = os.environ['NOM']
+          chemin = os.path.join('publication', nom)
+          h = hashlib.sha256()
+          with open(chemin, 'rb') as f:
+              for bloc in iter(lambda: f.read(1 << 20), b''):
+                  h.update(bloc)
+          fiche = {
+              'date': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'),
+              'file': nom,
+              'bytes': os.path.getsize(chemin),
+              'sha256': h.hexdigest(),
+          }
+          with open('publication/android.json', 'w') as f:
+              json.dump(fiche, f)
+          print(fiche)
+          PY
+
+      - name: Publication — déposer sur le VPS
+        if: startsWith(github.ref, 'refs/tags/android-v')
+        working-directory: publication
+        env:
+          VPS_HOST: ${{ secrets.ALANYA_HOST }}
+          VPS_USER: ${{ secrets.ALANYA_USER }}
+          VPS_PORT: ${{ secrets.ALANYA_PORT }}
+          VPS_KEY: ${{ secrets.ALANYA_SSH_KEY }}
+          DOSSIER: Alanya-backend/downloads/coffre
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_USER" ] || [ -z "$VPS_KEY" ]; then
+            echo "::error::Secrets ALANYA_HOST, ALANYA_USER, ALANYA_SSH_KEY absents de ce dépôt"; exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_KEY" > ~/.ssh/cle
+          chmod 600 ~/.ssh/cle
+          P="${VPS_PORT:-22}"
+          SSH="ssh -i $HOME/.ssh/cle -p $P -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+          SCP="scp -i $HOME/.ssh/cle -P $P -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+          $SSH "$VPS_USER@$VPS_HOST" "mkdir -p ~/$DOSSIER"
+          # L'APK d'abord, android.json en dernier (renommé d'un coup) : le
+          # site n'annonce jamais un fichier pas encore arrivé.
+          $SCP *.apk "$VPS_USER@$VPS_HOST:$DOSSIER/"
+          $SCP android.json "$VPS_USER@$VPS_HOST:$DOSSIER/android.json.nouveau"
+          # Garde les trois derniers APK, efface les plus anciens.
+          $SSH "$VPS_USER@$VPS_HOST" "cd ~/$DOSSIER && mv android.json.nouveau android.json && ls -t AlanyaBox-*.apk | tail -n +4 | xargs -r rm --"
+          rm -f ~/.ssh/cle
+
+      - name: Publication — vérifier le lien
+        if: startsWith(github.ref, 'refs/tags/android-v')
+        run: |
+          sleep 5
+          ATTENDU=$(python3 -c 'import json; print(json.load(open("publication/android.json"))["bytes"])')
+          RECU=$(curl -fsSI https://www.alanya237.com/android | tr -d '\r' | sed -n 's/^[Cc]ontent-[Ll]ength: //p')
+          echo "alanya237.com/android : $RECU octets (attendu $ATTENDU)"
+          [ "$RECU" = "$ATTENDU" ] || { echo "::error::le site ne sert pas le nouvel APK"; exit 1; }
