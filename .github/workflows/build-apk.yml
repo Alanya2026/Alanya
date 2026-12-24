@@ -21,9 +21,12 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      # Version fixée, la même que android-release.yml : la dernière « stable »
+      # (3.50) ne construit plus ce projet (échec Gradle, 23/12/2026).
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.44.0'
           channel: 'stable'
           cache: true
 
