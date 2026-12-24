@@ -2991,6 +2991,7 @@
   "bytesUnitKB": "Ko",
   "bytesUnitMB": "Mo",
   "bytesUnitGB": "Go",
+  "bytesUnitTB": "To",
   "myMediaSortRecent": "Récents",
   "myMediaSortLargest": "Plus lourds",
   "myMediaOnThisDevice": "{size} sur cet appareil",

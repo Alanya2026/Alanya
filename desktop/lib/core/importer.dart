@@ -3,9 +3,12 @@
 // Conception : coffre-bureau.html, section 04.
 //  - En Original seulement : un fichier part tel quel.
 //  - Un dossier déposé dans Albums ou Partager y est recréé avec ses
-//    sous-dossiers. Déposé dans Photos, Vidéos, Audios ou Documents, ses
-//    fichiers partent chacun dans la racine de son type, et le nom du dossier
-//    devient leur dossier d'origine (filtre de Photos et Vidéos).
+//    sous-dossiers. Déposé dans Documents, Audios ou Musique aussi, pour les
+//    fichiers que la cible accepte (décision du 24/12/2026 : une sauvegarde
+//    de jeu donnait 50 « game.sii » côte à côte). Déposé dans Photos ou
+//    Vidéos, ses fichiers y sont mis ensemble et le nom du dossier devient
+//    leur dossier d'origine (filtre). Un fichier d'un autre type part dans la
+//    racine de son type.
 //  - Pas de doublon : l'empreinte de l'original (SBF1) est la même que sur le
 //    téléphone. Ce qui est déjà dans le coffre ne repart pas ; dans un album,
 //    il y est ajouté sans copie.
@@ -143,11 +146,15 @@ class Importer extends ChangeNotifier {
       );
       final retenus = <ImportCandidate>[];
       final ouvert = target.root.family == null;
+      // Racines qui gardent les sous-dossiers du PC (24/12/2026).
+      final garderDossiers = const {SafeboxRoot.documents, SafeboxRoot.audios, SafeboxRoot.musique}.contains(target.root);
 
       void ajouter(File f, String nom, int taille, List<String> chemin) {
         final famille = limits.familyOf(nom);
         final ImportCandidate c;
         if (ouvert) {
+          c = ImportCandidate(path: f.path, name: nom, size: taille, family: famille, folderPath: chemin);
+        } else if (garderDossiers && target.root.accepts(famille)) {
           c = ImportCandidate(path: f.path, name: nom, size: taille, family: famille, folderPath: chemin);
         } else {
           final ici = target.root.accepts(famille);

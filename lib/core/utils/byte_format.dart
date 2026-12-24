@@ -17,7 +17,11 @@ String formatBytes(int bytes, AppLocalizations l10n) {
   final mb = kb / 1024;
   if (mb < 1024) return '${_decimal(mb, l10n, 1)} ${l10n.bytesUnitMB}';
 
-  return '${_decimal(mb / 1024, l10n, 2)} ${l10n.bytesUnitGB}';
+  final gb = mb / 1024;
+  if (gb < 1024) return '${_decimal(gb, l10n, 2)} ${l10n.bytesUnitGB}';
+
+  // Au-delà de 1 024 Go : « 2,6 To » plutôt que « 2663,39 Go » (24/12/2026).
+  return '${_decimal(gb / 1024, l10n, 2)} ${l10n.bytesUnitTB}';
 }
 
 String _decimal(double value, AppLocalizations l10n, int decimals) {

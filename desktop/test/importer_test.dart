@@ -125,6 +125,22 @@ void main() {
     expect(api.liens, [true]); // ce qui n'est que dans un album rejoint Photos sans copie
   });
 
+  test('dans Documents : les sous-dossiers du PC sont gardés (24/12/2026)', () async {
+    ecrire('Sauvegarde jeu/Profil 1/game.sii', 'p1');
+    ecrire('Sauvegarde jeu/Profil 2/game.sii', 'p2');
+    ecrire('Sauvegarde jeu/config.cfg', 'c');
+    ecrire('Sauvegarde jeu/capture.jpg', 'i');
+
+    final plan = await importer.plan(['${tmp.path}/Sauvegarde jeu'], _cible(4, SafeboxRoot.documents), _apercu());
+    // La photo part dans Photos, à plat, avec son dossier d'origine.
+    expect(plan.diverted, {SafeboxRoot.photos: 1});
+    final n = await importer.run(plan, _apercu().limits);
+    expect(n, 4);
+    expect([for (final c in api.crees) (c.$1, c.$2)], [(4, 'Sauvegarde jeu'), (100, 'Profil 1'), (100, 'Profil 2')]);
+    expect({for (final j in confies) '${j.name}@${j.folderId}'},
+        {'config.cfg@100', 'capture.jpg@1', 'game.sii@101', 'game.sii@102'});
+  });
+
   test('déjà dans le coffre ou en cours d’envoi : rien ne repart', () async {
     ecrire('a.jpg', 'a');
     ecrire('b.jpg', 'b');

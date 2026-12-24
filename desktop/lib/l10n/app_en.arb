@@ -38,6 +38,7 @@
   "bytesKB": "{n} KB",
   "bytesMB": "{n} MB",
   "bytesGB": "{n} GB",
+  "bytesTB": "{n} TB",
   "spaceUsedOf": "{used} of {total}",
   "spaceFree": "{free} free",
   "spaceTrash": "Trash · {size}",

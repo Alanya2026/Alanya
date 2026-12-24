@@ -9226,6 +9226,12 @@ abstract class AppLocalizations {
   /// **'Go'**
   String get bytesUnitGB;
 
+  /// No description provided for @bytesUnitTB.
+  ///
+  /// In fr, this message translates to:
+  /// **'To'**
+  String get bytesUnitTB;
+
   /// No description provided for @myMediaSortRecent.
   ///
   /// In fr, this message translates to:

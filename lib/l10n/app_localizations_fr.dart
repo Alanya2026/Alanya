@@ -5247,6 +5247,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bytesUnitGB => 'Go';
 
   @override
+  String get bytesUnitTB => 'To';
+
+  @override
   String get myMediaSortRecent => 'Récents';
 
   @override

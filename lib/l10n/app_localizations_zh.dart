@@ -5023,6 +5023,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get bytesUnitGB => 'GB';
 
   @override
+  String get bytesUnitTB => 'TB';
+
+  @override
   String get myMediaSortRecent => '最近';
 
   @override

@@ -1,6 +1,7 @@
 //  Choix du dossier de destination d'un déplacement. Un dossier reste dans sa
 //  racine ; un fichier va dans la racine de son type, dans Albums ou dans
-//  Partager (décision du 24/10/2026).
+//  Partager (décision du 24/10/2026). Audios et Musique n'acceptent que
+//  l'audio : un dossier ou un morceau passe de l'un à l'autre (24/12/2026).
 
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
@@ -24,8 +25,45 @@ Future<int?> pickSafeboxFileDestination(
   final c = context.read<SafeboxController>();
   final vue = c.overview ?? await c.refreshOverview();
   if (vue == null || !context.mounted) return null;
+  final racine = await _choisirRacine(context, vue, [
+    if (family != null) family.root,
+    if (family == SafeboxFamily.audios) SafeboxRoot.musique,
+    SafeboxRoot.albums,
+    SafeboxRoot.partager,
+  ]);
+  if (racine == null || !context.mounted) return null;
+  return pickSafeboxDestination(context, startFolderId: vue.rootIds[racine]!, currentParentId: currentParentId);
+}
+
+/// Destination de dossiers déplacés depuis [root] : un dossier de la même
+/// racine ; depuis Audios ou Musique, d'abord l'une des deux. Rend
+/// l'identifiant du dossier choisi, ou null.
+Future<int?> pickSafeboxFolderDestination(
+  BuildContext context, {
+  required SafeboxRoot root,
+  required int currentParentId,
+  required Set<int> movingFolderIds,
+}) async {
+  final c = context.read<SafeboxController>();
+  final vue = c.overview ?? await c.refreshOverview();
+  if (vue == null || !context.mounted) return null;
+  const audio = [SafeboxRoot.audios, SafeboxRoot.musique];
+  final possibles = audio.contains(root) ? audio.where((r) => vue.rootIds[r] != null).toList() : [root];
+  final racine = possibles.length > 1 ? await _choisirRacine(context, vue, possibles) : root;
+  final depart = racine == null ? null : vue.rootIds[racine];
+  if (depart == null || !context.mounted) return null;
+  return pickSafeboxDestination(
+    context,
+    startFolderId: depart,
+    currentParentId: currentParentId,
+    movingFolderIds: movingFolderIds,
+  );
+}
+
+/// La racine d'arrivée, parmi [racines] que ce coffre possède.
+Future<SafeboxRoot?> _choisirRacine(BuildContext context, SafeboxOverview vue, List<SafeboxRoot> racines) {
   final l10n = context.l10n;
-  final racine = await showAppBottomSheet<SafeboxRoot>(
+  return showAppBottomSheet<SafeboxRoot>(
     context: context,
     builder: (ctx) => SafeArea(
       child: Column(
@@ -33,7 +71,7 @@ Future<int?> pickSafeboxFileDestination(
         children: [
           ListTile(title: Text(l10n.safeboxMoveToRoot, style: ctx.text.titleSmall)),
           const Divider(height: 1),
-          for (final r in [if (family != null) family.root, SafeboxRoot.albums, SafeboxRoot.partager])
+          for (final r in racines)
             if (vue.rootIds[r] != null)
               ListTile(
                 leading: Icon(safeboxRootIcon(r), color: ctx.colors.primary),
@@ -45,8 +83,6 @@ Future<int?> pickSafeboxFileDestination(
       ),
     ),
   );
-  if (racine == null || !context.mounted) return null;
-  return pickSafeboxDestination(context, startFolderId: vue.rootIds[racine]!, currentParentId: currentParentId);
 }
 
 /// Rend l'identifiant du dossier choisi, ou null. `currentParentId` est le

@@ -33,7 +33,7 @@ object NativeAuth {
      * serveur refuserait le renouvellement du jeton une fois la version
      * minimale relevée, et les actions de notification tomberaient en panne.
      */
-    const val NIVEAU_APP = 2
+    const val NIVEAU_APP = 3
     const val EN_TETE_NIVEAU = "X-Alanya-Niveau"
 
     private const val TAG = "NativeAuth"

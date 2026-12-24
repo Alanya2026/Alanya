@@ -241,4 +241,14 @@ void main() {
         [SafeboxRoot.albums, SafeboxRoot.partager]);
     expect(destinationRoots(current: SafeboxRoot.albums, files: [f('photos')], withFolders: true), [SafeboxRoot.albums]);
   });
+
+  test('Audios et Musique : un dossier passe de l\'un à l\'autre, un morceau aussi (24/12/2026)', () {
+    SafeboxFile f(String famille) => SafeboxFile.fromJson({..._fichier(1, 'x'), 'family': famille});
+    const audio = [SafeboxRoot.audios, SafeboxRoot.musique];
+    expect(destinationRoots(current: SafeboxRoot.audios, files: const [], withFolders: true), audio);
+    expect(destinationRoots(current: SafeboxRoot.musique, files: [f('audios')], withFolders: true), audio);
+    expect(destinationRoots(current: SafeboxRoot.photos, files: const [], withFolders: true), [SafeboxRoot.photos]);
+    expect(destinationRoots(current: SafeboxRoot.audios, files: [f('audios')], withFolders: false),
+        [SafeboxRoot.audios, SafeboxRoot.musique, SafeboxRoot.albums, SafeboxRoot.partager]);
+  });
 }

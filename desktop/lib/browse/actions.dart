@@ -278,9 +278,18 @@ class _ChoixDossierState extends State<_ChoixDossier> {
 /// Où un fichier peut aller : la racine de son type (si tous ont le même),
 /// Albums et Partager. Un dossier reste dans sa racine.
 List<SafeboxRoot> destinationRoots({required SafeboxRoot current, required List<SafeboxFile> files, required bool withFolders}) {
-  if (withFolders) return [current];
+  // Audios et Musique n'acceptent que l'audio : un dossier passe de l'un à
+  // l'autre (24/12/2026), un morceau aussi.
+  const audio = [SafeboxRoot.audios, SafeboxRoot.musique];
+  if (withFolders) return audio.contains(current) ? audio : [current];
   final familles = files.map((f) => f.family).toSet();
-  return [if (familles.length == 1) familles.first.root, SafeboxRoot.albums, SafeboxRoot.partager];
+  final type = familles.length == 1 ? familles.first.root : null;
+  return [
+    if (type != null) type,
+    if (type == SafeboxRoot.audios) SafeboxRoot.musique,
+    SafeboxRoot.albums,
+    SafeboxRoot.partager,
+  ];
 }
 
 String placeName(BuildContext context, SafeboxPlace p) => p.folderName ?? rootName(context, p.root);

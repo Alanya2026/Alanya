@@ -67,6 +67,14 @@
       }
     }
   },
+  "bytesTB": "{n} To",
+  "@bytesTB": {
+    "placeholders": {
+      "n": {
+        "type": "String"
+      }
+    }
+  },
   "spaceUsedOf": "{used} sur {total}",
   "@spaceUsedOf": {
     "placeholders": {

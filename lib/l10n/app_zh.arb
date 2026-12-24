@@ -1548,6 +1548,7 @@
   "bytesUnitKB": "KB",
   "bytesUnitMB": "MB",
   "bytesUnitGB": "GB",
+  "bytesUnitTB": "TB",
   "myMediaSortRecent": "最近",
   "myMediaSortLargest": "最大",
   "myMediaOnThisDevice": "本机占用 {size}",

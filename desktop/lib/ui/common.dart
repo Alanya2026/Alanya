@@ -98,7 +98,10 @@ String formatBytes(BuildContext context, int bytes) {
   if (ko < 1024) return l.bytesKB(n(ko, 0));
   final mo = ko / 1024;
   if (mo < 1024) return l.bytesMB(n(mo, 1));
-  return l.bytesGB(n(mo / 1024, 2));
+  final go = mo / 1024;
+  if (go < 1024) return l.bytesGB(n(go, 2));
+  // Au-delà de 1 024 Go : « 2,6 To » (24/12/2026), comme sur le téléphone.
+  return l.bytesTB(n(go / 1024, 2));
 }
 
 String rootName(BuildContext context, SafeboxRoot r) {

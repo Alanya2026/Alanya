@@ -20,7 +20,10 @@ import 'package:flutter/foundation.dart';
 ///   dans un groupe chiffré, messages remplacés relus, clé servie à qui
 ///   l'attend). Le serveur refuse désormais tout envoi en clair dans un
 ///   groupe chiffré : une version 1 n'y enverrait plus certains fichiers.
-const int kNiveauApp = 2;
+/// - 3 : partages du coffre « sans enregistrement » respectés (ni Télécharger,
+///   ni Garder, ni Ouvrir avec). Le serveur n'en sert le contenu qu'à partir de
+///   ce niveau (24/12/2026) ; le niveau minimal du back-office ne bouge pas.
+const int kNiveauApp = 3;
 
 /// En-tête HTTP qui porte [kNiveauApp].
 const String kEnTeteNiveauApp = 'X-Alanya-Niveau';
@@ -28,10 +31,10 @@ const String kEnTeteNiveauApp = 'X-Alanya-Niveau';
 /// Code du refus « application trop ancienne ».
 const String kCodeMiseAJourRequise = 'APP_MISE_A_JOUR_REQUISE';
 
-/// Lien de l'APK quand le serveur n'en donne pas : la release « apk » que
-/// `android-release.yml` remplace à chaque push sur main.
-const String kLienApkParDefaut =
-    'https://github.com/Alanya2026/Alanya/releases/download/apk/alanya.apk';
+/// Lien proposé quand le serveur n'en donne pas : la page de téléchargement du
+/// site, que `android-release.yml` met à jour à chaque push sur main. Pas la
+/// release GitHub : le dépôt est privé, personne d'autre ne pourrait l'ouvrir.
+const String kLienApkParDefaut = 'https://www.alanya237.com/android';
 
 /// Signal global « cette version est trop ancienne ».
 ///

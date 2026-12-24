@@ -738,22 +738,20 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
     final fichiers = _selectionnes;
     final dossiers = _dossiersSelectionnes;
     final familles = fichiers.map((f) => f.family).toSet();
-    final racine = _c.overview?.rootIds[widget.root];
-    // Avec des dossiers : un dossier du même dossier racine, hors de ceux qui partent.
+    // Avec des dossiers : un dossier du même dossier racine (ou d'Audios à
+    // Musique), hors de ceux qui partent.
     final cible = dossiers.isEmpty
         ? await pickSafeboxFileDestination(
             context,
             family: familles.length == 1 ? familles.first : null,
             currentParentId: widget.folderId,
           )
-        : racine == null
-            ? null
-            : await pickSafeboxDestination(
-                context,
-                startFolderId: racine,
-                currentParentId: widget.folderId,
-                movingFolderIds: {for (final d in dossiers) d.id},
-              );
+        : await pickSafeboxFolderDestination(
+            context,
+            root: widget.root,
+            currentParentId: widget.folderId,
+            movingFolderIds: {for (final d in dossiers) d.id},
+          );
     if (cible == null || !mounted) return;
     try {
       for (final d in dossiers) {
@@ -843,11 +841,9 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
           if (nom == null || nom == d.name) return;
           await _c.api.updateSafeboxFolder(d.id, name: nom);
         case 'deplacer':
-          final racine = _c.overview?.rootIds[widget.root];
-          if (racine == null) return;
-          final cible = await pickSafeboxDestination(
+          final cible = await pickSafeboxFolderDestination(
             context,
-            startFolderId: racine,
+            root: widget.root,
             currentParentId: widget.folderId,
             movingFolderIds: {d.id},
           );

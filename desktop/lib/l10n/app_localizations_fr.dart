@@ -137,6 +137,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String bytesTB(String n) {
+    return '$n To';
+  }
+
+  @override
   String spaceUsedOf(String used, String total) {
     return '$used sur $total';
   }

@@ -2215,6 +2215,7 @@
   "bytesUnitKB": "KB",
   "bytesUnitMB": "MB",
   "bytesUnitGB": "GB",
+  "bytesUnitTB": "TB",
   "myMediaSortRecent": "Recent",
   "myMediaSortLargest": "Largest",
   "myMediaOnThisDevice": "{size} on this device",

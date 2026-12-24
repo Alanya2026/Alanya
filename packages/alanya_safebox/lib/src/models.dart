@@ -107,6 +107,10 @@ class SafeboxRootUsage {
   final int files;
 }
 
+/// Photos et vidéos compressées qu'il faut au moins pour estimer ce que
+/// l'espace libre contiendrait en originaux : 1 Go.
+const int kSafeboxEstimateMinCompressedBytes = 1024 * 1024 * 1024;
+
 class SafeboxQuota {
   const SafeboxQuota({
     required this.quotaBytes,
@@ -178,11 +182,14 @@ class SafeboxQuota {
   }
 
   /// Environ combien de photos et vidéos d'origine tiendraient dans l'espace
-  /// libre, une fois compressées comme les précédentes. Null sans fichier
-  /// compressé, sans place libre, ou si la compression a peu gagné (< 10 %).
+  /// libre, une fois compressées comme les précédentes. Null sans assez de
+  /// fichiers compressés pour une estimation sérieuse
+  /// ([kSafeboxEstimateMinCompressedBytes], décision du 24/12/2026 : quelques
+  /// vidéos 4K donnaient des To), sans place libre, ou si la compression a
+  /// peu gagné (< 10 %).
   int? get freeBytesAsOriginals {
     final libre = freeBytes;
-    if (libre <= 0 || savingsStoredBytes <= 0) return null;
+    if (libre <= 0 || savingsStoredBytes < kSafeboxEstimateMinCompressedBytes) return null;
     if (savingsOriginalBytes * 10 < savingsStoredBytes * 11) return null;
     // Le rapport d'abord : libre × originaux dépasse 2^63 dès quelques
     // centaines de Go libres (affichait un nombre négatif, 23/12/2026).

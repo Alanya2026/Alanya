@@ -326,6 +326,12 @@ abstract class AppLocalizations {
   /// **'{n} Go'**
   String bytesGB(String n);
 
+  /// No description provided for @bytesTB.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n} To'**
+  String bytesTB(String n);
+
   /// No description provided for @spaceUsedOf.
   ///
   /// In fr, this message translates to:
