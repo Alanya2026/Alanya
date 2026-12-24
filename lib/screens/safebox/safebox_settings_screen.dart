@@ -170,11 +170,11 @@ class _EnTeteProfil extends StatelessWidget {
 
   /// « cl******@exemple.cm » : de quoi reconnaître son adresse.
   static String? _masquer(String email) {
-    final e = email.trim();
-    final at = e.lastIndexOf('@');
+    final adresse = email.trim();
+    final at = adresse.lastIndexOf('@');
     if (at < 1) return null;
-    final debut = e.substring(0, at.clamp(1, 2));
-    return '$debut${'*' * (at - debut.length).clamp(3, 8)}${e.substring(at)}';
+    final debut = adresse.substring(0, at.clamp(1, 2));
+    return '$debut${'*' * (at - debut.length).clamp(3, 8)}${adresse.substring(at)}';
   }
 
   @override
