@@ -9,12 +9,13 @@
 # privé (gratuit dans la limite des minutes offertes par GitHub).
 #
 # Résultat : l'artefact « coffre-release » (les trois fichiers + version.json)
-# et, sur une étiquette, le dépôt de ces fichiers sur le VPS : la page
-# alanya237.com/coffre et l'avis « nouvelle version » des applications
-# changent dès que version.json arrive (déposé en dernier). Le dépôt demande
-# les secrets ALANYA_HOST, ALANYA_USER, ALANYA_PORT et ALANYA_SSH_KEY dans ce
-# dépôt ; sans eux, il est sauté et l'artefact se dépose à la main (voir
-# desktop/README.md, « Publier une version »).
+# et, sur une étiquette, le dépôt de ces fichiers sur le serveur backend
+# (private.alanya.cloud depuis la bascule du 27/12/2026, www.alanya237.com y
+# est relayé) : la page alanya237.com/coffre et l'avis « nouvelle version »
+# des applications changent dès que version.json arrive (déposé en dernier).
+# Le dépôt demande les secrets ALANYA_HOST, ALANYA_USER, ALANYA_PORT et
+# ALANYA_SSH_KEY dans ce dépôt ; sans eux, il est sauté et l'artefact se
+# dépose à la main (voir desktop/README.md, « Publier une version »).
 # Les nouveautés affichées sur la page : desktop/release-notes.json.
 # Conception : backend docs/conception/coffre-bureau.html, section 09.
 
@@ -223,7 +224,7 @@ jobs:
         with:
           name: coffre-release
           path: out
-      - name: Déposer sur le VPS
+      - name: Déposer sur le serveur
         if: steps.secrets.outputs.ok == 'true'
         working-directory: out
         run: |
