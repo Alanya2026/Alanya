@@ -89,7 +89,7 @@ extension MiscApi on TalkyApiClient {
   Future<bool> checkHealth() async {
     try {
       final response = await _client
-          .get(Uri.parse('https://www.alanya237.com/health'))
+          .get(Uri.parse('${TalkyApiClient.socketUrl}health'))
           .timeout(const Duration(seconds: 5));
       return response.statusCode == 200;
     } catch (_) {
