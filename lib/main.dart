@@ -455,8 +455,13 @@ class _TalkyAppState extends State<TalkyApp> {
           // par un écran : le service doit connaître l'identité locale pour se
           // placer lui-même dans le roster.
           final auth = ctx.read<AuthProvider>();
+          final coffre = ctx.read<SafeboxController>();
+          var connecte = false;
           void pushIdentity() {
             final me = auth.currentUser;
+            // La musique du coffre ne passe pas au compte suivant.
+            if (me == null && connecte) unawaited(coffre.forgetMusic());
+            connecte = me != null;
             if (me == null) return;
             call.setLocalIdentity(
               id: me.alanyaID,
@@ -472,7 +477,7 @@ class _TalkyAppState extends State<TalkyApp> {
           // d'où le test sur idle/ended plutôt que sur ce getter.
           // La musique du coffre aussi (lot 4) : en pause, sans reprise
           // automatique à la fin de l'appel.
-          final musique = ctx.read<SafeboxController>().music;
+          final musique = coffre.music;
           var wasBusy = false;
           call.addListener(() {
             final busy = call.status != CallStatus.idle &&

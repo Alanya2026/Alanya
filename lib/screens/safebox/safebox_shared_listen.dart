@@ -20,6 +20,8 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/common/app_bottom_sheet.dart';
+import 'safebox_music_queue.dart';
 import 'safebox_style.dart';
 import 'safebox_widgets.dart';
 
@@ -208,6 +210,33 @@ class SafeboxSharedTrackTile extends StatelessWidget {
   /// Sa fiche : le télécharger ou le garder seul.
   final VoidCallback? onDetails;
 
+  Future<void> _menu(BuildContext context) async {
+    final l10n = context.l10n;
+    final f = item.asFile();
+    final action = await showAppBottomSheet<String>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(title: Text(safeboxTrackTitle(f), maxLines: 2, overflow: TextOverflow.ellipsis, style: ctx.text.titleSmall)),
+            const Divider(height: 1),
+            ...safeboxQueueTiles(ctx),
+            if (onDetails != null)
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: Text(l10n.safeboxTrackDetails),
+                onTap: () => Navigator.pop(ctx, 'fiche'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted || action == null) return;
+    if (action == 'fiche') return onDetails?.call();
+    await safeboxEnqueue(context, [f], next: action == kSafeboxQueueNext);
+  }
+
   @override
   Widget build(BuildContext context) {
     final lecteur = context.read<SafeboxController>().music;
@@ -232,8 +261,12 @@ class SafeboxSharedTrackTile extends StatelessWidget {
           ),
           title: Text(safeboxTrackTitle(f), maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis),
-          trailing: ici && onDetails != null
-              ? IconButton(tooltip: l10n.safeboxTrackDetails, icon: const Icon(Icons.info_outline), onPressed: onDetails)
+          trailing: ici
+              ? IconButton(
+                  tooltip: l10n.safeboxMusicMore,
+                  icon: const Icon(Icons.more_vert),
+                  onPressed: () => _menu(context),
+                )
               : null,
           onTap: ici ? onPlay : null,
         );

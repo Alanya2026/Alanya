@@ -13,6 +13,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
+import 'safebox_music_queue.dart';
 import 'safebox_style.dart';
 
 /// « 1:38 ».
@@ -332,12 +333,14 @@ class SafeboxMusicPlayerScreen extends StatelessWidget {
         final duree = lecteur.duration ?? Duration.zero;
         final position = lecteur.position > duree && duree > Duration.zero ? duree : lecteur.position;
         final artiste = f == null ? null : safeboxTrackArtist(f);
-        final suivants = lecteur.upNext.take(5).toList();
+        final arret = safeboxSleepLabel(context, lecteur);
         return Scaffold(
           backgroundColor: fond,
           appBar: AppBar(
             backgroundColor: fond,
             foregroundColor: blanc,
+            // Le thème les veut sombres : invisibles sur ce fond.
+            iconTheme: const IconThemeData(color: blanc),
             surfaceTintColor: Colors.transparent,
             leading: IconButton(
               tooltip: l10n.safeboxMusicClose,
@@ -354,20 +357,18 @@ class SafeboxMusicPlayerScreen extends StatelessWidget {
             ),
             actions: [
               IconButton(
-                tooltip: l10n.safeboxMusicStop,
-                icon: const Icon(Icons.stop_circle_outlined),
-                onPressed: () async {
-                  await lecteur.stop();
-                  if (context.mounted) Navigator.pop(context);
-                },
+                tooltip: l10n.safeboxMusicMore,
+                icon: const Icon(Icons.more_vert),
+                onPressed: () => showSafeboxPlayerMenu(context),
               ),
             ],
           ),
           body: f == null
               ? const SizedBox.shrink()
-              : ListView(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.sm, AppSpacing.xxl, AppSpacing.xxl),
-                  children: [
+              : CustomScrollView(slivers: [
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.xxl, AppSpacing.sm, AppSpacing.xxl, 0),
+                    sliver: SliverList.list(children: [
                     Center(
                       child: Container(
                         width: 280,
@@ -480,40 +481,21 @@ class SafeboxMusicPlayerScreen extends StatelessWidget {
                         ],
                       ),
                     ),
-                    if (suivants.isNotEmpty) ...[
-                      AppSpacing.vGapLg,
-                      Text(l10n.safeboxMusicUpNext, style: context.text.titleSmall?.copyWith(color: kSafeboxHeroMuted)),
-                      for (final s in suivants)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(color: const Color(0xFF3F51B5), borderRadius: BorderRadius.circular(8)),
-                                child: const Icon(Icons.music_note_rounded, size: 20, color: kSafeboxHeroMuted),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(safeboxTrackTitle(s),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: context.text.titleSmall?.copyWith(color: blanc)),
-                                    if (safeboxTrackArtist(s) case final a?)
-                                      Text(a, style: context.text.bodySmall?.copyWith(color: kSafeboxHeroMuted)),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
+                    if (arret != null)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          style: TextButton.styleFrom(foregroundColor: blanc),
+                          onPressed: () => showSafeboxPlayerMenu(context),
+                          icon: const Icon(Icons.bedtime_outlined, size: 18),
+                          label: Text(arret),
                         ),
-                    ],
-                  ],
-                ),
+                      ),
+                    ]),
+                  ),
+                  SafeboxUpNext(player: lecteur),
+                  const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xxl)),
+                ]),
         );
       },
     );

@@ -18,4 +18,5 @@ export 'src/quality.dart';
 export 'src/unlock.dart';
 export 'src/upload_manager.dart';
 export 'src/upload_stall_guard.dart';
+export 'src/music_memory.dart';
 export 'src/music_player.dart';

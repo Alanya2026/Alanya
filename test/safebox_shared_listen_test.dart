@@ -58,6 +58,8 @@ class _Moteur implements SafeboxAudioBackend {
   @override
   Stream<void> get completed => const Stream.empty();
   @override
+  Stream<bool> get playingChanges => const Stream.empty();
+  @override
   Future<void> dispose() async {}
 }
 
@@ -350,6 +352,44 @@ void main() {
       expect(find.text(fr.safeboxOfflineErased), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('⋮ d\'un morceau : « Lire ensuite » et « Ajouter à la file »', (tester) async {
+      final c = await monter(tester, lot);
+      await tester.tap(find.text('Titre 91'));
+      await laisserFaire(tester);
+      Future<void> menu(int id, String action) async {
+        await tester.tap(find.descendant(
+            of: find.ancestor(of: find.text('Titre $id'), matching: find.byType(SafeboxSharedTrackTile)),
+            matching: find.byTooltip(fr.safeboxMusicMore)));
+        await laisserFaire(tester);
+        expect(find.text(fr.safeboxTrackDetails), findsOneWidget);
+        await tester.tap(find.text(action));
+        await laisserFaire(tester);
+      }
+
+      await menu(94, fr.safeboxQueueNext);
+      expect(c.music.upNext.map((f) => f.id), [local(94), local(92)]);
+      expect(find.text(fr.safeboxQueueNextDone(1)), findsOneWidget);
+      await menu(94, fr.safeboxQueueAdd);
+      expect(c.music.upNext.map((f) => f.id), [local(94), local(92), local(94)]);
+      expect(tester.takeException(), isNull);
+    });
+
+    for (final protege in [false, true]) {
+      testWidgets('le lecteur : « Garder ce morceau »${protege ? ' absent si l\'expéditeur l\'empêche' : ''}', (tester) async {
+        envoi = _envoi(noSave: protege);
+        await monter(tester, lot);
+        await tester.tap(find.text('Titre 91'));
+        await laisserFaire(tester);
+        await tester.tap(find.byType(SafeboxMiniPlayer));
+        await laisserFaire(tester);
+        await tester.tap(find.byTooltip(fr.safeboxMusicMore).last);
+        await laisserFaire(tester);
+        expect(find.text(fr.safeboxSleepTitle), findsOneWidget);
+        expect(find.text(fr.safeboxMusicKeepTrack), protege ? findsNothing : findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('sans réseau : les morceaux copiés s\'écoutent ; sans copie, « Réessayer »', (tester) async {
       enLigne = false;

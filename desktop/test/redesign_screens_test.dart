@@ -65,6 +65,8 @@ class _Muet implements SafeboxAudioBackend {
   @override
   Stream<void> get completed => const Stream.empty();
   @override
+  Stream<bool> get playingChanges => const Stream.empty();
+  @override
   Future<void> dispose() async {}
 }
 
@@ -229,6 +231,85 @@ void main() {
     expect(find.textContaining('Se termine dans'), findsOneWidget);
     expect(tester.takeException(), isNull);
     await demonter(tester);
+  });
+
+  testWidgets('Musique : la file d\'attente et « Arrêter la musique plus tard »', (tester) async {
+    await monter(tester, const Column(children: [Expanded(child: SizedBox.shrink()), MusicBar()]));
+    final morceaux = [
+      for (var i = 1; i <= 4; i += 1)
+        SafeboxFile.fromJson({
+          'id': i, 'folderId': 5, 'name': 'm$i.mp3', 'ext': 'mp3', 'family': 'audios', 'plainBytes': 1000,
+          'storedBytes': 1016, 'quality': 'original', 'cipherFormat': 'E2C1', 'alsoIn': [],
+          'meta': {'title': 'Titre $i', 'artist': 'Chœur Elikia'},
+        }),
+    ];
+    for (final f in morceaux) {
+      File('${tmp.path}/files/${f.id}/${f.name}')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(Uint8List(1000));
+    }
+    await tester.runAsync(() => vault.music.playQueue(morceaux, title: 'Gospel'));
+    await tester.pump();
+    List<int> suite() => [for (final f in vault.music.upNext) f.id];
+    await tester.tap(find.byTooltip(fr.queueTitle));
+    await tester.pumpAndSettle();
+    expect(find.text(fr.queueCount(3)), findsOneWidget);
+    final g = await tester.startGesture(tester.getCenter(find.byIcon(Icons.drag_handle_rounded).first));
+    await tester.pump(const Duration(milliseconds: 50));
+    for (var i = 0; i < 6; i += 1) {
+      await g.moveBy(Offset(0, i == 0 ? 20 : 7));
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(suite(), [3, 2, 4]);
+    await tester.tap(find.byTooltip(fr.queueRemove).first);
+    await tester.pumpAndSettle();
+    expect(suite(), [2, 4]);
+    await tester.tap(find.byTooltip(fr.close));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip(fr.sleepTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(fr.sleepMinutes(30)));
+    await tester.pumpAndSettle();
+    expect(vault.music.sleepAt, isNotNull);
+    expect(find.byTooltip(fr.sleepTitle), findsNothing);
+    tester.view.physicalSize = const Size(720, 700);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.runAsync(vault.music.stop);
+    await demonter(tester);
+  });
+
+  testWidgets('Musique : celle d\'avant revient en pause, après le code PIN', (tester) async {
+    final ecran = const Column(children: [Expanded(child: SizedBox.shrink()), MusicBar()]);
+    Directory('${tmp.path}/music').createSync();
+    File('${tmp.path}/music/queue.json').writeAsStringSync(jsonEncode({
+      'version': 7, 'title': 'Gospel', 'shuffle': false, 'order': [0],
+      'tracks': [{'id': 9, 'folderId': 5, 'name': 'Lumiere.mp3', 'ext': 'mp3', 'plainBytes': 1000}],
+    }));
+    File('${tmp.path}/music/position.json')
+        .writeAsStringSync(jsonEncode({'version': 7, 'rank': 0, 'repeat': false, 'positionMs': 42000}));
+    Future<void> attendre() async {
+      // Chaque étape de lecture d'un fichier demande un tour.
+      for (var i = 0; i < 30; i += 1) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+        await tester.pump();
+      }
+    }
+
+    safeboxUnlock.clear();
+    await monter(tester, ecran, pin: true);
+    await attendre();
+    expect(vault.music.active, isFalse, reason: 'coffre verrouillé : aucun titre');
+    await demonter(tester);
+    await monter(tester, ecran);
+    await attendre();
+    expect(find.text('Lumiere'), findsOneWidget);
+    expect((vault.music.playing, vault.music.position), (false, const Duration(seconds: 42)));
+    expect(tester.takeException(), isNull);
+    await demonter(tester);
+    await attendre();
   });
 
   testWidgets('Musique : la barre de lecture en bas, avec ses commandes', (tester) async {

@@ -10,6 +10,7 @@ import 'package:alanya_coffre/core/vault.dart';
 import 'package:alanya_coffre/l10n/app_localizations.dart';
 import 'package:alanya_coffre/ui/common.dart';
 import 'package:alanya_safebox/alanya_safebox.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -159,6 +160,31 @@ void main() {
     await avecTouche(tester, LogicalKeyboardKey.controlLeft, () => tester.sendKeyEvent(LogicalKeyboardKey.keyA));
     await tester.pump();
     expect(find.text('4 éléments sélectionnés'), findsOneWidget);
+    await demonter(tester);
+  });
+
+  testWidgets('clic droit sur des audios : « Lire ensuite » et « Ajouter à la file »', (tester) async {
+    Map<String, dynamic> audio(int id, String nom) => {..._fichier(id, nom), 'ext': 'mp3', 'family': 'audios'};
+    await monter(tester, root: SafeboxRoot.musique, page: {
+      ..._page,
+      'folder': {'id': 10, 'parentId': 4, 'root': 'musique', 'name': 'Gospel', 'depth': 1},
+      'folders': [],
+      'files': [audio(31, 'a.mp3'), audio(32, 'b.mp3')],
+    });
+    // Une file en attente : rien ne se télécharge.
+    vault.music.restore(tracks: [for (final i in [1, 2]) SafeboxFile.fromJson(audio(i, 'm$i.mp3'))], order: [0, 1], rank: 0);
+    Future<void> clicDroit(String nom, String action) async {
+      await tester.tap(find.text(nom), buttons: kSecondaryMouseButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(action));
+      await tester.pumpAndSettle();
+    }
+
+    await clicDroit('b.mp3', 'Lire ensuite');
+    expect(find.text('Ce morceau suivra'), findsOneWidget);
+    await clicDroit('a.mp3', 'Ajouter à la file');
+    expect(vault.music.upNext.map((f) => f.id), [32, 2, 31]);
+    expect(find.text('1 morceau ajouté à la file'), findsOneWidget);
     await demonter(tester);
   });
 

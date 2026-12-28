@@ -50,6 +50,9 @@ class _Moteur implements SafeboxAudioBackend {
   Future<void> setVolume(double v) async => volume = v;
   @override
   Stream<void> get completed => _fins.stream;
+  final lectures = StreamController<bool>.broadcast();
+  @override
+  Stream<bool> get playingChanges => lectures.stream;
   @override
   Future<void> dispose() async {}
 }
@@ -60,6 +63,7 @@ SafeboxFile _morceau(int id, String nom, {String family = 'audios', String? titr
       'createdAt': '2026-12-22T10:00:00Z', 'alsoIn': [],
       if (titre != null || artiste != null) 'meta': {'title': ?titre, 'artist': ?artiste},
     });
+
 
 void main() {
   setUpAll(LocaleController.new);
@@ -284,6 +288,31 @@ void main() {
     expect(appels.last.method, 'stop');
   });
 
+  test('la musique d\'avant revient en pause : pas de notification avant « Lecture »', () async {
+    const canal = MethodChannel('test/musique_reprise');
+    final appels = <MethodCall>[];
+    TestWidgetsFlutterBinding.ensureInitialized()
+        .defaultBinaryMessenger
+        .setMockMethodCallHandler(canal, (c) async {
+      appels.add(c);
+      return true;
+    });
+    final p = lecteur();
+    final n = SafeboxMusicNotification(
+      player: p,
+      texts: () => (channel: 'Musique', labels: const ['a', 'b', 'c', 'd']),
+      channel: canal,
+      android: true,
+    );
+    addTearDown(n.dispose);
+    p.restore(tracks: [album[0], album[1]], order: [0, 1], rank: 1, position: const Duration(seconds: 42));
+    await Future<void>.delayed(Duration.zero);
+    expect(p.current!.id, 2);
+    expect(appels.where((c) => c.method == 'update'), isEmpty);
+    await p.resume();
+    expect(appels.where((c) => c.method == 'update'), isNotEmpty);
+  });
+
   test('ailleurs qu\'Android : rien n\'est envoyé', () async {
     final p = lecteur();
     final n = SafeboxMusicNotification(
@@ -321,10 +350,82 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SafeboxMusicPlayerScreen), findsOneWidget);
     expect(find.text('Gospel'), findsOneWidget);
-    expect(find.text(fr.safeboxMusicUpNext), findsOneWidget);
+    expect(find.text('${fr.safeboxMusicUpNext} · ${fr.safeboxSongsCount(2)}'), findsOneWidget);
     expect(find.byTooltip(fr.safeboxMusicShuffle), findsOneWidget);
     expect(find.byTooltip(fr.safeboxMusicRepeat), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.runAsync(() => c.music.stop());
+  });
+
+  testWidgets('le lecteur : « À suivre » se range, la musique s\'arrête plus tard', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final c = SafeboxController(api: TalkyApiClient(), musicPlayer: (_) => lecteur());
+    addTearDown(c.dispose);
+    await tester.pumpWidget(ChangeNotifierProvider<SafeboxController>.value(
+      value: c,
+      child: MaterialApp(
+        theme: AppTheme.light,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        locale: const Locale('fr'),
+        home: const Scaffold(body: SizedBox.shrink(), bottomNavigationBar: SafeboxBottomBar()),
+      ),
+    ));
+    await tester.runAsync(() => c.music.playQueue([
+          for (var i = 1; i <= 7; i += 1) _morceau(i, 'Titre $i.mp3', artiste: 'Chœur Elikia'),
+        ], title: 'Gospel'));
+    await tester.pump();
+    await tester.tap(find.byType(SafeboxMiniPlayer));
+    await tester.pumpAndSettle();
+    List<int> suite() => [for (final f in c.music.upNext) f.id];
+
+    // Plus que les cinq premiers : toute la file se fait défiler.
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(find.text('Titre 7'), findsOneWidget);
+    final poignee = find.descendant(
+        of: find.ancestor(of: find.text('Titre 4'), matching: find.byType(ListTile)),
+        matching: find.byIcon(Icons.drag_handle_rounded));
+    final g = await tester.startGesture(tester.getCenter(poignee));
+    await tester.pump(const Duration(milliseconds: 50));
+    for (var i = 0; i < 8; i += 1) {
+      await g.moveBy(Offset(0, i == 0 ? 20 : 8));
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    await g.up();
+    await tester.pumpAndSettle();
+    expect(suite(), [2, 3, 5, 4, 6, 7]);
+    await tester.tap(find.descendant(
+        of: find.ancestor(of: find.text('Titre 5'), matching: find.byType(ListTile)),
+        matching: find.byTooltip(fr.safeboxQueueRemove)));
+    await tester.pumpAndSettle();
+    expect(suite(), [2, 3, 4, 6, 7]);
+    await tester.runAsync(() async => tester.tap(find.text('Titre 4')));
+    await tester.pumpAndSettle();
+    expect(c.music.current!.id, 4);
+
+    await tester.tap(find.byTooltip(fr.safeboxMusicMore));
+    await tester.pumpAndSettle();
+    expect(find.text(fr.safeboxMusicKeepTrack), findsNothing, reason: 'déjà dans mon coffre');
+    await tester.tap(find.text(fr.safeboxSleepMinutes(30)));
+    await tester.pumpAndSettle();
+    expect(c.music.sleepAt, isNotNull);
+    await tester.tapAt(const Offset(20, 60));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 900));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('La musique s\'arrêtera à'), findsOneWidget);
+    await tester.tap(find.byTooltip(fr.safeboxMusicMore));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(fr.safeboxSleepOff));
+    await tester.pumpAndSettle();
+    expect(c.music.sleepAt, isNull);
+    await tester.tap(find.text(fr.safeboxMusicStop));
+    await tester.pumpAndSettle();
+    expect(c.music.active, isFalse);
+    expect(find.byType(SafeboxMusicPlayerScreen), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

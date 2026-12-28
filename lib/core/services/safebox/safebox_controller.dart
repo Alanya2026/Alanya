@@ -174,6 +174,13 @@ class SafeboxController extends ChangeNotifier {
     music = (musicPlayer ?? (source) => SafeboxMusicPlayer(source: source, backend: JustAudioBackend.new))(
         (f) async => (await _fichierLocal(f)).path);
     music.addListener(_suivreLeMorceau);
+    _repriseMusique = musicPlayer != null
+        ? null
+        : SafeboxMusicMemory(
+            player: music,
+            receivedItem: receivedItem,
+            rememberItem: (e) => _elementsRecus.putIfAbsent(e.localId, () => e),
+          );
     // Écran éteint : notification et écran verrouillé (Android seulement ;
     // pas dans les tests, où le lecteur est fourni).
     _notificationMusique = musicPlayer != null
@@ -337,6 +344,22 @@ class SafeboxController extends ChangeNotifier {
 
   /// Le lecteur de musique (lot 4) : une seule file pour tout le coffre.
   late final SafeboxMusicPlayer music;
+
+  /// La file et la position d'avant, retrouvées au prochain démarrage (pas
+  /// dans les tests, où le lecteur est fourni).
+  SafeboxMusicMemory? _repriseMusique;
+
+  /// À l'ouverture du coffre (déverrouillé) : la musique d'avant, en pause.
+  Future<void> restoreMusic() async => _repriseMusique?.restore();
+
+  /// Le compte se déconnecte : sa musique s'arrête et s'oublie.
+  Future<void> forgetMusic() async {
+    await music.stop();
+    await _repriseMusique?.clear();
+  }
+
+  /// L'élément reçu derrière un morceau pas encore gardé.
+  SafeboxShareItem? receivedItem(int localId) => _elementsRecus[localId];
   SafeboxMusicNotification? _notificationMusique;
 
   /// Fichiers reçus, enregistrés dans Téléchargements/Alanya.
@@ -1845,6 +1868,7 @@ class SafeboxController extends ChangeNotifier {
     exports.removeListener(notifyListeners);
     exports.dispose();
     _notificationMusique?.dispose();
+    unawaited(_repriseMusique?.close());
     music.removeListener(_suivreLeMorceau);
     music.dispose();
     offline.dispose();

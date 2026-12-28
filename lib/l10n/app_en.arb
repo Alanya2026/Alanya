@@ -4514,5 +4514,21 @@
   "miseAJourRequiseTitre": "Update Alanya",
   "miseAJourRequiseTexte": "This version of Alanya is no longer supported. Install the new version to keep sending and receiving messages. Your conversations stay on this phone.",
   "miseAJourRequiseBouton": "Download the update",
-  "miseAJourRequiseLienEchec": "Couldn't open the link. Copy it into your browser:"
+  "miseAJourRequiseLienEchec": "Couldn't open the link. Copy it into your browser:",
+  "safeboxQueueNext": "Play next",
+  "safeboxQueueAdd": "Add to queue",
+  "safeboxQueueNextDone": "{count, plural, =1{This song plays next} other{These {count} songs play next}}",
+  "safeboxQueueAddDone": "{count, plural, =1{1 song added to the queue} other{{count} songs added to the queue}}",
+  "safeboxQueueRemove": "Remove from queue",
+  "safeboxQueueReorder": "Change order",
+  "safeboxMusicMore": "More actions",
+  "safeboxMusicKeepTrack": "Keep this song",
+  "safeboxSleepTitle": "Stop the music",
+  "safeboxSleepAt": "at {time}",
+  "safeboxSleepMinutes": "{count} min",
+  "safeboxSleepHour": "1 hour",
+  "safeboxSleepTrackEnd": "End of song",
+  "safeboxSleepOff": "Don't stop",
+  "safeboxSleepOnAt": "The music will stop at {time}",
+  "safeboxSleepOnTrackEnd": "The music will stop at the end of the song"
 }

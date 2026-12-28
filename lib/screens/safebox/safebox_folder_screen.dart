@@ -31,6 +31,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/common/app_bottom_sheet.dart';
+import 'safebox_music_queue.dart';
 import 'safebox_music_widgets.dart';
 import 'safebox_backup_screens.dart';
 import 'safebox_chat_picker.dart';
@@ -613,6 +614,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
             ListTile(title: Text(f.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: ctx.text.titleSmall)),
             const Divider(height: 1),
             ListTile(leading: const Icon(Icons.open_in_new), title: Text(l10n.safeboxOpen), onTap: () => Navigator.pop(ctx, 'ouvrir')),
+            if (f.family == SafeboxFamily.audios) ...safeboxQueueTiles(ctx),
             if (f.received != null)
               ListTile(
                 leading: const Icon(Icons.chat_bubble_outline_rounded),
@@ -647,6 +649,8 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
     switch (action) {
       case 'ouvrir':
         await _ouvrirFichier(f);
+      case kSafeboxQueueNext || kSafeboxQueueAdd:
+        await safeboxEnqueue(context, [f], next: action == kSafeboxQueueNext);
       case 'discussion':
         await safeboxOpenOrigin(context, f.received!);
       case 'commentaire':
@@ -882,6 +886,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                 title: Text(l10n.safeboxShareListen),
                 onTap: () => Navigator.pop(ctx, 'ecouter'),
               ),
+            if (d.summary?.isMusic ?? _musique) ...safeboxQueueTiles(ctx),
             if (d.received != null)
               ListTile(
                 leading: const Icon(Icons.chat_bubble_outline_rounded),
@@ -910,6 +915,10 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
       switch (action) {
         case 'ecouter':
           await _jouerDossier(d.id, shuffle: false, title: d.name);
+          return;
+        case kSafeboxQueueNext || kSafeboxQueueAdd:
+          final morceaux = await _c.filesIn(d.id);
+          if (mounted) await safeboxEnqueue(context, morceaux, next: action == kSafeboxQueueNext, title: d.name);
           return;
         case 'discussion':
           await safeboxOpenOrigin(context, d.received!);

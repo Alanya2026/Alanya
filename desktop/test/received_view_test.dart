@@ -56,6 +56,8 @@ class _Moteur implements SafeboxAudioBackend {
   @override
   Stream<void> get completed => _fini.stream;
   @override
+  Stream<bool> get playingChanges => const Stream.empty();
+  @override
   Future<void> dispose() async {}
 }
 

@@ -91,6 +91,9 @@ class MediaKitBackend implements SafeboxAudioBackend {
   Future<void> setVolume(double volume) => _p.setVolume(volume * 100);
   @override
   Stream<void> get completed => _p.stream.completed.where((c) => c).map((_) {});
+  // media_kit ne s'arrête jamais de lui-même.
+  @override
+  Stream<bool> get playingChanges => const Stream.empty();
   @override
   Future<void> dispose() => _p.dispose();
 }

@@ -419,5 +419,21 @@
   "moveAdvised": "Suggested",
   "moveNotSuitable": "Not suitable",
   "moveOnly": "{root, select, photos{Photos only} videos{Videos only} documents{Documents only} other{Audio only}}",
-  "moveKeepsOrder": "Subfolders and their order are kept. You can undo right after."
+  "moveKeepsOrder": "Subfolders and their order are kept. You can undo right after.",
+  "queueTitle": "Queue",
+  "queueNext": "Play next",
+  "queueAdd": "Add to queue",
+  "queueNextDone": "{count, plural, =1{This song plays next} other{These {count} songs play next}}",
+  "queueAddDone": "{count, plural, =1{1 song added to the queue} other{{count} songs added to the queue}}",
+  "queueCount": "{count, plural, =1{Up next · 1 song} other{Up next · {count} songs}}",
+  "queueEmpty": "Nothing up next yet.",
+  "queueRemove": "Remove from queue",
+  "queueReorder": "Drag to change the order",
+  "sleepTitle": "Stop the music later",
+  "sleepMinutes": "In {count} min",
+  "sleepHour": "In 1 hour",
+  "sleepTrackEnd": "At the end of the song",
+  "sleepOff": "Don't stop",
+  "sleepOnAt": "The music will stop at {time}",
+  "sleepOnTrackEnd": "The music will stop at the end of the song"
 }

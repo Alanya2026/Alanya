@@ -93,6 +93,10 @@ class _SafeboxHomeScreenState extends State<SafeboxHomeScreen> with WidgetsBindi
     _c.addListener(_surveiller);
     safeboxUnlock.addListener(_verrouille);
     _prolonger = Timer.periodic(const Duration(minutes: 1), (_) => _c.renewPin());
+    // Vue déjà lue avant d'entrer : la musique d'avant revient tout de suite.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _surveiller();
+    });
     // Des originaux arrivés pendant que le coffre était fermé.
     WidgetsBinding.instance.addPostFrameCallback((_) => _viderTelephone());
   }
@@ -126,6 +130,7 @@ class _SafeboxHomeScreenState extends State<SafeboxHomeScreen> with WidgetsBindi
   }
 
   void _surveiller() {
+    if (_c.overview != null && _c.unlocked) unawaited(_c.restoreMusic());
     if (_c.phoneTrashReady) _viderTelephone();
     // Le code PIN a disparu sans avoir été retiré depuis cet appareil.
     if (_c.takePinRemovedNotice()) {

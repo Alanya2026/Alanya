@@ -44,6 +44,8 @@ class SafeboxMusicNotification {
       }
       return;
     }
+    // Une file retrouvée au démarrage attend « Lecture » : pas de notification.
+    if (_dernier == null && !player.playing && !player.loading) return;
     final cle = '${f.id}|${player.playing}|${player.loading}|${player.duration?.inSeconds}';
     if (cle == _dernier) return;
     _dernier = cle;

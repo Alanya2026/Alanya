@@ -19581,6 +19581,102 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Impossible d\'ouvrir le lien. Copiez-le dans votre navigateur :'**
   String get miseAJourRequiseLienEchec;
+
+  /// No description provided for @safeboxQueueNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lire ensuite'**
+  String get safeboxQueueNext;
+
+  /// No description provided for @safeboxQueueAdd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter à la file'**
+  String get safeboxQueueAdd;
+
+  /// No description provided for @safeboxQueueNextDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Ce morceau suivra} other{Ces {count} morceaux suivront}}'**
+  String safeboxQueueNextDone(int count);
+
+  /// No description provided for @safeboxQueueAddDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 morceau ajouté à la file} other{{count} morceaux ajoutés à la file}}'**
+  String safeboxQueueAddDone(int count);
+
+  /// No description provided for @safeboxQueueRemove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer de la file'**
+  String get safeboxQueueRemove;
+
+  /// No description provided for @safeboxQueueReorder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Changer l\'ordre'**
+  String get safeboxQueueReorder;
+
+  /// No description provided for @safeboxMusicMore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus d\'actions'**
+  String get safeboxMusicMore;
+
+  /// No description provided for @safeboxMusicKeepTrack.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder ce morceau'**
+  String get safeboxMusicKeepTrack;
+
+  /// No description provided for @safeboxSleepTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrêter la musique'**
+  String get safeboxSleepTitle;
+
+  /// No description provided for @safeboxSleepAt.
+  ///
+  /// In fr, this message translates to:
+  /// **'à {time}'**
+  String safeboxSleepAt(String time);
+
+  /// No description provided for @safeboxSleepMinutes.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} min'**
+  String safeboxSleepMinutes(int count);
+
+  /// No description provided for @safeboxSleepHour.
+  ///
+  /// In fr, this message translates to:
+  /// **'1 heure'**
+  String get safeboxSleepHour;
+
+  /// No description provided for @safeboxSleepTrackEnd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fin du morceau'**
+  String get safeboxSleepTrackEnd;
+
+  /// No description provided for @safeboxSleepOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne pas arrêter'**
+  String get safeboxSleepOff;
+
+  /// No description provided for @safeboxSleepOnAt.
+  ///
+  /// In fr, this message translates to:
+  /// **'La musique s\'arrêtera à {time}'**
+  String safeboxSleepOnAt(String time);
+
+  /// No description provided for @safeboxSleepOnTrackEnd.
+  ///
+  /// In fr, this message translates to:
+  /// **'La musique s\'arrêtera à la fin du morceau'**
+  String get safeboxSleepOnTrackEnd;
 }
 
 class _AppLocalizationsDelegate

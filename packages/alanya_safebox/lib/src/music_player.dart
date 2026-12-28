@@ -10,6 +10,10 @@
 //
 //  Un morceau illisible est passé (28/12/2026) ; sans réseau, ou à la limite
 //  de téléchargement, la lecture s'arrête et « Lecture » réessaie.
+//
+//  File d'attente (« Lire ensuite », « Ajouter à la file », ordre, retrait),
+//  arrêt programmé, et reprise après un redémarrage (music_memory.dart) :
+//  28/12/2026.
 
 import 'dart:async';
 import 'dart:io';
@@ -39,6 +43,10 @@ abstract class SafeboxAudioBackend {
 
   /// Un morceau arrivé à sa fin.
   Stream<void> get completed;
+
+  /// Le moteur s'est arrêté ou a repris de lui-même (écouteurs débranchés, une
+  /// autre application qui prend le son).
+  Stream<bool> get playingChanges;
   Future<void> dispose();
 }
 
@@ -110,6 +118,7 @@ class SafeboxMusicPlayer extends ChangeNotifier {
   StreamSubscription<Duration>? _ecoutePosition;
   StreamSubscription<Duration>? _ecouteDuree;
   StreamSubscription<void>? _ecouteFin;
+  StreamSubscription<bool>? _ecouteLecture;
 
   List<SafeboxFile> _morceaux = const [];
 
@@ -133,6 +142,14 @@ class SafeboxMusicPlayer extends ChangeNotifier {
   int _sautes = 0;
   Duration _position = Duration.zero;
   Duration? _duree;
+
+  /// Le morceau en cours n'est pas encore dans le moteur (file relue au
+  /// démarrage, arrêt à la fin d'un morceau) : « Lecture » l'ouvre à [_position].
+  bool _aOuvrir = false;
+
+  DateTime? _arretA;
+  bool _arretFinDuMorceau = false;
+  Timer? _minuterie;
 
   /// Chaque ouverture de morceau ; une plus récente annule l'ancienne.
   int _ticket = 0;
@@ -162,6 +179,17 @@ class SafeboxMusicPlayer extends ChangeNotifier {
 
   SafeboxFile? get current => active ? _morceaux[_ordre[_rang]] : null;
 
+  /// La file telle quelle, pour la retrouver au prochain démarrage.
+  List<SafeboxFile> get tracks => _morceaux;
+  List<int> get order => _ordre;
+  int get rank => _rang;
+
+  /// L'heure à laquelle la musique s'arrêtera, ou null.
+  DateTime? get sleepAt => _arretA;
+
+  /// La musique s'arrêtera à la fin du morceau en cours.
+  bool get sleepAtTrackEnd => _arretFinDuMorceau;
+
   /// Les morceaux qui suivent, dans l'ordre de lecture.
   List<SafeboxFile> get upNext => [for (var i = _rang + 1; i < _ordre.length; i += 1) _morceaux[_ordre[i]]];
 
@@ -170,7 +198,7 @@ class SafeboxMusicPlayer extends ChangeNotifier {
   /// Joue [files] (les audios seulement), à partir de [start], ou dans le
   /// désordre si [shuffle].
   Future<void> playQueue(List<SafeboxFile> files, {SafeboxFile? start, bool shuffle = false, String? title}) async {
-    final audios = [for (final f in files) if (f.family == SafeboxFamily.audios && !f.lost) f];
+    final audios = _audiosDe(files);
     if (audios.isEmpty) return;
     _morceaux = audios;
     _titreListe = title;
@@ -182,20 +210,7 @@ class SafeboxMusicPlayer extends ChangeNotifier {
     await _jouerRang();
   }
 
-  Future<void> togglePlay() async {
-    final m = _moteur;
-    if (!active || m == null || _charge) return;
-    // Après un échec, « Lecture » réessaie le morceau.
-    if (_erreur != null) return _jouerRang();
-    if (_joue) {
-      await m.pause();
-      _joue = false;
-    } else {
-      await m.play();
-      _joue = true;
-    }
-    notifyListeners();
-  }
+  Future<void> togglePlay() => _joue ? pause() : resume();
 
   /// Pause (un appel qui commence, la notification).
   Future<void> pause() async {
@@ -209,9 +224,12 @@ class SafeboxMusicPlayer extends ChangeNotifier {
   /// Reprise (la notification, l'écran verrouillé).
   Future<void> resume() async {
     if (_charge) _pauseVoulue = false;
-    if (_joue || !active || _charge || _moteur == null) return;
-    if (_erreur != null) return _jouerRang();
-    await _moteur!.play();
+    if (_joue || !active || _charge) return;
+    // L'heure de l'arrêt est passée pendant une pause : elle ne compte plus.
+    if (_arretA?.isBefore(DateTime.now()) ?? false) cancelSleep();
+    // Après un échec, « Lecture » réessaie le morceau.
+    if (_aOuvrir || _erreur != null) return _jouerRang(depuis: _position);
+    await _moteur?.play();
     _joue = true;
     notifyListeners();
   }
@@ -224,8 +242,9 @@ class SafeboxMusicPlayer extends ChangeNotifier {
       _rang = 0;
     } else {
       // Fin de la liste : on s'arrête sur le dernier, au début.
+      if (_arretFinDuMorceau) cancelSleep();
       await _moteur?.pause();
-      await _moteur?.seek(Duration.zero);
+      if (!_aOuvrir) await _moteur?.seek(Duration.zero);
       _joue = false;
       _position = Duration.zero;
       notifyListeners();
@@ -246,7 +265,7 @@ class SafeboxMusicPlayer extends ChangeNotifier {
   }
 
   Future<void> seek(Duration p) async {
-    await _moteur?.seek(p);
+    if (!_aOuvrir) await _moteur?.seek(p);
     _position = p;
     notifyListeners();
   }
@@ -279,9 +298,169 @@ class SafeboxMusicPlayer extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ── File d'attente ───────────────────────────────────────────────────
+
+  /// « Lire ensuite » : juste après le morceau en cours. Un morceau déjà à
+  /// suivre change de place. Rien en cours : la lecture commence.
+  Future<void> playNext(List<SafeboxFile> files, {String? title}) async {
+    final audios = _audiosDe(files);
+    if (audios.isEmpty) return;
+    if (!active) return playQueue(audios, title: title);
+    final ids = {for (final f in audios) f.id};
+    for (var r = _ordre.length - 1; r > _rang; r -= 1) {
+      if (ids.contains(_morceaux[_ordre[r]].id)) _retirer(r);
+    }
+    _inserer(audios, ensuite: true);
+  }
+
+  /// « Ajouter à la file » : après tous les autres.
+  Future<void> addToQueue(List<SafeboxFile> files, {String? title}) async {
+    final audios = _audiosDe(files);
+    if (audios.isEmpty) return;
+    if (!active) return playQueue(audios, title: title);
+    _inserer(audios, ensuite: false);
+  }
+
+  /// Joue tout de suite le morceau [i] de [upNext].
+  Future<void> playUpNext(int i) async {
+    if (!_estASuivre(i)) return;
+    _rang += 1 + i;
+    await _jouerRang();
+  }
+
+  /// Retire le morceau [i] de [upNext].
+  void removeUpNext(int i) {
+    if (!_estASuivre(i)) return;
+    _retirer(_rang + 1 + i);
+    _fileChangee();
+  }
+
+  /// Met le morceau [from] de [upNext] à la place [to].
+  void moveUpNext(int from, int to) {
+    if (!_estASuivre(from) || !_estASuivre(to) || from == to) return;
+    final ordre = List.of(_ordre);
+    ordre.insert(_rang + 1 + to, ordre.removeAt(_rang + 1 + from));
+    if (_aleatoire) {
+      _ordre = ordre;
+    } else {
+      // Dans l'ordre, la liste elle-même change : un aller-retour par
+      // « Aléatoire » ne défait pas ce que l'inscrit a rangé.
+      _morceaux = [for (final o in ordre) _morceaux[o]];
+    }
+    _fileChangee();
+  }
+
+  bool _estASuivre(int i) => i >= 0 && _rang + 1 + i < _ordre.length;
+
+  static List<SafeboxFile> _audiosDe(List<SafeboxFile> files) =>
+      [for (final f in files) if (f.family == SafeboxFamily.audios && !f.lost) f];
+
+  void _inserer(List<SafeboxFile> audios, {required bool ensuite}) {
+    final place = ensuite ? _ordre[_rang] + 1 : _morceaux.length;
+    final n = audios.length;
+    _morceaux = [..._morceaux.take(place), ...audios, ..._morceaux.skip(place)];
+    final decale = [for (final o in _ordre) o >= place ? o + n : o];
+    final rang = ensuite ? _rang + 1 : decale.length;
+    _ordre = [...decale.take(rang), for (var i = 0; i < n; i += 1) place + i, ...decale.skip(rang)];
+    _fileChangee();
+  }
+
+  void _retirer(int rang) {
+    final position = _ordre[rang];
+    _morceaux = [..._morceaux.take(position), ..._morceaux.skip(position + 1)];
+    _ordre = [
+      for (final (r, o) in _ordre.indexed)
+        if (r != rang) o > position ? o - 1 : o,
+    ];
+  }
+
+  void _fileChangee() {
+    notifyListeners();
+    unawaited(_preparerSuivant());
+  }
+
+  // ── Arrêt programmé ──────────────────────────────────────────────────
+
+  /// La musique se met en pause dans [d].
+  void sleepIn(Duration d) {
+    _minuterie?.cancel();
+    _arretFinDuMorceau = false;
+    _arretA = DateTime.now().add(d);
+    _minuterie = Timer(d, () {
+      cancelSleep();
+      unawaited(pause());
+    });
+    notifyListeners();
+  }
+
+  /// La musique s'arrête à la fin du morceau en cours.
+  void sleepAfterTrack() {
+    _minuterie?.cancel();
+    _arretA = null;
+    _arretFinDuMorceau = true;
+    notifyListeners();
+  }
+
+  void cancelSleep() {
+    _minuterie?.cancel();
+    _minuterie = null;
+    if (_arretA == null && !_arretFinDuMorceau) return;
+    _arretA = null;
+    _arretFinDuMorceau = false;
+    notifyListeners();
+  }
+
+  /// Fin d'un morceau où l'inscrit voulait s'arrêter : le suivant attend.
+  Future<void> _arreterAvantLeSuivant() async {
+    final dernier = _rang + 1 >= _ordre.length;
+    if (dernier && !_repeter) return next();
+    _rang = dernier ? 0 : _rang + 1;
+    _poserEnAttente(Duration.zero);
+    cancelSleep();
+    await _moteur?.pause();
+  }
+
+  // ── Reprise ──────────────────────────────────────────────────────────
+
+  /// Remet la file d'avant, en pause : rien ne se télécharge ni ne joue avant
+  /// « Lecture ». Sans effet si une file est déjà en cours.
+  void restore({
+    required List<SafeboxFile> tracks,
+    required List<int> order,
+    required int rank,
+    Duration position = Duration.zero,
+    bool shuffle = false,
+    bool repeat = false,
+    String? title,
+  }) {
+    if (active || tracks.isEmpty || rank < 0 || rank >= order.length) return;
+    // Un ordre abîmé ne doit pas faire tomber le lecteur.
+    if (order.length != tracks.length || order.toSet().length != order.length) return;
+    if (order.any((o) => o < 0 || o >= tracks.length)) return;
+    _morceaux = tracks;
+    _ordre = order;
+    _rang = rank;
+    _aleatoire = shuffle;
+    _repeter = repeat;
+    _titreListe = title;
+    _poserEnAttente(position);
+  }
+
+  void _poserEnAttente(Duration position) {
+    _aOuvrir = true;
+    _joue = false;
+    _erreur = null;
+    _saute = null;
+    _position = position;
+    final ms = current!.meta?.durationMs;
+    _duree = ms == null ? null : Duration(milliseconds: ms);
+    notifyListeners();
+  }
+
   /// Arrête la lecture et vide la file (le mini-lecteur disparaît).
   Future<void> stop() async {
     _ticket += 1;
+    cancelSleep();
     await _moteur?.stop();
     final a = _adresse;
     _adresse = null;
@@ -289,6 +468,7 @@ class SafeboxMusicPlayer extends ChangeNotifier {
     _morceaux = const [];
     _ordre = const [];
     _rang = 0;
+    _aOuvrir = false;
     _joue = false;
     _charge = false;
     _erreur = null;
@@ -317,23 +497,30 @@ class SafeboxMusicPlayer extends ChangeNotifier {
     // Pendant qu'un morceau se prépare, ce que dit le moteur concerne encore
     // celui d'avant.
     _ecoutePosition = m.positions.listen((p) {
-      if (_charge) return;
+      if (_charge || _aOuvrir) return;
       _position = p;
       notifyListeners();
     });
     _ecouteDuree = m.durations.listen((d) {
-      if (_charge || d <= Duration.zero || d == _duree) return;
+      if (_charge || _aOuvrir || d <= Duration.zero || d == _duree) return;
       _duree = d;
       notifyListeners();
     });
     _ecouteFin = m.completed.listen((_) {
-      if (!_charge) unawaited(next());
+      if (_charge || _aOuvrir) return;
+      unawaited(_arretFinDuMorceau ? _arreterAvantLeSuivant() : next());
+    });
+    _ecouteLecture = m.playingChanges.listen((joue) {
+      if (_charge || _aOuvrir || _erreur != null || !active || joue == _joue) return;
+      _joue = joue;
+      notifyListeners();
     });
     return _moteur = m;
   }
 
-  /// Joue le morceau du rang ; [apresEchec] : celui d'avant était illisible.
-  Future<void> _jouerRang({bool apresEchec = false}) async {
+  /// Joue le morceau du rang, à partir de [depuis] ; [apresEchec] : celui
+  /// d'avant était illisible.
+  Future<void> _jouerRang({bool apresEchec = false, Duration depuis = Duration.zero}) async {
     final ticket = ++_ticket;
     final f = current!;
     final m = _demarrerMoteur();
@@ -342,9 +529,10 @@ class SafeboxMusicPlayer extends ChangeNotifier {
       _sautes = 0;
     }
     _charge = true;
+    _aOuvrir = false;
     _erreur = null;
     _pauseVoulue = false;
-    _position = Duration.zero;
+    _position = depuis;
     _duree = f.meta?.durationMs == null ? null : Duration(milliseconds: f.meta!.durationMs!);
     notifyListeners();
     try {
@@ -365,6 +553,10 @@ class SafeboxMusicPlayer extends ChangeNotifier {
       }
       if (ticket != _ticket) return;
       _duree = d ?? _duree;
+      if (depuis > Duration.zero) {
+        await m.seek(depuis);
+        if (ticket != _ticket) return;
+      }
       if (!_pauseVoulue) await m.play();
       if (ticket != _ticket) return;
       _joue = !_pauseVoulue;
@@ -394,7 +586,8 @@ class SafeboxMusicPlayer extends ChangeNotifier {
   /// Met le morceau suivant en clair à l'avance : pas d'attente entre deux.
   Future<void> _preparerSuivant() async {
     final suivant = _rang + 1 < _ordre.length ? _morceaux[_ordre[_rang + 1]] : null;
-    if (suivant == null) return;
+    // Une file qui attend « Lecture » ne télécharge rien.
+    if (suivant == null || _aOuvrir) return;
     try {
       await (prepare ?? source)(suivant);
     } catch (_) {
@@ -407,6 +600,8 @@ class SafeboxMusicPlayer extends ChangeNotifier {
     _ecoutePosition?.cancel();
     _ecouteDuree?.cancel();
     _ecouteFin?.cancel();
+    _ecouteLecture?.cancel();
+    _minuterie?.cancel();
     unawaited(_moteur?.dispose());
     super.dispose();
   }

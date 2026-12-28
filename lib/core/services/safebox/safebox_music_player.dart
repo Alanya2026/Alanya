@@ -35,6 +35,9 @@ class JustAudioBackend implements SafeboxAudioBackend {
   @override
   Stream<void> get completed =>
       _p.processingStateStream.where((s) => s == ProcessingState.completed).map((_) {});
+  // just_audio se met en pause seul (écouteurs débranchés, autre application).
+  @override
+  Stream<bool> get playingChanges => _p.playingStream;
   @override
   Future<void> dispose() => _p.dispose();
 }

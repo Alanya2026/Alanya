@@ -9,8 +9,10 @@ import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/vault.dart';
 import '../ui/common.dart';
 import '../ui/style.dart';
+import 'music_queue.dart';
 
 String _horloge(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
@@ -32,8 +34,36 @@ class _MusicBarState extends State<MusicBar> {
     HardwareKeyboard.instance.addHandler(_touche);
   }
 
+  Vault? _coffre;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final v = context.vault;
+    if (identical(v, _coffre)) return;
+    _oublier();
+    _coffre = v..addListener(_reprendre);
+    safeboxUnlock.addListener(_reprendre);
+    _reprendre();
+  }
+
+  void _oublier() {
+    _coffre?.removeListener(_reprendre);
+    safeboxUnlock.removeListener(_reprendre);
+  }
+
+  /// La musique d'avant revient, en pause, une fois le coffre ouvert : ses
+  /// titres ne se montrent pas avant le code.
+  void _reprendre() {
+    final o = _coffre?.overview;
+    if (o == null || (o.pinEnabled && !safeboxUnlock.valid)) return;
+    _oublier();
+    unawaited(_coffre!.restoreMusic());
+  }
+
   @override
   void dispose() {
+    _oublier();
     HardwareKeyboard.instance.removeHandler(_touche);
     super.dispose();
   }
@@ -92,7 +122,10 @@ class _MusicBarState extends State<MusicBar> {
         final duree = lecteur.duration ?? Duration.zero;
         final position = duree > Duration.zero && lecteur.position > duree ? duree : lecteur.position;
         const blanc = Colors.white;
+        // Fenêtre étroite : tout se serre, aucun bouton ne disparaît.
+        var serre = false;
         Widget bouton(String aide, IconData icone, VoidCallback? appui, {bool actif = false, double taille = 22}) => IconButton(
+              visualDensity: serre ? VisualDensity.compact : null,
               tooltip: aide,
               onPressed: appui,
               isSelected: actif,
@@ -103,16 +136,20 @@ class _MusicBarState extends State<MusicBar> {
           color: const Color(0xFF1A237E),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 16, 10),
-            child: LayoutBuilder(builder: (context, place) => Row(children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: const Color(0xFF7986CB), borderRadius: BorderRadius.circular(10)),
-                child: const Icon(Icons.music_note_rounded, color: blanc),
-              ),
-              const SizedBox(width: 12),
+            child: LayoutBuilder(builder: (context, place) {
+              serre = place.maxWidth < 860;
+              return Row(children: [
+              if (!serre) ...[
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(color: const Color(0xFF7986CB), borderRadius: BorderRadius.circular(10)),
+                  child: const Icon(Icons.music_note_rounded, color: blanc),
+                ),
+                const SizedBox(width: 12),
+              ],
               SizedBox(
-                width: place.maxWidth < 860 ? 130 : 240,
+                width: serre ? 130 : 240,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Text(safeboxTrackTitle(f),
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: blanc)),
@@ -185,8 +222,11 @@ class _MusicBarState extends State<MusicBar> {
                     ),
                   ),
                 ),
+              SleepButton(player: lecteur, dense: serre),
+              bouton(l.queueTitle, Icons.queue_music_rounded, () => showMusicQueue(context)),
               bouton(l.musicStop, Icons.close_rounded, lecteur.stop),
-            ])),
+              ]);
+            }),
           ),
         );
       },

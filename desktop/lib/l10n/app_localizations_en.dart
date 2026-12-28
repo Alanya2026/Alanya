@@ -1796,4 +1796,80 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get moveKeepsOrder =>
       'Subfolders and their order are kept. You can undo right after.';
+
+  @override
+  String get queueTitle => 'Queue';
+
+  @override
+  String get queueNext => 'Play next';
+
+  @override
+  String get queueAdd => 'Add to queue';
+
+  @override
+  String queueNextDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'These $count songs play next',
+      one: 'This song plays next',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String queueAddDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs added to the queue',
+      one: '1 song added to the queue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String queueCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Up next · $count songs',
+      one: 'Up next · 1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get queueEmpty => 'Nothing up next yet.';
+
+  @override
+  String get queueRemove => 'Remove from queue';
+
+  @override
+  String get queueReorder => 'Drag to change the order';
+
+  @override
+  String get sleepTitle => 'Stop the music later';
+
+  @override
+  String sleepMinutes(int count) {
+    return 'In $count min';
+  }
+
+  @override
+  String get sleepHour => 'In 1 hour';
+
+  @override
+  String get sleepTrackEnd => 'At the end of the song';
+
+  @override
+  String get sleepOff => 'Don\'t stop';
+
+  @override
+  String sleepOnAt(String time) {
+    return 'The music will stop at $time';
+  }
+
+  @override
+  String get sleepOnTrackEnd => 'The music will stop at the end of the song';
 }

@@ -47,6 +47,7 @@ class Vault extends ChangeNotifier {
       albumsRoot: () => _overview?.rootIds[SafeboxRoot.albums],
     );
     unawaited(_relireVolume());
+    _repriseMusique;
     _fin = uploads.completed.listen(_arrive);
     _finSauvegarde = uploads.completedJobs.listen((e) {
       final cle = e.job.backupKey;
@@ -328,6 +329,17 @@ class Vault extends ChangeNotifier {
     backend: _moteurAudio,
   );
 
+  /// La file et la position d'avant, retrouvées au prochain démarrage.
+  late final SafeboxMusicMemory _repriseMusique = SafeboxMusicMemory(
+    player: music,
+    receivedItem: (id) => _recus[id],
+    rememberItem: (e) => _recus.putIfAbsent(e.localId, () => e),
+    baseDir: _baseDir,
+  );
+
+  /// Coffre ouvert (code donné s'il y en a un) : la musique d'avant, en pause.
+  Future<void> restoreMusic() => _repriseMusique.restore();
+
   /// Le commentaire d'un fichier change (le serveur rend le nouveau).
   Future<SafeboxNote?> setNoteText(int fileId, String? text) => api.setSafeboxNoteText(fileId, text);
 
@@ -464,10 +476,14 @@ class Vault extends ChangeNotifier {
     pcBackup.close();
     await uploads.pauseAll();
     _magasin.closed = true;
+    // Le dossier du coffre va être effacé : plus rien ne s'y écrit.
+    await music.stop();
+    await _repriseMusique.close();
   }
 
   @override
   void dispose() {
+    unawaited(_repriseMusique.close());
     music.dispose();
     _magasin.closed = true;
     _relance.cancel();

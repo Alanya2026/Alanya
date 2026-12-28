@@ -10,6 +10,7 @@ import 'package:media_kit/media_kit.dart';
 import 'core/app_version.dart';
 import 'core/desktop_api.dart';
 import 'core/desktop_integration.dart';
+import 'core/media_controls.dart';
 import 'core/session.dart';
 import 'core/session_store.dart';
 import 'core/settings.dart';
@@ -49,6 +50,9 @@ class _CoffreAppState extends State<CoffreApp> {
   /// Un coffre par connexion : rien du compte précédent (aperçus déchiffrés
   /// en mémoire) ne survit à une déconnexion.
   Vault? _vault;
+
+  /// Les touches multimédias, pour la musique de ce coffre.
+  MediaControls? _touches;
   final _navigateur = GlobalKey<NavigatorState>();
 
   @override
@@ -63,6 +67,7 @@ class _CoffreAppState extends State<CoffreApp> {
   void dispose() {
     widget.session.removeListener(_session);
     widget.session.beforeWipe = null;
+    _touches?.dispose();
     _vault?.dispose();
     super.dispose();
   }
@@ -70,11 +75,16 @@ class _CoffreAppState extends State<CoffreApp> {
   void _session() {
     final connecte = widget.session.phase == SessionPhase.signedIn;
     if (connecte && _vault == null) {
-      setState(() => _vault = Vault(widget.session.api));
+      final coffre = Vault(widget.session.api);
+      final bureau = widget.desktop;
+      if (bureau != null) _touches = MediaControls(coffre.music, onRaise: () => unawaited(bureau.show()));
+      setState(() => _vault = coffre);
     } else if (!connecte && _vault != null) {
       // Visionneuse ou boîte de dialogue ouverte : on revient à la racine
       // avant de retirer le coffre.
       _navigateur.currentState?.popUntil((r) => r.isFirst);
+      _touches?.dispose();
+      _touches = null;
       final ancien = _vault;
       setState(() => _vault = null);
       WidgetsBinding.instance.addPostFrameCallback((_) => ancien?.dispose());

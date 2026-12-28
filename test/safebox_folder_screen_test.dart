@@ -13,6 +13,7 @@ import 'package:talky_flutter/core/theme/locale_controller.dart';
 import 'package:talky_flutter/l10n/app_localizations.dart';
 import 'package:talky_flutter/screens/safebox/safebox_folder_screen.dart';
 import 'package:talky_flutter/screens/safebox/safebox_grid.dart';
+import 'package:talky_flutter/screens/safebox/safebox_music_widgets.dart';
 import 'package:talky_flutter/screens/safebox/safebox_viewer_screen.dart';
 import 'package:talky_flutter/talky_api_client.dart';
 
@@ -44,6 +45,9 @@ void main() {
   final demandes = <String>[];
   setUp(demandes.clear);
 
+  /// Ce que contiennent les sous-dossiers, au lieu de [album].
+  List<Map<String, dynamic>>? contenuDesDossiers;
+
   final album = [
     fichier(1, 'Plage.jpg', 'photos', '2025-03-03T10:00:00Z'),
     fichier(2, 'Coucher.jpg', 'photos', '2025-03-03T09:00:00Z'),
@@ -66,7 +70,7 @@ void main() {
             'folder': {'id': int.parse(sous.group(1)!), 'parentId': 30, 'root': root, 'name': 'Plage', 'depth': 2},
             'breadcrumbs': [],
             'folders': [],
-            'files': sous.group(1) == '32' ? [] : album,
+            'files': sous.group(1) == '32' ? [] : contenuDesDossiers ?? album,
             'nextCursor': null,
           };
           return http.Response(jsonEncode(corps), 200, headers: {'content-type': 'application/json; charset=utf-8'});
@@ -172,6 +176,26 @@ void main() {
     await tester.pumpAndSettle();
     // Son contenu a été chargé : vide, il le dit au lieu de ne rien faire.
     expect(find.text(fr.safeboxFolderEmpty), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('⋮ d\'un dossier de musique : ses morceaux dans la file', (tester) async {
+    Map<String, dynamic> audio(int id) => fichier(id, 'Titre $id.mp3', 'audios', '2025-03-01T10:00:00Z');
+    contenuDesDossiers = [audio(7), audio(8)];
+    addTearDown(() => contenuDesDossiers = null);
+    await monter(tester, SafeboxRoot.musique, [audio(5)], sousDossiers: [
+      {'id': 31, 'parentId': 30, 'root': 'musique', 'name': 'Gospel', 'depth': 2},
+    ]);
+    // Une file en attente : rien ne se télécharge.
+    final c = tester.element(find.byType(SafeboxFolderScreen)).read<SafeboxController>();
+    c.music.restore(tracks: [for (final i in [1, 2]) SafeboxFile.fromJson(audio(i))], order: [0, 1], rank: 0);
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(SafeboxPlaylistCard).first, matching: find.byIcon(Icons.more_vert)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(fr.safeboxQueueNext));
+    await tester.pumpAndSettle();
+    expect(c.music.upNext.map((f) => f.id), [7, 8, 2]);
+    expect(find.text(fr.safeboxQueueNextDone(2)), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

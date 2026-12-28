@@ -2605,6 +2605,102 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Les sous-dossiers et leur ordre sont conservés. Vous pourrez annuler juste après.'**
   String get moveKeepsOrder;
+
+  /// No description provided for @queueTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'File d\'attente'**
+  String get queueTitle;
+
+  /// No description provided for @queueNext.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lire ensuite'**
+  String get queueNext;
+
+  /// No description provided for @queueAdd.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter à la file'**
+  String get queueAdd;
+
+  /// No description provided for @queueNextDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{Ce morceau suivra} other{Ces {count} morceaux suivront}}'**
+  String queueNextDone(int count);
+
+  /// No description provided for @queueAddDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 morceau ajouté à la file} other{{count} morceaux ajoutés à la file}}'**
+  String queueAddDone(int count);
+
+  /// No description provided for @queueCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{À suivre · 1 morceau} other{À suivre · {count} morceaux}}'**
+  String queueCount(int count);
+
+  /// No description provided for @queueEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à suivre pour l\'instant.'**
+  String get queueEmpty;
+
+  /// No description provided for @queueRemove.
+  ///
+  /// In fr, this message translates to:
+  /// **'Retirer de la file'**
+  String get queueRemove;
+
+  /// No description provided for @queueReorder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Glisser pour changer l\'ordre'**
+  String get queueReorder;
+
+  /// No description provided for @sleepTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Arrêter la musique plus tard'**
+  String get sleepTitle;
+
+  /// No description provided for @sleepMinutes.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans {count} min'**
+  String sleepMinutes(int count);
+
+  /// No description provided for @sleepHour.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans 1 heure'**
+  String get sleepHour;
+
+  /// No description provided for @sleepTrackEnd.
+  ///
+  /// In fr, this message translates to:
+  /// **'À la fin du morceau'**
+  String get sleepTrackEnd;
+
+  /// No description provided for @sleepOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne pas arrêter'**
+  String get sleepOff;
+
+  /// No description provided for @sleepOnAt.
+  ///
+  /// In fr, this message translates to:
+  /// **'La musique s\'arrêtera à {time}'**
+  String sleepOnAt(String time);
+
+  /// No description provided for @sleepOnTrackEnd.
+  ///
+  /// In fr, this message translates to:
+  /// **'La musique s\'arrêtera à la fin du morceau'**
+  String get sleepOnTrackEnd;
 }
 
 class _AppLocalizationsDelegate

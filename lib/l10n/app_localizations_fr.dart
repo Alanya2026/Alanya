@@ -11991,4 +11991,75 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get miseAJourRequiseLienEchec =>
       'Impossible d\'ouvrir le lien. Copiez-le dans votre navigateur :';
+
+  @override
+  String get safeboxQueueNext => 'Lire ensuite';
+
+  @override
+  String get safeboxQueueAdd => 'Ajouter à la file';
+
+  @override
+  String safeboxQueueNextDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ces $count morceaux suivront',
+      one: 'Ce morceau suivra',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxQueueAddDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count morceaux ajoutés à la file',
+      one: '1 morceau ajouté à la file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeboxQueueRemove => 'Retirer de la file';
+
+  @override
+  String get safeboxQueueReorder => 'Changer l\'ordre';
+
+  @override
+  String get safeboxMusicMore => 'Plus d\'actions';
+
+  @override
+  String get safeboxMusicKeepTrack => 'Garder ce morceau';
+
+  @override
+  String get safeboxSleepTitle => 'Arrêter la musique';
+
+  @override
+  String safeboxSleepAt(String time) {
+    return 'à $time';
+  }
+
+  @override
+  String safeboxSleepMinutes(int count) {
+    return '$count min';
+  }
+
+  @override
+  String get safeboxSleepHour => '1 heure';
+
+  @override
+  String get safeboxSleepTrackEnd => 'Fin du morceau';
+
+  @override
+  String get safeboxSleepOff => 'Ne pas arrêter';
+
+  @override
+  String safeboxSleepOnAt(String time) {
+    return 'La musique s\'arrêtera à $time';
+  }
+
+  @override
+  String get safeboxSleepOnTrackEnd =>
+      'La musique s\'arrêtera à la fin du morceau';
 }

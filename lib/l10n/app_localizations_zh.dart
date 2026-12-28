@@ -11154,4 +11154,72 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get miseAJourRequiseLienEchec =>
       'Impossible d\'ouvrir le lien. Copiez-le dans votre navigateur :';
+
+  @override
+  String get safeboxQueueNext => '下一首播放';
+
+  @override
+  String get safeboxQueueAdd => '加入播放队列';
+
+  @override
+  String safeboxQueueNextDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '接下来将播放这 $count 首',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxQueueAddDone(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已将 $count 首加入播放队列',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get safeboxQueueRemove => '从队列中移除';
+
+  @override
+  String get safeboxQueueReorder => '调整顺序';
+
+  @override
+  String get safeboxMusicMore => '更多操作';
+
+  @override
+  String get safeboxMusicKeepTrack => '保存这首歌';
+
+  @override
+  String get safeboxSleepTitle => '停止音乐';
+
+  @override
+  String safeboxSleepAt(String time) {
+    return '$time';
+  }
+
+  @override
+  String safeboxSleepMinutes(int count) {
+    return '$count 分钟';
+  }
+
+  @override
+  String get safeboxSleepHour => '1 小时';
+
+  @override
+  String get safeboxSleepTrackEnd => '播完这首';
+
+  @override
+  String get safeboxSleepOff => '不停止';
+
+  @override
+  String safeboxSleepOnAt(String time) {
+    return '音乐将在 $time 停止';
+  }
+
+  @override
+  String get safeboxSleepOnTrackEnd => '播完这首后停止音乐';
 }

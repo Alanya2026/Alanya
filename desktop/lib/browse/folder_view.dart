@@ -9,6 +9,7 @@
 //  - Reçus (28/12/2026) : les envois pas encore gardés, puis ce qui est gardé.
 
 import 'music_bar.dart';
+import 'music_queue.dart';
 import 'dart:async';
 
 import 'package:alanya_safebox/alanya_safebox.dart';
@@ -250,6 +251,22 @@ class _FolderViewState extends State<FolderView> {
 
   Future<void> _ecouterDossier(SafeboxFolder d) => _jouerTout(shuffle: false, dossier: d);
 
+  /// « Lire ensuite » et « Ajouter à la file » : la sélection, dans son ordre.
+  Future<void> _mettreEnFile({required bool ensuite}) async {
+    final dossiers = _dossiersChoisis;
+    final fichiers = _fichiersChoisis;
+    try {
+      final tous = [
+        for (final d in dossiers) ...await context.vault.filesUnder(d.id),
+        ...fichiers,
+      ];
+      if (!mounted) return;
+      await enqueueMusic(context, tous, next: ensuite, title: dossiers.length == 1 && fichiers.isEmpty ? dossiers.single.name : _ici);
+    } catch (e) {
+      if (mounted) showErrorSnack(context, e);
+    }
+  }
+
   Future<void> _jouerTout({required bool shuffle, SafeboxFolder? dossier}) async {
     final vault = context.vault;
     setState(() => _prepareLecture = true);
@@ -456,7 +473,7 @@ class _FolderViewState extends State<FolderView> {
             child: Row(children: [
               Icon(icone, size: 20, color: danger ? Palette.danger : null),
               const SizedBox(width: 12),
-              Text(texte, style: TextStyle(color: danger ? Palette.danger : null)),
+              Flexible(child: Text(texte, style: TextStyle(color: danger ? Palette.danger : null))),
             ]),
           ),
       ],
@@ -478,10 +495,16 @@ class _FolderViewState extends State<FolderView> {
     final un = _choix.length == 1;
     final fichiers = _fichiersChoisis;
     final dossier = _dossiersChoisis.firstOrNull;
+    final enMusique = fichiers.every((f) => f.family == SafeboxFamily.audios) &&
+        _dossiersChoisis.every((d) => _musique || context.vault.musicFolders.contains(d.id));
     _menu(position, [
       if (un && dossier != null && context.vault.musicFolders.contains(dossier.id))
         (Icons.play_arrow_rounded, l.listen, () => _ecouterDossier(dossier), false),
       if (un) (Icons.open_in_new, l.open, () => _ouvrir(cle), false),
+      if (enMusique) ...[
+        (Icons.playlist_play_rounded, l.queueNext, () => _mettreEnFile(ensuite: true), false),
+        (Icons.playlist_add_rounded, l.queueAdd, () => _mettreEnFile(ensuite: false), false),
+      ],
       (Icons.download_outlined, l.download, _telechargerChoix, false),
       if (un) (Icons.edit_outlined, l.rename, _renommer, false),
       (Icons.drive_file_move_outlined, l.move, _deplacer, false),

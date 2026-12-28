@@ -3410,5 +3410,21 @@
   "attachProtectedSection": "受保护的发送",
   "attachSensitiveTitle": "敏感文件",
   "attachSensitiveDetail": "仅可查看，不可转发",
-  "attachSafeboxDetail": "大文件，最大 1 GB"
+  "attachSafeboxDetail": "大文件，最大 1 GB",
+  "safeboxQueueNext": "下一首播放",
+  "safeboxQueueAdd": "加入播放队列",
+  "safeboxQueueNextDone": "{count, plural, other{接下来将播放这 {count} 首}}",
+  "safeboxQueueAddDone": "{count, plural, other{已将 {count} 首加入播放队列}}",
+  "safeboxQueueRemove": "从队列中移除",
+  "safeboxQueueReorder": "调整顺序",
+  "safeboxMusicMore": "更多操作",
+  "safeboxMusicKeepTrack": "保存这首歌",
+  "safeboxSleepTitle": "停止音乐",
+  "safeboxSleepAt": "{time}",
+  "safeboxSleepMinutes": "{count} 分钟",
+  "safeboxSleepHour": "1 小时",
+  "safeboxSleepTrackEnd": "播完这首",
+  "safeboxSleepOff": "不停止",
+  "safeboxSleepOnAt": "音乐将在 {time} 停止",
+  "safeboxSleepOnTrackEnd": "播完这首后停止音乐"
 }
