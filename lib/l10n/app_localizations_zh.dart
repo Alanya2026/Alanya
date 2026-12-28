@@ -10943,20 +10943,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxC8xIntro =>
-      '手机空间不再不足。借助我们的 *C8x* 技术，您的照片和视频体积可*缩小 8 到 17 倍*，同时保持与原件一样清晰。';
+      '手机空间不再不足。借助我们的 *C8x* 技术，您的照片和视频体积可*缩小 8 到 17 倍*，同时在屏幕上保持出色的画质。';
 
   @override
   String get safeboxC8xExample => '*具体示例：*一个 170 MB 的大视频只需 10 MB。';
 
   @override
-  String get safeboxC8xResult => '*结果：*您的 *25 GB* 安全空间足以保存多达 *425 GB* 的回忆。';
+  String get safeboxC8xResult => '*结果：*使用 *25 GB*，您可以保存多达 *425 GB* 的回忆。';
 
   @override
   String get safeboxC8xHowTitle => '25 GB 如何容纳多达 425 GB？';
 
   @override
   String get safeboxC8xHowBody =>
-      '在加密并安全存放到我们的服务器之前，您的文件会经过我们的智能 C8x 算法。它会去除照片、视频和音频中所有多余的体积，肉眼看不出任何损失。您获得巨大的空间，而无需牺牲回忆。';
+      '选择 HD 或压缩画质时，您的照片、视频和音频会经过我们的智能 C8x 算法。它会大幅减小文件体积，同时在屏幕上保持出色的画质。您获得巨大的空间，而无需牺牲回忆。';
 
   @override
   String get safeboxDownloadsMonthTitle => '本月下载';

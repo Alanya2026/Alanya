@@ -11772,7 +11772,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safeboxC8xIntro =>
-      'Ne manquez plus jamais de place sur votre téléphone. Grâce à notre technologie *C8x*, vos photos et vidéos deviennent *8 à 17 fois plus légères*, tout en restant aussi nettes qu\'à l\'origine.';
+      'Ne manquez plus jamais de place sur votre téléphone. Grâce à notre technologie *C8x*, vos photos et vidéos deviennent *8 à 17 fois plus légères*, tout en gardant une belle qualité à l\'écran.';
 
   @override
   String get safeboxC8xExample =>
@@ -11780,7 +11780,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safeboxC8xResult =>
-      '*Le résultat :* Vos *25 Go* d\'espace sécurisé suffisent pour sauvegarder jusqu\'à *425 Go* de souvenirs.';
+      '*Le résultat :* Avec *25 Go*, vous pouvez sauvegarder jusqu\'à *425 Go* de souvenirs.';
 
   @override
   String get safeboxC8xHowTitle =>
@@ -11788,7 +11788,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safeboxC8xHowBody =>
-      'Avant d\'être chiffrés et mis à l\'abri sur nos serveurs, vos fichiers passent par notre algorithme intelligent C8x. Il élimine tout le poids inutile de vos photos, vidéos et audios sans aucune perte visible à l\'œil nu. Vous gagnez un espace immense, sans sacrifier vos souvenirs.';
+      'En HD ou en Compressé, vos photos, vidéos et audios passent par notre algorithme intelligent C8x. Il réduit fortement leur poids, en gardant une belle qualité à l\'écran. Vous gagnez un espace immense, sans sacrifier vos souvenirs.';
 
   @override
   String get safeboxDownloadsMonthTitle => 'Téléchargements du mois';

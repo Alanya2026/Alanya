@@ -1,6 +1,6 @@
 //  « Compression C8x » (29/12/2026) : ce que la compression change pour
 //  l'inscrit, ouvert depuis les réglages du coffre, sous « Ma consommation ».
-//  Le texte est celui de l'équipe ; `*…*` y marque le gras, comme dans une
+//  Le texte est celui de l'équipe, revu avec elle ; `*…*` y marque le gras, comme dans une
 //  discussion.
 
 import 'package:flutter/material.dart';

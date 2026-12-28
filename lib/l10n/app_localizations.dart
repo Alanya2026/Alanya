@@ -19225,7 +19225,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxC8xIntro.
   ///
   /// In fr, this message translates to:
-  /// **'Ne manquez plus jamais de place sur votre téléphone. Grâce à notre technologie *C8x*, vos photos et vidéos deviennent *8 à 17 fois plus légères*, tout en restant aussi nettes qu\'à l\'origine.'**
+  /// **'Ne manquez plus jamais de place sur votre téléphone. Grâce à notre technologie *C8x*, vos photos et vidéos deviennent *8 à 17 fois plus légères*, tout en gardant une belle qualité à l\'écran.'**
   String get safeboxC8xIntro;
 
   /// No description provided for @safeboxC8xExample.
@@ -19237,7 +19237,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxC8xResult.
   ///
   /// In fr, this message translates to:
-  /// **'*Le résultat :* Vos *25 Go* d\'espace sécurisé suffisent pour sauvegarder jusqu\'à *425 Go* de souvenirs.'**
+  /// **'*Le résultat :* Avec *25 Go*, vous pouvez sauvegarder jusqu\'à *425 Go* de souvenirs.'**
   String get safeboxC8xResult;
 
   /// No description provided for @safeboxC8xHowTitle.
@@ -19249,7 +19249,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxC8xHowBody.
   ///
   /// In fr, this message translates to:
-  /// **'Avant d\'être chiffrés et mis à l\'abri sur nos serveurs, vos fichiers passent par notre algorithme intelligent C8x. Il élimine tout le poids inutile de vos photos, vidéos et audios sans aucune perte visible à l\'œil nu. Vous gagnez un espace immense, sans sacrifier vos souvenirs.'**
+  /// **'En HD ou en Compressé, vos photos, vidéos et audios passent par notre algorithme intelligent C8x. Il réduit fortement leur poids, en gardant une belle qualité à l\'écran. Vous gagnez un espace immense, sans sacrifier vos souvenirs.'**
   String get safeboxC8xHowBody;
 
   /// No description provided for @safeboxDownloadsMonthTitle.

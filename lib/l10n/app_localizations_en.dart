@@ -11649,7 +11649,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeboxC8xIntro =>
-      'Never run out of space on your phone again. With our *C8x* technology, your photos and videos become *8 to 17 times lighter*, while staying as sharp as the originals.';
+      'Never run out of space on your phone again. With our *C8x* technology, your photos and videos become *8 to 17 times lighter*, while still looking great on screen.';
 
   @override
   String get safeboxC8xExample =>
@@ -11657,14 +11657,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeboxC8xResult =>
-      '*The result:* Your *25 GB* of secure space is enough to back up as much as *425 GB* of memories.';
+      '*The result:* With *25 GB*, you can back up as much as *425 GB* of memories.';
 
   @override
   String get safeboxC8xHowTitle => 'How can 25 GB hold up to 425 GB?';
 
   @override
   String get safeboxC8xHowBody =>
-      'Before being encrypted and stored safely on our servers, your files go through our smart C8x algorithm. It removes all the unnecessary weight from your photos, videos and audio files, with no loss visible to the naked eye. You gain a huge amount of space without sacrificing your memories.';
+      'In HD or Compressed, your photos, videos and audio files go through our smart C8x algorithm. It greatly reduces their size while keeping them looking great on screen. You gain a huge amount of space without sacrificing your memories.';
 
   @override
   String get safeboxDownloadsMonthTitle => 'Downloads this month';
