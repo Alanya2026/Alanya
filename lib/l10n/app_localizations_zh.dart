@@ -9166,12 +9166,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String safeboxSharedKeepAlbumHint(String size) {
-    return '“保留”会将其添加到您的相册（占用 $size 空间）。';
-  }
-
-  @override
-  String safeboxSharedAlbumKept(String name) {
-    return '相册“$name”已添加到您的相册';
+    return '“保留”会将其添加到您的保险箱（占用 $size 空间）。';
   }
 
   @override
@@ -9864,6 +9859,150 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxTrackDetails => '歌曲详情';
+
+  @override
+  String get safeboxRootReceived => '已接收';
+
+  @override
+  String get safeboxReceivedTabKept => '已保留';
+
+  @override
+  String get safeboxReceivedTabPending => '尚未保留';
+
+  @override
+  String get safeboxReceivedKeptInfo => '您保留的内容归您所有，即使发送者将其移除。您可以随意移动。';
+
+  @override
+  String get safeboxReceivedKeptEmpty => '尚未保留任何内容';
+
+  @override
+  String get safeboxReceivedKeptEmptyHint => '您保留的内容会出现在这里。';
+
+  @override
+  String get safeboxReceivedPendingEmpty => '没有待处理的内容';
+
+  @override
+  String safeboxReceivedFromOn(String name, String date) {
+    return '来自 $name，$date';
+  }
+
+  @override
+  String get safeboxReceivedMovedHere => '别人发送给您的内容现在位于“已接收”';
+
+  @override
+  String safeboxPlaylistsCount(int count) {
+    return '$count 个播放列表';
+  }
+
+  @override
+  String safeboxSongsCount(int count) {
+    return '$count 首歌曲';
+  }
+
+  @override
+  String safeboxTidyTitle(String name) {
+    return '将“$name”移到音乐？';
+  }
+
+  @override
+  String get safeboxTidyHint => '您可以在播放列表中找到它。';
+
+  @override
+  String get safeboxTidyDo => '移动';
+
+  @override
+  String get safeboxTidyNot => '留在这里';
+
+  @override
+  String safeboxKeptIn(String name, String place) {
+    return '“$name”已在$place中';
+  }
+
+  @override
+  String safeboxMovedTo(String place) {
+    return '已移至$place';
+  }
+
+  @override
+  String get safeboxMoveUndo => '撤销';
+
+  @override
+  String get safeboxMoveUndone => '已放回原处';
+
+  @override
+  String get safeboxMoveAdvised => '推荐';
+
+  @override
+  String get safeboxMoveNotSuitable => '不适合';
+
+  @override
+  String safeboxMoveOnly(String root) {
+    String _temp0 = intl.Intl.selectLogic(root, {
+      'photos': '仅限照片',
+      'videos': '仅限视频',
+      'documents': '仅限文档',
+      'other': '仅限音频',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get safeboxMoveKeepsOrder => '子文件夹及其顺序会保留。移动后可立即撤销。';
+
+  @override
+  String safeboxKeepYours(String name) {
+    return '您保留的内容归您所有，即使$name将其移除。';
+  }
+
+  @override
+  String get safeboxKeepDirect => '直接在文件夹中';
+
+  @override
+  String get safeboxKeepAlready => '已在您的保险箱中';
+
+  @override
+  String safeboxKeepToAdd(String size) {
+    return '需增加 $size';
+  }
+
+  @override
+  String safeboxKeepFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '保留 $count 个文件',
+      zero: '保留',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxKeepSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '保留 $count 首歌曲',
+      zero: '保留',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxKeepMissing(String size) {
+    return '还差 $size';
+  }
+
+  @override
+  String get safeboxKeepMissingHint => '请释放空间，或取消勾选不需要的内容。不保留也可以打开。';
+
+  @override
+  String get safeboxKeepMissingHintMusic => '请释放空间，或取消勾选不需要的内容。不保留也可以收听。';
+
+  @override
+  String get safeboxSendFolderAsIs => '文件夹会原样送达：相同的子文件夹和顺序。之后添加的内容不会发送。';
+
+  @override
+  String get safeboxMessageGone => '此消息已不在此手机上。';
 
   @override
   String get safeboxSubscriptionTitle => '我的订阅';

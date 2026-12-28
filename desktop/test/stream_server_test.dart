@@ -106,6 +106,22 @@ void main() {
     expect(coffre.plans, 1, reason: 'un seul plan pour toutes les demandes');
   }, timeout: const Timeout(Duration(seconds: 90)));
 
+  test('un envoi reçu se lit avec son propre plan, pas celui d\'un fichier de mon coffre', () async {
+    final clair = Uint8List.fromList(List.generate(500, (i) => i % 256));
+    final coffre = _Coffre(clair, safeboxNewFileKey());
+    await coffre.chiffrer();
+    final serveur = VaultStreamServer(coffre);
+    addTearDown(serveur.close);
+    var demandes = 0;
+    final url = await serveur.open(coffre._fichier, plan: () {
+      demandes += 1;
+      return coffre.fetchSafeboxDownload(0);
+    });
+    final (statut, octets, _) = await _lire(url);
+    expect((statut, demandes), (HttpStatus.ok, 1));
+    expect(octets, clair);
+  });
+
   test('une adresse inconnue ou relâchée ne sert rien', () async {
     final coffre = _Coffre(Uint8List(10), safeboxNewFileKey());
     await coffre.chiffrer();

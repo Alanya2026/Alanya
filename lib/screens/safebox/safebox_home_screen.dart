@@ -45,6 +45,7 @@ Color safeboxRootColor(SafeboxRoot r) => switch (r) {
       SafeboxRoot.musique => AppColors.safeboxMusic,
       SafeboxRoot.albums => AppColors.safeboxAlbums,
       SafeboxRoot.partager => AppColors.safeboxShare,
+      SafeboxRoot.recus => AppColors.safeboxReceived,
     };
 
 /// Ouvre un dossier racine, puis relit l'espace au retour.
@@ -285,10 +286,10 @@ class _Accueil extends StatelessWidget {
               const _CarteEtat(),
               const _CarteMemoire(),
               _Titre(l10n.safeboxMyFolders),
-              // Musique seulement si le serveur l'a (migration 130).
+              // Musique et Reçus seulement si le serveur les a (migrations 130 et 133).
               _GrilleRacines(roots: [
                 for (final r in SafeboxRoot.values)
-                  if (r != SafeboxRoot.musique || vue.rootIds[r] != null) r,
+                  if ((r != SafeboxRoot.musique && r != SafeboxRoot.recus) || vue.rootIds[r] != null) r,
               ]),
               _AlbumsRecents(albumsId: vue.rootIds[SafeboxRoot.albums]),
               const _LignesBas(),
@@ -309,6 +310,7 @@ Color _teinteSurIndigo(SafeboxRoot r) => switch (r) {
       SafeboxRoot.musique => const Color(0xFFFFCC80),
       SafeboxRoot.albums => const Color(0xFFE1BEE7),
       SafeboxRoot.partager => const Color(0xFF80DEEA),
+      SafeboxRoot.recus => const Color(0xFFA5D6A7),
     };
 
 /// La carte indigo de l'espace (refonte du 21/12/2026) : ce qui est occupé
@@ -813,8 +815,16 @@ class _GrilleRacines extends StatelessWidget {
                       children: [
                         SafeboxIconTile(
                           icon: safeboxRootIcon(r),
-                          color: r == SafeboxRoot.partager ? AppColors.safeboxShare : null,
-                          background: r == SafeboxRoot.partager ? AppColors.safeboxShareContainer : null,
+                          color: switch (r) {
+                            SafeboxRoot.partager => AppColors.safeboxShare,
+                            SafeboxRoot.recus => AppColors.safeboxReceived,
+                            _ => null,
+                          },
+                          background: switch (r) {
+                            SafeboxRoot.partager => AppColors.safeboxShareContainer,
+                            SafeboxRoot.recus => AppColors.safeboxReceivedContainer,
+                            _ => null,
+                          },
                         ),
                         const Spacer(),
                         Text(SafeboxController.rootLabel(r, l10n),

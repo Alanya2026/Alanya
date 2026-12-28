@@ -1166,12 +1166,6 @@ abstract class AppLocalizations {
   /// **'{n, plural, =1{1 fichier ajouté à l\'album, sans copie} other{{n} fichiers ajoutés à l\'album, sans copie}}'**
   String addedToAlbum(int n);
 
-  /// No description provided for @moved.
-  ///
-  /// In fr, this message translates to:
-  /// **'{n, plural, =1{1 élément déplacé} other{{n} éléments déplacés}}'**
-  String moved(int n);
-
   /// No description provided for @toTrash.
   ///
   /// In fr, this message translates to:
@@ -2377,6 +2371,240 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Effacer'**
   String get pinErase;
+
+  /// No description provided for @rootReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçus'**
+  String get rootReceived;
+
+  /// No description provided for @receivedPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore gardés'**
+  String get receivedPending;
+
+  /// No description provided for @receivedPendingHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écoutez ou regardez avant de garder. Tant que ce n\'est pas gardé, l\'expéditeur peut le retirer.'**
+  String get receivedPendingHint;
+
+  /// No description provided for @receivedPendingEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun envoi en attente'**
+  String get receivedPendingEmpty;
+
+  /// No description provided for @receivedKept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gardés dans mon coffre'**
+  String get receivedKept;
+
+  /// No description provided for @receivedKeptHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous gardez est à vous, même si l\'expéditeur retire son envoi. Rangez-le où vous voulez.'**
+  String get receivedKeptHint;
+
+  /// No description provided for @receivedKeptEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien de gardé pour l\'instant'**
+  String get receivedKeptEmpty;
+
+  /// No description provided for @receivedShowAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout afficher'**
+  String get receivedShowAll;
+
+  /// No description provided for @receivedShowMore.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher la suite'**
+  String get receivedShowMore;
+
+  /// No description provided for @receivedFromOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçu de {name}, le {date}'**
+  String receivedFromOn(String name, String date);
+
+  /// No description provided for @receivedUnknown.
+  ///
+  /// In fr, this message translates to:
+  /// **'votre contact'**
+  String get receivedUnknown;
+
+  /// No description provided for @receivedUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus disponible'**
+  String get receivedUnavailable;
+
+  /// No description provided for @receivedOnPhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'À ouvrir sur votre téléphone : l\'expéditeur ne permet pas de l\'enregistrer.'**
+  String get receivedOnPhone;
+
+  /// No description provided for @receivedNoSave.
+  ///
+  /// In fr, this message translates to:
+  /// **'L\'expéditeur ne permet pas de garder cet envoi.'**
+  String get receivedNoSave;
+
+  /// No description provided for @listen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écouter'**
+  String get listen;
+
+  /// No description provided for @view.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir'**
+  String get view;
+
+  /// No description provided for @keep.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder'**
+  String get keep;
+
+  /// No description provided for @playlistsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 liste} other{{n} listes}}'**
+  String playlistsCount(int n);
+
+  /// No description provided for @foldersCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =1{1 dossier} other{{n} dossiers}}'**
+  String foldersCount(int n);
+
+  /// No description provided for @songsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =0{Aucun morceau} =1{1 morceau} other{{n} morceaux}}'**
+  String songsCount(int n);
+
+  /// No description provided for @keepTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Garder dans mon coffre'**
+  String get keepTitle;
+
+  /// No description provided for @keepYours.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous gardez est à vous, même si {name} retire son envoi.'**
+  String keepYours(String name);
+
+  /// No description provided for @keepDirect.
+  ///
+  /// In fr, this message translates to:
+  /// **'Directement dans le dossier'**
+  String get keepDirect;
+
+  /// No description provided for @keepAlready.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà dans votre coffre'**
+  String get keepAlready;
+
+  /// No description provided for @keepToAdd.
+  ///
+  /// In fr, this message translates to:
+  /// **'{size} à ajouter · {free} libres'**
+  String keepToAdd(String size, String free);
+
+  /// No description provided for @keepFiles.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =0{Garder} =1{Garder 1 fichier} other{Garder {n} fichiers}}'**
+  String keepFiles(int n);
+
+  /// No description provided for @keepSongs.
+  ///
+  /// In fr, this message translates to:
+  /// **'{n, plural, =0{Garder} =1{Garder 1 morceau} other{Garder {n} morceaux}}'**
+  String keepSongs(int n);
+
+  /// No description provided for @keepMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il manque {size}'**
+  String keepMissing(String size);
+
+  /// No description provided for @keepMissingHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libérez de l\'espace, ou décochez ce dont vous n\'avez pas besoin. Vous pouvez toujours ouvrir cet envoi sans le garder.'**
+  String get keepMissingHint;
+
+  /// No description provided for @keptIn.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » est dans {place}'**
+  String keptIn(String name, String place);
+
+  /// No description provided for @showFiles.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher les fichiers'**
+  String get showFiles;
+
+  /// No description provided for @hideFiles.
+  ///
+  /// In fr, this message translates to:
+  /// **'Masquer les fichiers'**
+  String get hideFiles;
+
+  /// No description provided for @movedTo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rangé dans {place}'**
+  String movedTo(String place);
+
+  /// No description provided for @moveUndo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler'**
+  String get moveUndo;
+
+  /// No description provided for @moveUndone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remis à sa place'**
+  String get moveUndone;
+
+  /// No description provided for @moveAdvised.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conseillé'**
+  String get moveAdvised;
+
+  /// No description provided for @moveNotSuitable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne convient pas'**
+  String get moveNotSuitable;
+
+  /// No description provided for @moveOnly.
+  ///
+  /// In fr, this message translates to:
+  /// **'{root, select, photos{Des photos seulement} videos{Des vidéos seulement} documents{Des documents seulement} other{Des audios seulement}}'**
+  String moveOnly(String root);
+
+  /// No description provided for @moveKeepsOrder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les sous-dossiers et leur ordre sont conservés. Vous pourrez annuler juste après.'**
+  String get moveKeepsOrder;
 }
 
 class _AppLocalizationsDelegate

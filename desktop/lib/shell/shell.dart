@@ -195,6 +195,7 @@ class _ShellState extends State<Shell> {
                 root: root,
                 folderId: folderId,
                 onOpenFolder: (id) => _aller(FolderDestination(root, id)),
+                onOpenElsewhere: (r, id) => _aller(FolderDestination(r, id)),
                 onBack: _precedents.isEmpty ? null : _retour,
               ),
             SettingsDestination() => const SettingsView(),
@@ -270,9 +271,10 @@ class _Barre extends StatelessWidget {
           child: ListView(children: [
             _Entree(icon: Icons.home_outlined, label: l.navHome, active: ici is HomeDestination, onTap: onHome),
             const _Separateur(),
-            // Musique seulement si le serveur l'a (migration 130).
-            for (final r in SafeboxRoot.values)
-              if (r != SafeboxRoot.musique || vault.rootId(r) != null)
+            // Reçus en premier ; lui et Musique seulement si le serveur les a
+            // (migrations 133 et 130).
+            for (final r in [SafeboxRoot.recus, ...SafeboxRoot.values.where((r) => r != SafeboxRoot.recus)])
+              if ((r != SafeboxRoot.musique && r != SafeboxRoot.recus) || vault.rootId(r) != null)
                 _Entree(
                   icon: rootIcon(r),
                   label: rootName(context, r),

@@ -1,4 +1,5 @@
-//  L'onglet « Reçus » du dossier Partager (lot 9, maquette « PartagerRecus »
+//  L'onglet « Pas encore gardés » de Reçus (28/12/2026 ; avant, l'onglet
+//  « Reçus » du dossier Partager, lot 9, maquette « PartagerRecus »
 //  du 24/10/2026) : les fichiers reçus par le coffre, toutes discussions
 //  confondues, avec « Télécharger » et « Garder dans mon coffre ». « Plus
 //  disponible » quand l'expéditeur a supprimé le fichier.
@@ -12,12 +13,22 @@ import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
 import '../../talky_api_client.dart';
+import 'safebox_keep_sheet.dart';
 import 'safebox_share_widgets.dart';
 import 'safebox_shared_screens.dart';
 import 'safebox_widgets.dart';
 
 class SafeboxReceivedList extends StatefulWidget {
-  const SafeboxReceivedList({super.key});
+  const SafeboxReceivedList({super.key, this.pending = false, this.onLoaded, this.onKept});
+
+  /// Seulement ce qui n'est pas encore entièrement gardé.
+  final bool pending;
+
+  /// La première page vient d'arriver.
+  final ValueChanged<SafeboxReceivedPage>? onLoaded;
+
+  /// Quelque chose vient d'être gardé.
+  final VoidCallback? onKept;
 
   @override
   State<SafeboxReceivedList> createState() => _SafeboxReceivedListState();
@@ -55,7 +66,7 @@ class _SafeboxReceivedListState extends State<SafeboxReceivedList> {
 
   Future<void> _charger() async {
     try {
-      final page = await _c.receivedShares();
+      final page = await _c.receivedShares(pending: widget.pending);
       final locaux = await _locaux(page.shares);
       if (!mounted) return;
       setState(() {
@@ -69,6 +80,7 @@ class _SafeboxReceivedListState extends State<SafeboxReceivedList> {
         _charge = true;
         _erreur = null;
       });
+      widget.onLoaded?.call(page);
     } catch (e) {
       if (mounted) setState(() => _erreur = e);
     }
@@ -78,7 +90,7 @@ class _SafeboxReceivedListState extends State<SafeboxReceivedList> {
     if (_suite == null || _chargeSuite) return;
     _chargeSuite = true;
     try {
-      final page = await _c.receivedShares(cursor: _suite);
+      final page = await _c.receivedShares(cursor: _suite, pending: widget.pending);
       final locaux = await _locaux(page.shares);
       if (!mounted) return;
       setState(() {
@@ -102,7 +114,9 @@ class _SafeboxReceivedListState extends State<SafeboxReceivedList> {
             : SafeboxSharedFileScreen(shareId: s.id, title: s.name),
       ),
     );
-    if (mounted) await _charger();
+    if (!mounted) return;
+    widget.onKept?.call();
+    await _charger();
   }
 
   Future<void> _telecharger(SafeboxShareInfo s) async {
@@ -129,13 +143,13 @@ class _SafeboxReceivedListState extends State<SafeboxReceivedList> {
     setState(() => _occupe = s.id);
     try {
       if (s.isBatch) {
-        final album = await _c.saveShareBatch(s.id);
-        if (mounted) safeboxSnack(context, context.l10n.safeboxSharedAlbumKept(album.name ?? s.name));
+        if (!await safeboxKeepShare(context, s)) return;
       } else {
-        await _c.saveShare(s.id);
-        if (mounted) safeboxSnack(context, context.l10n.safeboxShareSavedToast);
+        await safeboxKeepShareFile(context, s.id);
       }
-      if (mounted) await _charger();
+      if (!mounted) return;
+      widget.onKept?.call();
+      await _charger();
     } catch (err) {
       if (mounted) _erreur429(err);
     } finally {
@@ -181,7 +195,7 @@ class _SafeboxReceivedListState extends State<SafeboxReceivedList> {
                   children: [
                     Icon(Icons.move_to_inbox_outlined, size: 56, color: context.colors.outlineVariant),
                     AppSpacing.vGapMd,
-                    Text(l10n.safeboxReceivedEmpty, textAlign: TextAlign.center, style: context.text.titleMedium),
+                    Text(widget.pending ? l10n.safeboxReceivedPendingEmpty : l10n.safeboxReceivedEmpty, textAlign: TextAlign.center, style: context.text.titleMedium),
                   ],
                 ),
               ),
@@ -247,12 +261,13 @@ class _CarteRecue extends StatelessWidget {
     final couverture = s.cover.isNotEmpty ? s.cover.first : null;
     final taille = formatBytes(s.plainBytes, l10n);
     final detail = s.isBatch
-        ? '${l10n.safeboxShareItems(s.count)} · $taille'
+        ? '${safeboxBatchLabel(l10n, count: s.count, folders: s.folderCount, families: s.families)} · $taille'
         : [
             safeboxSizeAndQuality(l10n, taille, s.quality),
             ?s.meta?.durationLabel,
           ].join(' · ');
-    final garde = s.savedFileId != null;
+    final garde = s.savedFileId != null || s.allKept;
+    final musique = s.isBatch && safeboxOnlyMusic(s.families);
     final (String? etat, Color? couleurEtat) = !s.available
         ? (s.removedByModeration ? l10n.safeboxShareRemovedByModeration : l10n.safeboxSharedUnavailable, muet)
         : garde
@@ -289,7 +304,7 @@ class _CarteRecue extends StatelessWidget {
                         ? SafeboxFileThumb(file: couverture.asFile(), fill: true)
                         : DecoratedBox(
                             decoration: BoxDecoration(color: context.semantic.brandContainer, borderRadius: AppRadius.brSm),
-                            child: Icon(s.isBatch ? Icons.collections_outlined : safeboxRootIcon(s.family.root),
+                            child: Icon(musique ? Icons.queue_music_rounded : s.isBatch ? Icons.collections_outlined : safeboxRootIcon(s.family.root),
                                 color: context.colors.primary),
                           ),
                   ),
@@ -338,8 +353,8 @@ class _CarteRecue extends StatelessWidget {
                       child: s.isBatch
                           ? FilledButton.icon(
                               onPressed: busy ? null : onOpen,
-                              icon: const Icon(Icons.grid_view_rounded, size: 18),
-                              label: Text(l10n.safeboxShareSeeAlbum),
+                              icon: Icon(musique ? Icons.play_arrow_rounded : Icons.grid_view_rounded, size: 18),
+                              label: Text(musique ? l10n.safeboxShareListen : l10n.safeboxShareSeeAlbum),
                             )
                           : voirSeulement
                               ? FilledButton.icon(

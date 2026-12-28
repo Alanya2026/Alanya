@@ -29,13 +29,15 @@ import 'safebox_widgets.dart';
 /// [others] : nombre de fichiers envoyés en plus de [file] (sélection).
 /// [unprotected] : les noms de ceux qu'« Empêcher l'enregistrement » ne
 /// protège pas (documents, audios). [allowNoSave] faux : pas de case (« Envoyer
-/// ailleurs » garde le choix du premier envoi).
+/// ailleurs » garde le choix du premier envoi). [folder] : c'est un dossier
+/// entier qui part, l'écran montre ce qu'il contient.
 Future<int?> sendSafeboxToConversations(
   BuildContext context, {
   required SafeboxFile file,
   int others = 0,
   List<String> unprotected = const [],
   bool allowNoSave = true,
+  SafeboxFolderToSend? folder,
   required SafeboxConversationsSend send,
 }) async {
   final r = await Navigator.push<(int, List<int>)>(
@@ -46,6 +48,7 @@ Future<int?> sendSafeboxToConversations(
         others: others,
         unprotected: unprotected,
         allowNoSave: allowNoSave,
+        folder: folder,
         send: send,
       ),
     ),
@@ -59,6 +62,9 @@ Future<int?> sendSafeboxToConversations(
   }
   return n;
 }
+
+/// Un dossier envoyé ; [asIs] : il a des sous-dossiers, qui arrivent tels quels.
+typedef SafeboxFolderToSend = ({String name, List<SafeboxFile> files, bool asIs});
 
 /// [noSave] : la case « Empêcher l'enregistrement » est cochée.
 typedef SafeboxConversationsSend = Future<int?> Function(BuildContext context, List<int> conversationIds, bool noSave);
@@ -111,12 +117,14 @@ class SafeboxChatPickerScreen extends StatefulWidget {
     this.others = 0,
     this.unprotected = const [],
     this.allowNoSave = true,
+    this.folder,
     required this.send,
   });
   final SafeboxFile file;
   final int others;
   final List<String> unprotected;
   final bool allowNoSave;
+  final SafeboxFolderToSend? folder;
   final SafeboxConversationsSend send;
 
   @override
@@ -180,6 +188,9 @@ class _SafeboxChatPickerScreenState extends State<SafeboxChatPickerScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            if (widget.folder case final d?)
+              _DossierEnvoye(folder: d)
+            else
             ListTile(
               leading: SafeboxFileThumb(file: f, size: 44),
               title: Text(f.name, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -255,6 +266,31 @@ class _SafeboxChatPickerScreenState extends State<SafeboxChatPickerScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// En tête d'un envoi de dossier : son nom, « 3 listes · 41 morceaux · 180 Mo »,
+/// et ce que recevra l'autre.
+class _DossierEnvoye extends StatelessWidget {
+  const _DossierEnvoye({required this.folder});
+  final SafeboxFolderToSend folder;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final fichiers = folder.files;
+    final musique = fichiers.every((f) => f.family == SafeboxFamily.audios);
+    final dossiers = {for (final f in fichiers) f.folderId}.length;
+    final taille = formatBytes(fichiers.fold<int>(0, (s, f) => s + f.plainBytes), l10n);
+    return ListTile(
+      leading: Icon(musique ? Icons.queue_music_rounded : Icons.folder_outlined, size: 32, color: context.colors.primary),
+      title: Text(folder.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+      isThreeLine: folder.asIs,
+      subtitle: Text([
+        '${safeboxContentLabel(l10n, folders: folder.asIs ? dossiers : 0, files: fichiers.length, music: musique)} · $taille',
+        if (folder.asIs) l10n.safeboxSendFolderAsIs,
+      ].join('\n')),
     );
   }
 }

@@ -9,6 +9,9 @@
 //  chacun avec ce qu'il est devenu : « Pas encore envoyé », « Famille Ngono ·
 //  téléchargé par 5 sur 8 »…) et « Reçus » ; une sélection part en un seul
 //  message.
+//
+//  28/12/2026 : ce que l'on reçoit a son dossier, Reçus (« Gardés » et « Pas
+//  encore gardés ») ; Partager ne montre plus que mes envois.
 
 import 'dart:async';
 import 'dart:io';
@@ -19,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/services/safebox/safebox_controller.dart';
 import '../../core/services/safebox/safebox_phone_cleanup.dart';
@@ -37,16 +41,22 @@ import 'safebox_grid.dart';
 import 'safebox_move_picker.dart';
 import 'safebox_note_widgets.dart';
 import 'safebox_received_list.dart';
+import 'safebox_received_widgets.dart';
 import 'safebox_settings_screen.dart';
+import 'safebox_shared_listen.dart';
 import 'safebox_share_widgets.dart';
 import 'safebox_transfers_screen.dart';
 import 'safebox_viewer_screen.dart';
 import 'safebox_widgets.dart';
 
 class SafeboxFolderScreen extends StatefulWidget {
-  const SafeboxFolderScreen({super.key, required this.folderId, required this.root, this.openPickerOnStart = false});
+  const SafeboxFolderScreen({super.key, required this.folderId, required this.root, this.openPickerOnStart = false, this.music = false});
   final int folderId;
   final SafeboxRoot root;
+
+  /// Un dossier de Reçus qui ne contient que de la musique : il s'écoute
+  /// comme une liste de lecture.
+  final bool music;
 
   /// Ouvre tout de suite le choix des fichiers (bouton « + » de l'accueil).
   final bool openPickerOnStart;
@@ -81,23 +91,44 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
   bool _commentees = false;
   bool _choixOuvert = false;
 
-  /// Racine Partager : « Mes envois » et « Reçus » (lot 9).
+  /// Racine Reçus : « Gardés » et « Pas encore gardés ». Racine Partager d'un
+  /// serveur sans Reçus : « Mes envois » et « Reçus » (lot 9).
   TabController? _onglets;
+
+  /// La racine elle-même, pas un de ses sous-dossiers.
+  late final bool _estRacine = _c.overview?.rootIds[widget.root] == widget.folderId;
+  bool get _recus => widget.root == SafeboxRoot.recus && _estRacine;
+  bool get _mesEnvois => widget.root == SafeboxRoot.partager && _estRacine;
+
+  /// « Pas encore gardés · 2 » ; null tant qu'on ne sait pas.
+  String? _aGarder;
+
+  /// Le dossier que l'on propose de ranger dans Musique.
+  SafeboxFolder? _aRanger;
 
   SafeboxController get _c => context.read<SafeboxController>();
   bool get _grille =>
-      widget.root == SafeboxRoot.photos || widget.root == SafeboxRoot.videos || widget.root == SafeboxRoot.albums;
+      widget.root == SafeboxRoot.photos ||
+      widget.root == SafeboxRoot.videos ||
+      widget.root == SafeboxRoot.albums ||
+      (widget.root == SafeboxRoot.recus && !_estRacine && _fichiers.isNotEmpty && _fichiers.every(safeboxViewable));
 
   /// Musique (lot 4) : se joue comme une liste de lecture ; ses
   /// sous-dossiers sont des listes.
-  bool get _musique => widget.root == SafeboxRoot.musique;
+  bool get _musique =>
+      widget.root == SafeboxRoot.musique ||
+      widget.music ||
+      (widget.root == SafeboxRoot.recus &&
+          !_estRacine &&
+          _fichiers.length > 1 &&
+          _fichiers.every((f) => f.family == SafeboxFamily.audios));
   bool _prepareLecture = false;
 
   /// Lit les morceaux de [folderId] et de ses sous-dossiers.
   Future<void> _jouerDossier(int folderId, {required bool shuffle, String? title}) async {
     setState(() => _prepareLecture = true);
     try {
-      final tous = await _fichiersDe(folderId);
+      final tous = await _c.filesIn(folderId);
       final audios = [for (final f in tous) if (f.family == SafeboxFamily.audios) f];
       if (!mounted) return;
       if (audios.isEmpty) {
@@ -134,7 +165,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
   @override
   void initState() {
     super.initState();
-    if (widget.root == SafeboxRoot.partager && _c.overview?.rootIds[SafeboxRoot.partager] == widget.folderId) {
+    if (_recus || (_mesEnvois && !_c.hasReceivedRoot)) {
       _onglets = TabController(length: 2, vsync: this)
         ..addListener(() {
           if (_onglets!.indexIsChanging) return;
@@ -143,6 +174,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
         });
     }
     _charger();
+    if (_recus) unawaited(_compterAGarder());
     _abonnement = _c.uploads.completed.listen((f) {
       if (f.folderId == widget.folderId) _charger();
     });
@@ -173,6 +205,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
         _choisis.removeWhere((id) => !_fichiers.any((f) => f.id == id));
         _dossiersChoisis.removeWhere((id) => !p.folders.any((d) => d.id == id));
       });
+      if (_recus) unawaited(_proposerDeRanger(p.folders));
       if (widget.openPickerOnStart && !_choixOuvert) {
         _choixOuvert = true;
         WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -184,22 +217,56 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
     }
   }
 
-  /// Tous les fichiers d'un dossier, pages et sous-dossiers compris : un
-  /// dossier envoyé part avec tout ce qu'il contient.
-  Future<List<SafeboxFile>> _fichiersDe(int folderId) async {
-    final tous = <SafeboxFile>[];
-    final sousDossiers = <int>[];
-    int? suite;
-    do {
-      final p = await _c.api.fetchSafeboxFolder(folderId, cursor: suite);
-      tous.addAll(p.files);
-      if (suite == null) sousDossiers.addAll(p.folders.map((d) => d.id));
-      suite = p.nextCursor;
-    } while (suite != null);
-    for (final id in sousDossiers) {
-      tous.addAll(await _fichiersDe(id));
+  // ── Reçus ────────────────────────────────────────────────────────────────
+
+  static const _cleLaisses = 'safebox_received_left_v1';
+
+  /// Un dossier de musique qui vient d'arriver : le ranger dans Musique ? Une
+  /// seule proposition à la fois, jamais deux fois pour le même dossier.
+  Future<void> _proposerDeRanger(List<SafeboxFolder> dossiers) async {
+    final laisses = (await SharedPreferences.getInstance()).getStringList(_cleLaisses) ?? const [];
+    if (!mounted) return;
+    setState(() => _aRanger = _c.overview?.rootIds[SafeboxRoot.musique] == null
+        ? null
+        : dossiers
+            .where((d) => (d.summary?.isMusic ?? false) && d.summary!.files > 1 && !laisses.contains('${d.id}'))
+            .firstOrNull);
+  }
+
+  Future<void> _laisserIci(SafeboxFolder d) async {
+    setState(() => _aRanger = null);
+    final prefs = await SharedPreferences.getInstance();
+    // Les 200 derniers : la liste ne grossit pas sans fin.
+    final ids = [...?prefs.getStringList(_cleLaisses), '${d.id}'];
+    await prefs.setStringList(_cleLaisses, ids.length > 200 ? ids.sublist(ids.length - 200) : ids);
+  }
+
+  Future<void> _compterAGarder() async {
+    try {
+      _noterAGarder(await _c.receivedShares(pending: true));
+    } catch (_) {
+      // Sans réseau : l'onglet le dira lui-même, avec « Réessayer ».
     }
-    return tous;
+  }
+
+  void _noterAGarder(SafeboxReceivedPage p) {
+    if (!mounted) return;
+    final n = p.shares.length;
+    setState(() => _aGarder = n == 0 ? '' : ' · $n${p.nextCursor == null ? '' : '+'}');
+  }
+
+  Future<void> _ouvrirDossier(SafeboxFolder d) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SafeboxFolderScreen(
+          folderId: d.id,
+          root: widget.root,
+          music: d.summary?.isMusic ?? (widget.music && widget.root == SafeboxRoot.recus),
+        ),
+      ),
+    );
+    if (mounted) await _charger();
   }
 
   /// Tout le dossier affiché (ses fichiers, pas ses sous-dossiers), pages comprises.
@@ -287,7 +354,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
       SafeboxRoot.photos => FileType.image,
       SafeboxRoot.videos => FileType.video,
       SafeboxRoot.audios || SafeboxRoot.musique => FileType.audio,
-      SafeboxRoot.documents || SafeboxRoot.albums || SafeboxRoot.partager => FileType.any,
+      SafeboxRoot.documents || SafeboxRoot.albums || SafeboxRoot.partager || SafeboxRoot.recus => FileType.any,
     };
     final choisis = await pickSafeboxPhoneFiles(context, type: type, askGalleryAccess: widget.root != SafeboxRoot.documents);
     if (choisis == null || !mounted) {
@@ -385,8 +452,8 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
   /// autres et leurs commentaires ; les autres fichiers, dans l'application
   /// du téléphone qui sait les lire.
   Future<void> _ouvrirFichier(SafeboxFile f) async {
-    // Musique : le morceau joue, puis les suivants du dossier.
-    if (_musique && f.family == SafeboxFamily.audios) {
+    // Musique, et ce que l'on a reçu : le morceau joue, puis les suivants.
+    if ((_musique || widget.root == SafeboxRoot.recus) && f.family == SafeboxFamily.audios) {
       await _c.music.playQueue(_visibles, start: f, title: _nomDuDossier);
       return;
     }
@@ -440,16 +507,25 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
     }
   }
 
-  /// Vers un dossier de sa racine, d'Albums ou de Partager.
-  Future<void> _deplacerFichier(SafeboxFile f) async {
-    final cible = await pickSafeboxFileDestination(context, family: f.family, currentParentId: widget.folderId);
-    if (cible == null || !mounted) return;
-    try {
-      await _c.api.updateSafeboxFile(f.id, folderId: cible);
-      await _charger();
-    } catch (e) {
-      if (mounted) safeboxShowError(context, e);
-    }
+  /// Déplace, puis relit le dossier ; « Annuler » le relit aussi.
+  Future<bool> _deplacer({
+    List<SafeboxFolder> dossiers = const [],
+    List<SafeboxFile> fichiers = const [],
+    SafeboxFolder? vers,
+  }) async {
+    final fait = await safeboxMove(
+      context,
+      folders: dossiers,
+      files: fichiers,
+      from: widget.folderId,
+      root: widget.root,
+      to: vers,
+      onUndone: () {
+        if (mounted) unawaited(_charger());
+      },
+    );
+    if (fait && mounted) await _charger();
+    return fait;
   }
 
   /// Dans un album, sans copie (décision du 24/10/2026) : l'espace ne change pas.
@@ -465,7 +541,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
     );
     if (cible == null || !mounted) return;
     try {
-      await _c.addToAlbum([f], cible);
+      await _c.addToAlbum([f], cible.id);
       if (!mounted) return;
       safeboxSnack(context, l10n.safeboxAddedToAlbum);
       await _charger(); // « Aussi dans … » apparaît
@@ -537,6 +613,12 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
             ListTile(title: Text(f.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: ctx.text.titleSmall)),
             const Divider(height: 1),
             ListTile(leading: const Icon(Icons.open_in_new), title: Text(l10n.safeboxOpen), onTap: () => Navigator.pop(ctx, 'ouvrir')),
+            if (f.received != null)
+              ListTile(
+                leading: const Icon(Icons.chat_bubble_outline_rounded),
+                title: Text(l10n.safeboxSeeInChat),
+                onTap: () => Navigator.pop(ctx, 'discussion'),
+              ),
             if (f.family == SafeboxFamily.photos)
               ListTile(
                 leading: const Icon(Icons.add_comment_outlined),
@@ -565,6 +647,8 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
     switch (action) {
       case 'ouvrir':
         await _ouvrirFichier(f);
+      case 'discussion':
+        await safeboxOpenOrigin(context, f.received!);
       case 'commentaire':
         await _commenter(f);
       case 'album':
@@ -576,7 +660,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
       case 'renommer':
         await _renommerFichier(f);
       case 'deplacer':
-        await _deplacerFichier(f);
+        await _deplacer(fichiers: [f]);
       case 'supprimer':
         await _supprimerFichier(f);
     }
@@ -637,18 +721,26 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
   /// laisse l'écran du choix ouvert : réessayer n'envoie que ce qui manque.
   Future<void> _envoyerCartes({List<SafeboxFolder> dossiers = const [], List<SafeboxFile> fichiers = const []}) async {
     final l10n = context.l10n;
-    final List<(String?, List<SafeboxFile>)> cartes;
+    // Le dossier d'où vient chaque carte : elle arrive avec ses sous-dossiers
+    // (un serveur sans Reçus ne sait pas les transmettre).
+    final origines = <SafeboxFolder?>[];
+    final morceaux = <(String?, List<SafeboxFile>)>[];
+    void ajouter(SafeboxFolder? d, String? nom, List<SafeboxFile> lot) {
+      final parts = safeboxShareParts([(nom, lot)]);
+      morceaux.addAll(parts);
+      origines.addAll([for (final _ in parts) _c.hasReceivedRoot ? d : null]);
+    }
+
     try {
-      cartes = [
-        for (final d in dossiers) (SafeboxController.folderLabel(d, l10n), await _fichiersDe(d.id)),
-        if (fichiers.isNotEmpty) (fichiers.length > 1 ? _titreDossier(l10n) : null, fichiers),
-      ];
+      for (final d in dossiers) {
+        ajouter(d, SafeboxController.folderLabel(d, l10n), await _c.filesIn(d.id));
+      }
+      ajouter(null, fichiers.length > 1 ? _titreDossier(l10n) : null, fichiers);
     } catch (e) {
       if (mounted) safeboxShowError(context, e);
       return;
     }
     if (!mounted) return;
-    final morceaux = safeboxShareParts(cartes);
     if (morceaux.isEmpty) {
       safeboxSnack(context, l10n.safeboxFolderEmpty);
       return;
@@ -661,6 +753,13 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
       context,
       file: tous.first,
       others: tous.length - 1,
+      folder: dossiers.length == 1 && fichiers.isEmpty
+          ? (
+              name: SafeboxController.folderLabel(dossiers.single, l10n),
+              files: tous,
+              asIs: _c.hasReceivedRoot && tous.any((f) => f.folderId != dossiers.single.id),
+            )
+          : null,
       unprotected: safeboxUnprotectedNames([for (final f in tous) (name: f.name, family: f.family)]),
       send: (ctx, ids, noSave) async {
         // Une vidéo H.265 qu'un membre ne lirait pas : demandée une par une,
@@ -681,7 +780,8 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
           send: (i, conv) async {
             final retenus = retenusDe[i]!;
             if (retenus.isNotEmpty) {
-              await _c.sendToConversations(retenus, [conv], title: morceaux[i].$1, noSave: noSave);
+              await _c.sendToConversations(retenus, [conv],
+                  album: origines[i], title: morceaux[i].$1, noSave: noSave);
             }
           },
         );
@@ -724,7 +824,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
     );
     if (cible == null || !mounted) return;
     try {
-      await _c.addToAlbum(_selectionnes, cible);
+      await _c.addToAlbum(_selectionnes, cible.id);
       if (!mounted) return;
       safeboxSnack(context, l10n.safeboxAddedToAlbum);
       _quitterSelection();
@@ -735,37 +835,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
   }
 
   Future<void> _deplacerSelection() async {
-    final fichiers = _selectionnes;
-    final dossiers = _dossiersSelectionnes;
-    final familles = fichiers.map((f) => f.family).toSet();
-    // Avec des dossiers : un dossier du même dossier racine (ou d'Audios à
-    // Musique), hors de ceux qui partent.
-    final cible = dossiers.isEmpty
-        ? await pickSafeboxFileDestination(
-            context,
-            family: familles.length == 1 ? familles.first : null,
-            currentParentId: widget.folderId,
-          )
-        : await pickSafeboxFolderDestination(
-            context,
-            root: widget.root,
-            currentParentId: widget.folderId,
-            movingFolderIds: {for (final d in dossiers) d.id},
-          );
-    if (cible == null || !mounted) return;
-    try {
-      for (final d in dossiers) {
-        await _c.api.updateSafeboxFolder(d.id, parentId: cible);
-      }
-      for (final f in fichiers) {
-        await _c.api.updateSafeboxFile(f.id, folderId: cible);
-      }
-      _quitterSelection();
-      await _charger();
-    } catch (e) {
-      if (mounted) safeboxShowError(context, e);
-      await _charger();
-    }
+    if (await _deplacer(dossiers: _dossiersSelectionnes, fichiers: _selectionnes) && mounted) _quitterSelection();
   }
 
   Future<void> _supprimerSelection() async {
@@ -806,6 +876,18 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (d.summary?.isMusic ?? _musique)
+              ListTile(
+                leading: const Icon(Icons.play_arrow_rounded),
+                title: Text(l10n.safeboxShareListen),
+                onTap: () => Navigator.pop(ctx, 'ecouter'),
+              ),
+            if (d.received != null)
+              ListTile(
+                leading: const Icon(Icons.chat_bubble_outline_rounded),
+                title: Text(l10n.safeboxSeeInChat),
+                onTap: () => Navigator.pop(ctx, 'discussion'),
+              ),
             // Tout le dossier en une seule carte, comme « Envoyer l'album » du menu ⋮.
             ListTile(
               leading: const Icon(Icons.send_outlined),
@@ -826,6 +908,12 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
     if (!mounted || action == null) return;
     try {
       switch (action) {
+        case 'ecouter':
+          await _jouerDossier(d.id, shuffle: false, title: d.name);
+          return;
+        case 'discussion':
+          await safeboxOpenOrigin(context, d.received!);
+          return;
         case 'envoyer':
           await _envoyerCartes(dossiers: [d]);
           return;
@@ -841,14 +929,8 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
           if (nom == null || nom == d.name) return;
           await _c.api.updateSafeboxFolder(d.id, name: nom);
         case 'deplacer':
-          final cible = await pickSafeboxFolderDestination(
-            context,
-            root: widget.root,
-            currentParentId: widget.folderId,
-            movingFolderIds: {d.id},
-          );
-          if (cible == null) return;
-          await _c.api.updateSafeboxFolder(d.id, parentId: cible);
+          await _deplacer(dossiers: [d]);
+          return;
         case 'supprimer':
           await _c.api.trashSafeboxFolder(d.id);
           if (mounted) safeboxSnack(context, l10n.safeboxMovedToTrash);
@@ -899,13 +981,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
               for (final d in dossiers)
                 SafeboxPlaylistCard(
                   name: d.name ?? '',
-                  onOpen: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => SafeboxFolderScreen(folderId: d.id, root: widget.root)),
-                    );
-                    if (mounted) await _charger();
-                  },
+                  onOpen: () => _ouvrirDossier(d),
                   onPlay: () => _jouerDossier(d.id, shuffle: false, title: d.name),
                   onMenu: () => _menuDossier(d),
                   onLongPress: () => _basculerDossier(d),
@@ -971,6 +1047,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                   if (f.quality == SafeboxQuality.compressed) l10n.safeboxQualityCompressed,
                   safeboxDate(context, f.createdAt),
                 ].join(' · ')),
+                if (f.received != null) SafeboxReceivedFrom(origin: f.received!),
                 if (f.lost) const SafeboxLostBadge(),
                 if (f.note != null) SafeboxNoteLine(note: f.note!),
                 if (f.alsoIn.isNotEmpty)
@@ -978,7 +1055,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                     l10n.safeboxAlsoIn(SafeboxController.placeLabel(f.alsoIn.first, l10n)),
                     style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
                   ),
-                if (_onglets != null)
+                if (_mesEnvois)
                   _EtatEnvoi(sent: f.sent)
                 else if (f.sent != null)
                   SafeboxSentBadge(sent: f.sent!),
@@ -986,7 +1063,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
             ),
             trailing: _selection
                 ? null
-                : _onglets != null && f.sent == null
+                : _mesEnvois && f.sent == null
                     ? FilledButton(
                         style: FilledButton.styleFrom(
                           minimumSize: const Size(0, 36),
@@ -1077,7 +1154,9 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
   /// Filtre par type, quand le dossier en mélange plusieurs (Albums, Partager).
   Widget? _filtres(AppLocalizations l10n) {
     if (_parJour) return _filtresSource(l10n);
-    if (widget.root != SafeboxRoot.albums && widget.root != SafeboxRoot.partager) return null;
+    if (widget.root != SafeboxRoot.albums && widget.root != SafeboxRoot.partager && widget.root != SafeboxRoot.recus) {
+      return null;
+    }
     final commentees = widget.root == SafeboxRoot.albums ? _puceCommentees(l10n) : null;
     final familles = _fichiers.map((f) => f.family).toSet();
     if (familles.length < 2) return commentees == null ? null : _barreFiltres([commentees]);
@@ -1134,11 +1213,16 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                     ? null
                     : TabBar(
                         controller: _onglets,
-                        tabs: [
-                          // Sans nombre : « Mes envois · 1 » se lisait « 1 personne ».
-                          Tab(text: l10n.safeboxShareTabSent),
-                          Tab(text: l10n.safeboxShareTabReceived),
-                        ],
+                        tabs: _recus
+                            ? [
+                                Tab(text: '${l10n.safeboxReceivedTabKept}${_nombreGardes(page)}'),
+                                Tab(text: '${l10n.safeboxReceivedTabPending}${_aGarder ?? ''}'),
+                              ]
+                            : [
+                                // Sans nombre : « Mes envois · 1 » se lisait « 1 personne ».
+                                Tab(text: l10n.safeboxShareTabSent),
+                                Tab(text: l10n.safeboxShareTabReceived),
+                              ],
                       ),
                 actions: [
                   if (c.uploads.jobs.isNotEmpty)
@@ -1176,7 +1260,8 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                     ),
                 ],
               ),
-        floatingActionButton: page == null || _selection || _onglets?.index == 1
+        // Rien ne s'ajoute à la main dans Reçus : il se remplit en gardant.
+        floatingActionButton: page == null || _selection || _recus || _onglets?.index == 1
             ? null
             : FloatingActionButton(
                 heroTag: 'coffre_dossier_${widget.folderId}',
@@ -1191,10 +1276,32 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                 controller: _onglets,
                 children: [
                   _corps(l10n, page, envois, filtres),
-                  const SafeboxReceivedList(),
+                  if (_recus)
+                    SafeboxReceivedList(
+                      pending: true,
+                      onLoaded: _noterAGarder,
+                      onKept: _charger,
+                    )
+                  else
+                    const SafeboxReceivedList(),
                 ],
               ),
       ),
+    );
+  }
+
+  /// « Gardés · 3 », « Gardés · 100+ ».
+  String _nombreGardes(SafeboxFolderPage? page) {
+    final n = (page?.folders.length ?? 0) + _fichiers.length;
+    return page == null || n == 0 ? '' : ' · $n${_suite == null ? '' : '+'}';
+  }
+
+  Future<void> _rangerDansMusique(SafeboxFolder d) async {
+    final musique = _c.overview?.rootIds[SafeboxRoot.musique];
+    if (musique == null) return;
+    await _deplacer(
+      dossiers: [d],
+      vers: SafeboxFolder(id: musique, parentId: null, root: SafeboxRoot.musique, name: null, depth: 0),
     );
   }
 
@@ -1210,6 +1317,19 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           safeboxShareInfoLine(context, l10n.safeboxShareSentInfo),
+          if (_c.overview?.rootIds[SafeboxRoot.recus] case final recus?)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(minimumSize: const Size(0, 44), padding: EdgeInsets.zero),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => SafeboxFolderScreen(folderId: recus, root: SafeboxRoot.recus)),
+                ),
+                icon: const Icon(Icons.move_to_inbox_outlined, size: 18),
+                label: Text(l10n.safeboxReceivedMovedHere),
+              ),
+            ),
           if (recusParTous.isNotEmpty) ...[
             AppSpacing.vGapSm,
             Material(
@@ -1293,7 +1413,23 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                   controller: _defilement,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    if (_onglets != null) SliverToBoxAdapter(child: _enTeteMesEnvois(l10n)),
+                    if (_mesEnvois) SliverToBoxAdapter(child: _enTeteMesEnvois(l10n)),
+                    if (_recus)
+                      SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.md),
+                          child: safeboxShareInfoLine(context, l10n.safeboxReceivedKeptInfo),
+                        ),
+                      ),
+                    if (_recus && !_selection)
+                      if (_aRanger case final d?)
+                        SliverToBoxAdapter(
+                          child: SafeboxTidyCard(
+                            name: d.name ?? '',
+                            onTidy: () => _rangerDansMusique(d),
+                            onLeave: () => _laisserIci(d),
+                          ),
+                        ),
                     if (filtres != null) SliverToBoxAdapter(child: filtres),
                     if (_musique && !_selection)
                       SliverToBoxAdapter(
@@ -1318,8 +1454,11 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                     SliverList.list(children: [
                       for (final d in _musique && !_selection ? const <SafeboxFolder>[] : page.folders)
                         ListTile(
-                          leading: Icon(Icons.folder_outlined, color: context.colors.primary),
+                          leading: d.summary == null
+                              ? Icon(Icons.folder_outlined, color: context.colors.primary)
+                              : SafeboxReceivedFolderIcon(summary: d.summary!),
                           title: Text(d.name ?? ''),
+                          subtitle: d.summary == null ? null : SafeboxReceivedDetail(folder: d),
                           selected: _dossiersChoisis.contains(d.id),
                           trailing: _selection
                               ? Checkbox(value: _dossiersChoisis.contains(d.id), onChanged: (_) => _basculerDossier(d))
@@ -1327,14 +1466,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                           onLongPress: () => _basculerDossier(d),
                           onTap: _selection
                               ? () => _basculerDossier(d)
-                              : () async {
-                                  await Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                        builder: (_) => SafeboxFolderScreen(folderId: d.id, root: widget.root)),
-                                  );
-                                  if (mounted) await _charger();
-                                },
+                              : () => _ouvrirDossier(d),
                         ),
                     ]),
                     if (page.folders.isEmpty && _fichiers.isEmpty && envois.isEmpty)
@@ -1349,7 +1481,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
                                           style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
                                     ),
                             )
-                          : SliverFillRemaining(hasScrollBody: false, child: _Vide(l10n: l10n))
+                          : SliverFillRemaining(hasScrollBody: false, child: _Vide(l10n: l10n, recus: _recus))
                     else ...[
                       if (_musique && _fichiers.isNotEmpty && !_selection)
                         SliverToBoxAdapter(child: _titreMusique(l10n.safeboxMusicTracks)),
@@ -1468,8 +1600,9 @@ class _EtatEnvoi extends StatelessWidget {
 }
 
 class _Vide extends StatelessWidget {
-  const _Vide({required this.l10n});
+  const _Vide({required this.l10n, this.recus = false});
   final AppLocalizations l10n;
+  final bool recus;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -1477,11 +1610,11 @@ class _Vide extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.folder_open_outlined, size: 56, color: context.colors.outlineVariant),
+            Icon(recus ? Icons.move_to_inbox_outlined : Icons.folder_open_outlined, size: 56, color: context.colors.outlineVariant),
             AppSpacing.vGapMd,
-            Text(l10n.safeboxFolderEmpty, style: context.text.titleMedium),
+            Text(recus ? l10n.safeboxReceivedKeptEmpty : l10n.safeboxFolderEmpty, style: context.text.titleMedium),
             AppSpacing.vGapXs,
-            Text(l10n.safeboxFolderEmptyHint,
+            Text(recus ? l10n.safeboxReceivedKeptEmptyHint : l10n.safeboxFolderEmptyHint,
                 textAlign: TextAlign.center, style: context.text.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant)),
           ],
         ),

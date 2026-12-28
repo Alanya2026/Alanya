@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:alanya_coffre/browse/actions.dart';
 import 'package:alanya_coffre/browse/folder_view.dart';
 import 'package:alanya_coffre/core/desktop_api.dart';
 import 'package:alanya_coffre/core/session.dart';
@@ -231,24 +230,5 @@ void main() {
     expect(find.byTooltip('meme.jpg'), findsOneWidget);
     expect(find.byTooltip('plage.jpg'), findsNothing);
     await demonter(tester);
-  });
-
-  test('un fichier va dans la racine de son type, Albums ou Partager ; un dossier reste dans sa racine', () {
-    SafeboxFile f(String famille) => SafeboxFile.fromJson({..._fichier(1, 'x'), 'family': famille});
-    expect(destinationRoots(current: SafeboxRoot.albums, files: [f('photos'), f('photos')], withFolders: false),
-        [SafeboxRoot.photos, SafeboxRoot.albums, SafeboxRoot.partager]);
-    expect(destinationRoots(current: SafeboxRoot.albums, files: [f('photos'), f('videos')], withFolders: false),
-        [SafeboxRoot.albums, SafeboxRoot.partager]);
-    expect(destinationRoots(current: SafeboxRoot.albums, files: [f('photos')], withFolders: true), [SafeboxRoot.albums]);
-  });
-
-  test('Audios et Musique : un dossier passe de l\'un à l\'autre, un morceau aussi (24/12/2026)', () {
-    SafeboxFile f(String famille) => SafeboxFile.fromJson({..._fichier(1, 'x'), 'family': famille});
-    const audio = [SafeboxRoot.audios, SafeboxRoot.musique];
-    expect(destinationRoots(current: SafeboxRoot.audios, files: const [], withFolders: true), audio);
-    expect(destinationRoots(current: SafeboxRoot.musique, files: [f('audios')], withFolders: true), audio);
-    expect(destinationRoots(current: SafeboxRoot.photos, files: const [], withFolders: true), [SafeboxRoot.photos]);
-    expect(destinationRoots(current: SafeboxRoot.audios, files: [f('audios')], withFolders: false),
-        [SafeboxRoot.audios, SafeboxRoot.musique, SafeboxRoot.albums, SafeboxRoot.partager]);
   });
 }

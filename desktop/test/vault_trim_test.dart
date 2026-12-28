@@ -37,14 +37,20 @@ void main() {
     final vieux = garder(1, 'vieux.mp4', 400, 30);
     final partiel = garder(2, 'film.mp4.part', 400, 40); // en cours, le plus ancien
     final moyen = garder(3, 'moyen.jpg', 300, 10);
+    // Un envoi reçu écouté sans être gardé : trié comme le reste.
+    final recu = File('${tmp.path}/shares/77/chanson.mp3')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(Uint8List(100))
+      ..setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 50)));
     final recent = garder(4, 'recent.jpg', 300, 1);
 
     final vault = Vault(DesktopApi(store: SessionStore()), baseDir: () async => tmp, jobStore: _Envois());
     addTearDown(vault.dispose);
     await vault.trimKept(); // celui du démarrage (1 Go) : rien à faire
-    await vault.trimKept(maxBytes: 1000); // 1 400 octets gardés, cible 750
+    await vault.trimKept(maxBytes: 1000); // 1 500 octets gardés, cible 750
 
     expect(vieux.existsSync(), isFalse);
+    expect(recu.existsSync(), isFalse);
     expect(moyen.existsSync(), isFalse);
     expect(partiel.existsSync(), isTrue);
     expect(recent.existsSync(), isTrue);

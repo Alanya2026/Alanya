@@ -269,8 +269,9 @@ class Importer extends ChangeNotifier {
         plan.already += 1;
       }
     }
-    // Partager reçoit ce qu'on y dépose, déjà dans le coffre ou non.
-    final aVerifier = racine == SafeboxRoot.partager ? const <ImportCandidate>[] : uniques.where((c) => c.fp != null).toList();
+    // Partager et Reçus prennent ce qu'on y dépose, déjà dans le coffre ou non.
+    final telQuel = racine == SafeboxRoot.partager || racine == SafeboxRoot.recus;
+    final aVerifier = telQuel ? const <ImportCandidate>[] : uniques.where((c) => c.fp != null).toList();
     final etats = <String, ({String state, int? fileId})>{};
     final fps = aVerifier.map((c) => c.fp!).toSet().toList();
     for (var i = 0; i < fps.length; i += 500) {
@@ -284,7 +285,7 @@ class Importer extends ChangeNotifier {
       }
     }
     for (final c in uniques) {
-      final etat = c.fp == null || racine == SafeboxRoot.partager ? null : etats[c.fp];
+      final etat = c.fp == null || telQuel ? null : etats[c.fp];
       switch (etat?.state) {
         case 'saved' || 'elsewhere' when racine == SafeboxRoot.albums && etat?.fileId != null:
           c.existingFileId = etat!.fileId;

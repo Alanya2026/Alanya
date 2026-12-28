@@ -72,7 +72,7 @@ class _ViewerScreenState extends State<ViewerScreen> {
     final l = context.l;
     final messager = ScaffoldMessenger.of(context);
     try {
-      final f = await context.vault.downloads.fetch(_f);
+      final f = await context.vault.fetchFile(_f);
       final ok = await openWithSystem(f.path);
       if (!ok && mounted) messager.showSnackBar(SnackBar(content: Text(l.openFailed)));
     } catch (e) {
@@ -175,7 +175,8 @@ class _ViewerScreenState extends State<ViewerScreen> {
                 _Fleche(icon: Icons.chevron_right, tooltip: l.next, onPressed: _i < _fichiers.length - 1 ? () => _aller(1) : null),
               ]),
             ),
-            _Pied(file: f, onEdit: _modifierCommentaire),
+            // Un fichier reçu, pas encore gardé, n'a pas de commentaire à moi.
+            _Pied(file: f, onEdit: f.id < 0 ? null : _modifierCommentaire),
           ]),
         ),
       ),
@@ -220,7 +221,7 @@ class _ContenuState extends State<_Contenu> {
     }
     if (!_photo || f.lost) return;
     try {
-      final complet = await _vault.downloads.fetch(f);
+      final complet = await _vault.fetchFile(f);
       if (mounted) setState(() => _complet = complet);
     } catch (e) {
       if (mounted) setState(() => _erreur = e);
@@ -324,7 +325,7 @@ class _ContenuState extends State<_Contenu> {
 class _Pied extends StatelessWidget {
   const _Pied({required this.file, required this.onEdit});
   final SafeboxFile file;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +335,7 @@ class _Pied extends StatelessWidget {
       color: const Color(0xFF16171D),
       padding: const EdgeInsets.fromLTRB(24, 14, 24, 16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (onEdit != null) ...[Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               if (note?.text != null)
@@ -350,7 +351,7 @@ class _Pied extends StatelessWidget {
           const SizedBox(width: 16),
           _BoutonSombre(icon: Icons.edit_outlined, label: note?.text == null ? l.noteAdd : l.noteEdit, onPressed: onEdit),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 10)],
         Text(l.viewerKeys, style: const TextStyle(color: Color(0xFF9396A3), fontSize: 12)),
       ]),
     );
@@ -450,7 +451,7 @@ class _LecteurState extends State<_Lecteur> {
 
   Future<void> _ouvrir() async {
     try {
-      final adresse = await _vault.streams.open(widget.file);
+      final adresse = await _vault.openStream(widget.file);
       if (!mounted) {
         _vault.streams.release(adresse);
         return;

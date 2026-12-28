@@ -5,7 +5,8 @@
 //  - D5 : ranger, à la souris et au clavier comme dans l'explorateur de
 //    fichiers : clic pour sélectionner, double-clic pour ouvrir, Ctrl ou
 //    Maj + clic, Ctrl+A, Suppr vers la corbeille, F2 pour renommer, Entrée
-//    pour ouvrir, Échap pour désélectionner, clic droit pour le menu.
+//    pour ouvrir, Échap pour désélectionner, clic droit pour le menu ;
+//  - Reçus (28/12/2026) : les envois pas encore gardés, puis ce qui est gardé.
 
 import 'music_bar.dart';
 import 'dart:async';
@@ -18,17 +19,29 @@ import 'package:intl/intl.dart';
 
 import '../core/exporter.dart';
 import '../ui/common.dart';
+import '../ui/style.dart';
 import '../viewer/viewer_screen.dart';
 import 'actions.dart';
 import 'import_flow.dart';
+import 'received_view.dart';
 import 'thumbnail.dart';
 
 class FolderView extends StatefulWidget {
-  const FolderView({super.key, required this.root, required this.folderId, required this.onOpenFolder, this.onBack});
+  const FolderView({
+    super.key,
+    required this.root,
+    required this.folderId,
+    required this.onOpenFolder,
+    this.onOpenElsewhere,
+    this.onBack,
+  });
 
   final SafeboxRoot root;
   final int folderId;
   final void Function(int folderId) onOpenFolder;
+
+  /// Un dossier d'une autre racine (« Ouvrir » après un déplacement).
+  final void Function(SafeboxRoot root, int folderId)? onOpenElsewhere;
   final VoidCallback? onBack;
 
   @override
@@ -108,9 +121,12 @@ class _FolderViewState extends State<FolderView> {
     });
     try {
       final p = await context.vault.folder(widget.folderId);
+      final audio = await _queDeLaMusique(p);
       if (!mounted) return;
       setState(() {
         _page = p;
+        _toutAudio = audio;
+        _version += 1;
         _fichiers
           ..clear()
           ..addAll(p.files);
@@ -125,6 +141,24 @@ class _FolderViewState extends State<FolderView> {
     } finally {
       if (mounted) setState(() => _charge = false);
     }
+  }
+
+  /// Un dossier gardé qui n'a que de la musique se joue, comme dans Musique.
+  Future<bool> _queDeLaMusique(SafeboxFolderPage p) async {
+    if (widget.root != SafeboxRoot.recus) return false;
+    final connus = context.vault.musicFolders;
+    if (p.folder.isRoot) {
+      for (final d in p.folders) {
+        (d.summary?.isMusic ?? false) ? connus.add(d.id) : connus.remove(d.id);
+      }
+      return false;
+    }
+    final audio = p.files.isNotEmpty
+        ? p.files.every((f) => f.family == SafeboxFamily.audios)
+        : p.folders.isNotEmpty && connus.contains(p.folder.id);
+    // Ses listes aussi, même celles qui n'ont que des sous-dossiers.
+    if (audio && connus.contains(p.folder.id)) connus.addAll(p.folders.map((d) => d.id));
+    return audio;
   }
 
   Future<void> _plus() async {
@@ -204,21 +238,30 @@ class _FolderViewState extends State<FolderView> {
   // ── Actions ──────────────────────────────────────────────────────────────
 
   /// Musique (lot 4) : se joue comme une liste de lecture.
-  bool get _musique => widget.root == SafeboxRoot.musique;
+  bool get _musique => widget.root == SafeboxRoot.musique || _toutAudio;
+  bool _toutAudio = false;
+
+  /// Chaque lecture du dossier : « Pas encore gardés » se relit avec lui.
+  int _version = 0;
+
+  /// La racine Reçus : rien ne s'y dépose, ce que l'on garde y arrive.
+  bool get _accueilRecus => widget.root == SafeboxRoot.recus && (_page?.folder.isRoot ?? false);
   bool _prepareLecture = false;
 
-  Future<void> _jouerTout({required bool shuffle}) async {
+  Future<void> _ecouterDossier(SafeboxFolder d) => _jouerTout(shuffle: false, dossier: d);
+
+  Future<void> _jouerTout({required bool shuffle, SafeboxFolder? dossier}) async {
     final vault = context.vault;
     setState(() => _prepareLecture = true);
     try {
-      final tous = await vault.filesUnder(widget.folderId);
+      final tous = await vault.filesUnder(dossier?.id ?? widget.folderId);
       if (!mounted) return;
       final audios = [for (final f in tous) if (f.family == SafeboxFamily.audios) f];
       if (audios.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l.musicNoSongs)));
         return;
       }
-      await vault.music.playQueue(audios, shuffle: shuffle, title: _ici);
+      await vault.music.playQueue(audios, shuffle: shuffle, title: dossier?.name ?? _ici);
     } catch (e) {
       if (mounted) showErrorSnack(context, e);
     } finally {
@@ -257,11 +300,18 @@ class _FolderViewState extends State<FolderView> {
     await _apres(await change);
   }
 
-  Future<void> _deplacer() async {
-    final dossiers = _dossiersChoisis;
-    final fichiers = _fichiersChoisis;
+  Future<void> _deplacer() => _deplacerCeci(_dossiersChoisis, _fichiersChoisis);
+
+  Future<void> _deplacerCeci(List<SafeboxFolder> dossiers, List<SafeboxFile> fichiers) async {
     if (dossiers.isEmpty && fichiers.isEmpty) return;
-    await _apres(await moveItems(context, root: widget.root, currentFolderId: widget.folderId, files: fichiers, folders: dossiers));
+    await _apres(await moveItems(
+      context,
+      root: widget.root,
+      currentFolderId: widget.folderId,
+      files: fichiers,
+      folders: dossiers,
+      onOpen: widget.onOpenElsewhere,
+    ));
   }
 
   Future<void> _album() => addToAlbum(context, _fichiersChoisis, currentFolderId: widget.folderId);
@@ -371,7 +421,7 @@ class _FolderViewState extends State<FolderView> {
               () => _filtrer(() => _filtreSource = src)));
         }
       }
-    } else if (widget.root == SafeboxRoot.albums || widget.root == SafeboxRoot.partager) {
+    } else if (widget.root.family == null && !_accueilRecus) {
       // Par type, quand le dossier en mélange plusieurs.
       final familles = _fichiers.map((f) => f.family).toSet();
       if (familles.length >= 2 || _filtre != null) {
@@ -427,7 +477,10 @@ class _FolderViewState extends State<FolderView> {
     final l = context.l;
     final un = _choix.length == 1;
     final fichiers = _fichiersChoisis;
+    final dossier = _dossiersChoisis.firstOrNull;
     _menu(position, [
+      if (un && dossier != null && context.vault.musicFolders.contains(dossier.id))
+        (Icons.play_arrow_rounded, l.listen, () => _ecouterDossier(dossier), false),
       if (un) (Icons.open_in_new, l.open, () => _ouvrir(cle), false),
       (Icons.download_outlined, l.download, _telechargerChoix, false),
       if (un) (Icons.edit_outlined, l.rename, _renommer, false),
@@ -445,9 +498,11 @@ class _FolderViewState extends State<FolderView> {
     final album = page.folder.root == SafeboxRoot.albums && page.folder.parentId == null;
     _rienChoisir();
     _menu(position, [
-      (Icons.create_new_folder_outlined, album ? l.newAlbum : l.newFolder, _nouveauDossier, false),
-      (Icons.insert_drive_file_outlined, l.addFiles, () => pickFilesAndImport(context, page.folder), false),
-      (Icons.folder_outlined, l.addFolder, () => pickFolderAndImport(context, page.folder), false),
+      if (!_accueilRecus) ...[
+        (Icons.create_new_folder_outlined, album ? l.newAlbum : l.newFolder, _nouveauDossier, false),
+        (Icons.insert_drive_file_outlined, l.addFiles, () => pickFilesAndImport(context, page.folder), false),
+        (Icons.folder_outlined, l.addFolder, () => pickFolderAndImport(context, page.folder), false),
+      ],
       (Icons.select_all, l.selectAll, _ordre.isEmpty ? null : _toutChoisir, false),
       (Icons.refresh, l.refresh, _charger, false),
     ]);
@@ -462,6 +517,7 @@ class _FolderViewState extends State<FolderView> {
       return _erreur != null ? ErrorPanel(error: _erreur, onRetry: _charger) : const Center(child: CircularProgressIndicator());
     }
     return DropTarget(
+      enable: !_accueilRecus,
       onDragEntered: (_) => setState(() => _survol = true),
       onDragExited: (_) => setState(() => _survol = false),
       onDragDone: (d) {
@@ -492,6 +548,7 @@ class _FolderViewState extends State<FolderView> {
                 busy: _charge,
                 onRefresh: _charger,
                 onNewFolder: _nouveauDossier,
+                fillable: !_accueilRecus,
                 onDownloadFolder: _fichiers.isNotEmpty || page.folders.isNotEmpty ? () => _telechargerDossier(page.folder) : null,
               ),
               ?_filtres(context),
@@ -517,7 +574,7 @@ class _FolderViewState extends State<FolderView> {
   Widget _contenu(BuildContext context, SafeboxFolderPage page) {
     final l = context.l;
     final t = Theme.of(context).textTheme;
-    final jours = _parJour(_visibles);
+    final jours = _accueilRecus ? const <(DateTime?, List<SafeboxFile>)>[] : _parJour(_visibles);
     return GestureDetector(
       // Clic dans le vide : on désélectionne ; clic droit : menu du dossier.
       behavior: HitTestBehavior.translucent,
@@ -533,13 +590,14 @@ class _FolderViewState extends State<FolderView> {
             SliverToBoxAdapter(
               child: MusicHeader(
                 busy: _prepareLecture,
-                showHint: page.folder.isRoot,
+                showHint: page.folder.isRoot && widget.root == SafeboxRoot.musique,
                 onPlayAll: () => _jouerTout(shuffle: false),
                 onShuffle: () => _jouerTout(shuffle: true),
                 onAdd: () => pickFilesAndImport(context, page.folder),
               ),
             ),
-          if (page.folders.isNotEmpty)
+          if (_accueilRecus) ..._gardes(context, page),
+          if (page.folders.isNotEmpty && !_accueilRecus)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(32, 16, 32, 0),
               sliver: SliverToBoxAdapter(
@@ -555,7 +613,7 @@ class _FolderViewState extends State<FolderView> {
                 ]),
               ),
             ),
-          if (_fichiers.isEmpty && page.folders.isEmpty)
+          if (_fichiers.isEmpty && page.folders.isEmpty && !_accueilRecus)
             SliverFillRemaining(
               hasScrollBody: false,
               child: Center(
@@ -589,8 +647,74 @@ class _FolderViewState extends State<FolderView> {
     );
   }
 
+  /// La racine Reçus : les envois en attente, puis ce qui est gardé.
+  List<Widget> _gardes(BuildContext context, SafeboxFolderPage page) {
+    final l = context.l;
+    final vide = page.folders.isEmpty && _fichiers.isEmpty;
+    Widget element(_Cle cle, Widget Function(bool choisi) enfant) {
+      final choisi = _choix.contains(cle);
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: _Element(cle: cle, selected: choisi, onTap: _clic, onMenu: _menuElement, child: enfant(choisi)),
+      );
+    }
+
+    return [
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(32, 12, 32, 0),
+        sliver: SliverToBoxAdapter(
+          child: PendingShares(
+            receivedId: widget.folderId,
+            version: _version,
+            onKept: () => _charger(silencieux: true),
+          ),
+        ),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(32, 28, 32, 0),
+        sliver: SliverToBoxAdapter(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            ReceivedTitle(text: l.receivedKept, hint: l.receivedKeptHint),
+            if (vide) Text(l.receivedKeptEmpty, style: const TextStyle(color: Palette.muted)),
+          ]),
+        ),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 32),
+        sliver: SliverList.list(children: [
+          for (final d in page.folders)
+            element(
+              (dossier: true, id: d.id),
+              (choisi) => _DossierGarde(
+                folder: d,
+                selected: choisi,
+                busy: _prepareLecture,
+                onListen: () => _ecouterDossier(d),
+                onOpen: () => _ouvrir((dossier: true, id: d.id)),
+                onMove: () => _deplacerCeci([d], const []),
+              ),
+            ),
+          for (final f in _fichiers)
+            element(
+              (dossier: false, id: f.id),
+              (choisi) => _Ligne(
+                file: f,
+                selected: choisi,
+                onMove: () => _deplacerCeci(const [], [f]),
+              ),
+            ),
+        ]),
+      ),
+    ];
+  }
+
   Widget _grille(List<SafeboxFile> fichiers) {
-    final visuel = widget.root == SafeboxRoot.photos || widget.root == SafeboxRoot.videos || widget.root == SafeboxRoot.albums;
+    final visuel = widget.root == SafeboxRoot.photos ||
+        widget.root == SafeboxRoot.videos ||
+        widget.root == SafeboxRoot.albums ||
+        // Un album reçu, pas encore rangé.
+        (widget.root == SafeboxRoot.recus &&
+            _fichiers.every((f) => f.family == SafeboxFamily.photos || f.family == SafeboxFamily.videos));
     Widget element(SafeboxFile f, Widget enfant) {
       final cle = (dossier: false, id: f.id);
       return _Element(
@@ -715,6 +839,7 @@ class _Entete extends StatelessWidget {
     required this.busy,
     required this.onRefresh,
     required this.onNewFolder,
+    required this.fillable,
     required this.onDownloadFolder,
   });
   final SafeboxFolderPage page;
@@ -723,6 +848,9 @@ class _Entete extends StatelessWidget {
   final bool busy;
   final VoidCallback onRefresh;
   final VoidCallback onNewFolder;
+
+  /// On peut y ajouter des fichiers et des dossiers.
+  final bool fillable;
   final VoidCallback? onDownloadFolder;
 
   @override
@@ -741,14 +869,16 @@ class _Entete extends StatelessWidget {
             Text(folderName(context, page.folder), style: t.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
           ]),
         ),
-        _Ajouter(folder: page.folder),
-        const SizedBox(width: 8),
-        OutlinedButton.icon(
-          onPressed: onNewFolder,
-          icon: const Icon(Icons.create_new_folder_outlined, size: 18),
-          label: Text(album ? l.newAlbum : l.newFolder),
-        ),
-        const SizedBox(width: 8),
+        if (fillable) ...[
+          _Ajouter(folder: page.folder),
+          const SizedBox(width: 8),
+          OutlinedButton.icon(
+            onPressed: onNewFolder,
+            icon: const Icon(Icons.create_new_folder_outlined, size: 18),
+            label: Text(album ? l.newAlbum : l.newFolder),
+          ),
+          const SizedBox(width: 8),
+        ],
         if (onDownloadFolder != null)
           OutlinedButton.icon(
             onPressed: onDownloadFolder,
@@ -871,10 +1001,85 @@ class _SousDossier extends StatelessWidget {
   }
 }
 
+/// Un dossier gardé, dans Reçus : ce qu'il contient, de qui, Écouter ou
+/// Ouvrir, Déplacer.
+class _DossierGarde extends StatelessWidget {
+  const _DossierGarde({
+    required this.folder,
+    required this.selected,
+    required this.busy,
+    required this.onListen,
+    required this.onOpen,
+    required this.onMove,
+  });
+  final SafeboxFolder folder;
+  final bool selected;
+  final bool busy;
+  final VoidCallback onListen;
+  final VoidCallback onOpen;
+  final VoidCallback onMove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l;
+    final petit = Theme.of(context).textTheme.bodySmall;
+    final s = folder.summary;
+    final musique = s?.isMusic ?? false;
+    final origine = folder.received;
+    return Card(
+      margin: EdgeInsets.zero,
+      color: selected ? Palette.brandContainer : null,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: selected ? Palette.brand : Palette.border, width: selected ? 2 : 1),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(children: [
+          IconTile(icon: musique ? Icons.queue_music_rounded : Icons.folder_outlined, size: 48),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(folderName(context, folder),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500)),
+              if (s != null)
+                Text(
+                  '${contentLabel(context, folders: s.folders, files: s.files, music: musique)}'
+                  ' · ${formatBytes(context, s.plainBytes)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: petit,
+                ),
+              if (origine != null)
+                Text(receivedFrom(context, origine.sender, origine.sentAt),
+                    maxLines: 1, overflow: TextOverflow.ellipsis, style: petit),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          if (musique) ...[
+            FilledButton.icon(
+              onPressed: busy ? null : onListen,
+              icon: const Icon(Icons.play_arrow_rounded, size: 18),
+              label: Text(l.listen),
+            ),
+            const SizedBox(width: 8),
+          ],
+          OutlinedButton(onPressed: onOpen, child: Text(l.open)),
+          const SizedBox(width: 8),
+          OutlinedButton(onPressed: onMove, child: Text(l.move)),
+        ]),
+      ),
+    );
+  }
+}
+
 class _Ligne extends StatelessWidget {
-  const _Ligne({required this.file, required this.selected});
+  const _Ligne({required this.file, required this.selected, this.onMove});
   final SafeboxFile file;
   final bool selected;
+
+  /// « Déplacer » sur la ligne même (Reçus).
+  final VoidCallback? onMove;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -892,10 +1097,19 @@ class _Ligne extends StatelessWidget {
               SizedBox(width: 44, height: 44, child: Thumbnail(file: file)),
               const SizedBox(width: 14),
               Expanded(
-                child: Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(file.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w500)),
+                  if (file.received case final origine?)
+                    Text(receivedFrom(context, origine.sender, origine.sentAt),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
+                ]),
               ),
               const SizedBox(width: 12),
               Text(formatBytes(context, file.plainBytes), style: Theme.of(context).textTheme.bodySmall),
+              if (onMove != null) ...[
+                const SizedBox(width: 12),
+                OutlinedButton(onPressed: onMove, child: Text(context.l.move)),
+              ],
             ]),
           ),
         ),

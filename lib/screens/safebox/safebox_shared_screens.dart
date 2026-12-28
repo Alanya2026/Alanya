@@ -9,6 +9,7 @@
 import 'dart:async';
 
 import 'package:alanya_safebox/alanya_safebox.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -21,6 +22,7 @@ import '../../talky_api_client.dart';
 import '../../widgets/common/app_avatar.dart';
 import 'safebox_download_sheet.dart';
 import 'safebox_grid.dart';
+import 'safebox_keep_sheet.dart';
 import 'safebox_music_widgets.dart';
 import 'safebox_share_widgets.dart';
 import 'safebox_shared_listen.dart';
@@ -183,9 +185,8 @@ class _SafeboxSharedFileScreenState extends State<SafeboxSharedFileScreen> {
     if (element == null) return;
     setState(() => _occupe = true);
     try {
-      await _c.saveShare(widget.shareId, itemId: element.id);
+      await safeboxKeepShareFile(context, widget.shareId, itemId: element.id);
       if (!mounted) return;
-      safeboxSnack(context, context.l10n.safeboxShareSavedToast);
       _garde = true;
       await _charger(refresh: true);
     } on TalkyException catch (e) {
@@ -378,7 +379,8 @@ class _SafeboxSharedFileScreenState extends State<SafeboxSharedFileScreen> {
 
 /// Un album ou une sélection reçus en une seule carte. Dès deux morceaux de
 /// musique, il s'écoute comme une liste de lecture, sans rien garder
-/// (28/12/2026).
+/// (28/12/2026). Un dossier envoyé avec ses sous-dossiers se parcourt comme
+/// chez l'expéditeur : chaque sous-dossier s'ouvre, ou se lit, à part.
 class SafeboxSharedAlbumScreen extends StatefulWidget {
   const SafeboxSharedAlbumScreen({
     super.key,
@@ -386,9 +388,15 @@ class SafeboxSharedAlbumScreen extends StatefulWidget {
     this.title,
     this.fromChat = false,
     this.autoplay = false,
+    this.path = const [],
   });
   final int shareId;
+
+  /// Le nom de l'envoi, ou du sous-dossier affiché.
   final String? title;
+
+  /// Le sous-dossier affiché (`[Gospel]`) ; vide : tout l'envoi.
+  final List<String> path;
 
   /// Ouvert depuis la carte de la discussion.
   final bool fromChat;
@@ -462,35 +470,73 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
   void _lancer() {
     if (!_aLancer) return;
     _aLancer = false;
-    if (_audios.isNotEmpty) _ecouter();
+    if (_audiosIci.isNotEmpty) _ecouter();
   }
 
-  /// Les morceaux que l'on peut jouer.
-  List<SafeboxShareItem> get _audios => [
-        for (final e in _disponibles)
+  /// Les morceaux de tout l'envoi : ce que copie « Écouter sans connexion ».
+  List<SafeboxShareItem> get _audios => _morceauxDe(_disponibles);
+
+  /// Ceux que l'on peut jouer ici, sous-dossiers compris, dans l'ordre.
+  List<SafeboxShareItem> get _audiosIci => _morceauxDe(_ici);
+
+  static List<SafeboxShareItem> _morceauxDe(List<SafeboxShareItem> elements) => [
+        for (final e in elements)
           if (e.family == SafeboxFamily.audios) e,
       ];
 
+  /// Est-ce dans le sous-dossier [chemin], ou plus bas ?
+  static bool _sous(List<String> chemin, SafeboxShareItem e) =>
+      e.path.length >= chemin.length && listEquals(e.path.sublist(0, chemin.length), chemin);
+
+  /// Les éléments disponibles du sous-dossier affiché, et de ceux dedans.
+  List<SafeboxShareItem> get _ici => [for (final e in _disponibles) if (_sous(widget.path, e)) e];
+
+  /// Les sous-dossiers directs de celui affiché, dans l'ordre de l'expéditeur.
+  List<({String nom, List<String> chemin, List<SafeboxShareItem> elements})> get _sousDossiers {
+    final n = widget.path.length;
+    final parNom = <String, List<SafeboxShareItem>>{};
+    for (final e in _ici) {
+      if (e.path.length > n) (parNom[e.path[n]] ??= []).add(e);
+    }
+    return [for (final d in parNom.entries) (nom: d.key, chemin: [...widget.path, d.key], elements: d.value)];
+  }
+
   /// Une liste de lecture à partir de deux morceaux ; sans réseau, dès le
   /// premier : il n'y a rien d'autre à montrer.
-  bool get _ecoutable => _audios.length >= 2 || _horsLigne;
+  bool get _ecoutable => _audiosIci.length >= 2 || _horsLigne;
 
-  void _ecouter({SafeboxShareItem? start, bool shuffle = false}) => unawaited(_c.music.playQueue(
-        [for (final e in _audios) e.asFile()],
+  void _ecouter({SafeboxShareItem? start, bool shuffle = false, List<SafeboxShareItem>? liste, String? nom}) =>
+      unawaited(_c.music.playQueue(
+        [for (final e in liste ?? _audiosIci) e.asFile()],
         start: start?.asFile(),
         shuffle: shuffle,
-        title: _info?.name ?? widget.title,
+        title: nom ?? widget.path.lastOrNull ?? _info?.name ?? widget.title,
       ));
+
+  Future<void> _ouvrirSousDossier(String nom, List<String> chemin) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SafeboxSharedAlbumScreen(shareId: widget.shareId, title: nom, path: chemin),
+      ),
+    );
+    // Gardé depuis le sous-dossier : l'état se relit.
+    if (mounted && !_horsLigne) await _charger(refresh: true);
+  }
 
   List<SafeboxShareItem> get _disponibles => (_elements ?? const []).where((e) => e.available && !e.lost).toList();
 
   Future<void> _garder() async {
     setState(() => _occupe = true);
     try {
-      final album = await _c.saveShareBatch(widget.shareId);
-      if (!mounted) return;
-      safeboxSnack(context, context.l10n.safeboxSharedAlbumKept(album.name ?? widget.title ?? ''));
-      await _charger(refresh: true);
+      final garde = await safeboxKeepShare(
+        context,
+        _info!,
+        items: _elements,
+        // Ouvert sur une liste : elle seule est cochée.
+        only: widget.path.isEmpty ? null : {for (final e in _ici) e.id},
+      );
+      if (garde && mounted) await _charger(refresh: true);
     } on TalkyException catch (e) {
       if (!mounted) return;
       if (e.code == 'SAFEBOX_SHARE_REVOKED') {
@@ -507,7 +553,7 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
 
   Future<void> _toutTelecharger(String titre) async {
     final l10n = context.l10n;
-    final fichiers = [for (final e in _disponibles) e.asFile()];
+    final fichiers = [for (final e in _ici) e.asFile()];
     if (fichiers.isEmpty) return;
     final choix = await showSafeboxDownloadSheet(context, selection: const [], folderName: titre);
     if (choix == null || !mounted) return;
@@ -525,7 +571,7 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
     if (safeboxViewable(e.asFile())) {
       final medias = [
         for (final x in _elements ?? const <SafeboxShareItem>[])
-          if (x.available && safeboxViewable(x.asFile()) && (_filtre == null || x.family == _filtre)) x,
+          if (listEquals(x.path, widget.path) && x.available && safeboxViewable(x.asFile()) && (_filtre == null || x.family == _filtre)) x,
       ];
       final parId = {for (final x in medias) x.localId: x};
       // Gardés hors de la zone d'actions, qui disparaît avec les barres.
@@ -595,19 +641,75 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
     );
   }
 
+  Widget _titre(String texte) => Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.md, AppSpacing.xl, AppSpacing.sm),
+        child: Text(texte, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w500)),
+      );
+
+  /// De la musique : des cartes de listes de lecture, comme dans Musique. Le
+  /// reste : des dossiers.
+  List<Widget> _sousDossiersEnSlivers(
+    AppLocalizations l10n,
+    List<({String nom, List<String> chemin, List<SafeboxShareItem> elements})> dossiers,
+  ) {
+    String detail(List<SafeboxShareItem> e, {required bool musique}) =>
+        safeboxContentLabel(l10n, folders: 0, files: e.length, music: musique);
+    final listes = [for (final d in dossiers) if (d.elements.every((e) => e.family == SafeboxFamily.audios)) d];
+    final autres = [for (final d in dossiers) if (!listes.contains(d)) d];
+    return [
+      if (listes.isNotEmpty) ...[
+        SliverToBoxAdapter(child: _titre(l10n.safeboxMusicPlaylists)),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          sliver: SliverGrid.count(
+            crossAxisCount: 2,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            childAspectRatio: 0.95,
+            children: [
+              for (final d in listes)
+                SafeboxPlaylistCard(
+                  name: d.nom,
+                  detail: detail(d.elements, musique: true),
+                  onOpen: () => _ouvrirSousDossier(d.nom, d.chemin),
+                  onPlay: () => _ecouter(liste: d.elements, nom: d.nom),
+                ),
+            ],
+          ),
+        ),
+      ],
+      SliverList.list(
+        children: [
+          for (final d in autres)
+            ListTile(
+              leading: Icon(Icons.folder_outlined, color: context.colors.primary),
+              title: Text(d.nom),
+              subtitle: Text(detail(d.elements, musique: false)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _ouvrirSousDossier(d.nom, d.chemin),
+            ),
+        ],
+      ),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final info = _info;
     final elements = _elements;
-    final titre = info?.name ?? widget.title ?? '';
+    final titre = widget.path.lastOrNull ?? info?.name ?? widget.title ?? '';
     final expediteur = _expediteur(l10n, info);
-    final disponibles = _disponibles;
-    final visibles = elements == null ? const <SafeboxShareItem>[] : elements.where((e) => _filtre == null || e.family == _filtre).toList();
-    final toutGarde = info != null && info.availableCount != null && info.availableCount! > 0 &&
-        (info.savedCount ?? 0) >= info.availableCount!;
+    final disponibles = _ici;
+    // Directement dans le dossier affiché ; ses sous-dossiers sont à part.
+    final directs = [for (final e in elements ?? const <SafeboxShareItem>[]) if (listEquals(e.path, widget.path)) e];
+    final visibles = [for (final e in directs) if (_filtre == null || e.family == _filtre) e];
+    final sousDossiers = _sousDossiers;
+    final toutGarde = widget.path.isEmpty
+        ? info?.allKept ?? false
+        : disponibles.isNotEmpty && disponibles.every((e) => e.savedFileId != null);
     final tailleDispo = disponibles.fold<int>(0, (s, e) => s + e.plainBytes);
-    final filtres = elements == null ? null : _filtres(l10n, elements);
+    final filtres = elements == null ? null : _filtres(l10n, directs);
     // La musique en liste ; le reste (ou un morceau isolé) dans la grille.
     final ecoutable = info != null && info.available && _ecoutable;
     final morceaux = [
@@ -627,8 +729,16 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
               Text(
                 [
                   l10n.safeboxSharedFrom(expediteur),
-                  l10n.safeboxShareItems(info.count),
-                  formatBytes(info.plainBytes, l10n),
+                  if (widget.path.isEmpty) ...[
+                    safeboxBatchLabel(l10n, count: info.count, folders: info.folderCount, families: info.families),
+                    formatBytes(info.plainBytes, l10n),
+                  ] else ...[
+                    safeboxContentLabel(l10n,
+                        folders: sousDossiers.length,
+                        files: disponibles.length,
+                        music: disponibles.every((e) => e.family == SafeboxFamily.audios)),
+                    formatBytes(tailleDispo, l10n),
+                  ],
                 ].join(' · '),
                 style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant),
               ),
@@ -727,9 +837,11 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
                           )
                         else
                           const SliverToBoxAdapter(child: AppSpacing.vGapMd),
-                        if (ecoutable && !_horsLigne)
+                        // Pour tout l'envoi : dans un sous-dossier, ils prêteraient à confusion.
+                        if (ecoutable && !_horsLigne && widget.path.isEmpty)
                           SliverToBoxAdapter(child: SafeboxOfflineCard(info: info, tracks: _audios)),
-                        SliverToBoxAdapter(child: SafeboxSeeInChat(info: info, fromChat: widget.fromChat)),
+                        if (widget.path.isEmpty)
+                          SliverToBoxAdapter(child: SafeboxSeeInChat(info: info, fromChat: widget.fromChat)),
                         if (!info.available)
                           SliverToBoxAdapter(
                             child: Padding(
@@ -740,6 +852,9 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
                               ),
                             ),
                           ),
+                        if (sousDossiers.isNotEmpty) ..._sousDossiersEnSlivers(l10n, sousDossiers),
+                        if (sousDossiers.isNotEmpty && morceaux.isNotEmpty)
+                          SliverToBoxAdapter(child: _titre(l10n.safeboxMusicTracks)),
                         if (filtres != null) SliverToBoxAdapter(child: filtres),
                         SliverList.builder(
                           itemCount: morceaux.length,
@@ -836,11 +951,15 @@ class _ActionsRecuState extends State<_ActionsRecu> {
 
   Future<void> _garder() => _agir(() async {
         final l10n = context.l10n;
-        await _c.saveShare(widget.shareId, itemId: widget.item.id);
+        final f = await _c.saveShare(widget.shareId, itemId: widget.item.id);
         widget.kept.add(widget.item.localId);
         if (!mounted) return;
         setState(() => _garde = true);
-        safeboxSnack(context, l10n.safeboxShareSavedToast);
+        // Par-dessus la visionneuse : où c'est, sans bouton pour la quitter.
+        final recus = f.folderId == _c.overview?.rootIds[SafeboxRoot.recus];
+        safeboxSnack(context, recus
+            ? l10n.safeboxKeptIn(f.name, l10n.safeboxRootReceived)
+            : l10n.safeboxShareSavedToast);
       });
 
   @override

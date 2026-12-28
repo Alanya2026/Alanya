@@ -306,6 +306,7 @@ class SafeboxOfflineShares extends ChangeNotifier {
         'available': i.available,
         'isSender': i.isSender,
         'noSave': i.noSave,
+        'folderCount': i.folderCount,
         'createdAt': i.createdAt?.toUtc().toIso8601String(),
         if (i.sender != null) 'sender': {'id': i.sender!.id, 'name': i.sender!.name},
       };
@@ -320,6 +321,7 @@ class SafeboxOfflineShares extends ChangeNotifier {
         'plainBytes': m.plainBytes,
         'available': m.available,
         'meta': m.meta?.toJson(),
+        'path': m.path,
       };
 
   void _prevenir() {

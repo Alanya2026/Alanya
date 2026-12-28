@@ -1,7 +1,7 @@
 // Ranger (lot D5) : renommer, créer, déplacer, ajouter à un album, mettre à
 // la corbeille. Mêmes routes et mêmes règles que le téléphone :
-//  - un fichier va dans la racine de son type, dans Albums ou dans Partager ;
-//    un dossier reste dans sa racine ;
+//  - un fichier ou un dossier va partout où son contenu est accepté
+//    (safeboxMoveRoots, dans le paquet commun) ; « Annuler » juste après ;
 //  - un album reçoit des fichiers sans copie (l'espace ne change pas) ;
 //  - un fichier rangé à plusieurs endroits : « ici seulement » ou « partout »,
 //    seul « partout » libère sa place (quand la corbeille est vidée).
@@ -17,6 +17,29 @@ import '../ui/common.dart';
 
 void showSnack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text), behavior: SnackBarBehavior.floating, width: 480));
+
+/// Un message et ses boutons (« Ouvrir », « Annuler »).
+void showSnackActions(ScaffoldMessengerState messager, String texte, List<(String, VoidCallback)> actions) {
+  messager
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      width: 560,
+      duration: const Duration(seconds: 8),
+      content: Row(children: [
+        Expanded(child: Text(texte, maxLines: 2, overflow: TextOverflow.ellipsis)),
+        for (final (nom, action) in actions)
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: const Color(0xFFC5CAE9)),
+            onPressed: () {
+              messager.hideCurrentSnackBar();
+              action();
+            },
+            child: Text(nom),
+          ),
+      ]),
+    ));
+}
 
 void showErrorSnack(BuildContext context, Object e) => showSnack(context, errorText(context, e));
 
@@ -132,24 +155,29 @@ Future<bool?> askHereOrEverywhere(BuildContext context, {required int count, req
   );
 }
 
-/// Choisit un dossier d'arrivée parmi [roots] et leurs sous-dossiers. Rend
-/// son identifiant, ou null. Le dossier actuel ([currentParentId]) et les
-/// dossiers déplacés ([moving]) ne sont pas proposés.
-Future<int?> pickDestination(
+/// Choisit un dossier d'arrivée parmi [roots] et leurs sous-dossiers, ou null.
+/// Le dossier actuel ([currentParentId]) et les dossiers déplacés ([moving])
+/// ne sont pas proposés. [advised] est marqué « Conseillé » ; [unsuitable]
+/// restent visibles, avec la raison.
+Future<SafeboxFolder?> pickDestination(
   BuildContext context, {
   required List<SafeboxRoot> roots,
   required int currentParentId,
   Set<int> moving = const {},
+  SafeboxRoot? advised,
+  List<SafeboxRoot> unsuitable = const [],
   String? title,
   String? action,
 }) =>
-    showDialog<int>(
+    showDialog<SafeboxFolder>(
       context: context,
       // AppScope est au-dessus de MaterialApp : la fenêtre y a accès.
       builder: (_) => _ChoixDossier(
         roots: roots,
         currentParentId: currentParentId,
         moving: moving,
+        advised: advised,
+        unsuitable: unsuitable,
         title: title ?? context.l.moveTitle,
         action: action ?? context.l.moveHere,
       ),
@@ -160,12 +188,16 @@ class _ChoixDossier extends StatefulWidget {
     required this.roots,
     required this.currentParentId,
     required this.moving,
+    required this.advised,
+    required this.unsuitable,
     required this.title,
     required this.action,
   });
   final List<SafeboxRoot> roots;
   final int currentParentId;
   final Set<int> moving;
+  final SafeboxRoot? advised;
+  final List<SafeboxRoot> unsuitable;
   final String title;
   final String action;
 
@@ -183,11 +215,14 @@ class _ChoixDossierState extends State<_ChoixDossier> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_chemin.isEmpty && _page == null && widget.roots.length == 1) {
+    if (_chemin.isEmpty && _page == null && _uneSeule) {
       final id = context.vault.rootId(widget.roots.single);
       if (id != null) _ouvrir(id);
     }
   }
+
+  /// Un seul endroit possible, rien à expliquer : on y entre directement.
+  bool get _uneSeule => widget.roots.length == 1 && widget.unsuitable.isEmpty;
 
   Future<void> _ouvrir(int id) async {
     _essai = id;
@@ -226,8 +261,8 @@ class _ChoixDossierState extends State<_ChoixDossier> {
     final vault = context.vault;
     final page = _page;
     final ici = _chemin.isEmpty ? null : _chemin.last;
-    final racines = _chemin.isEmpty && widget.roots.length > 1;
-    final peutRevenir = _chemin.length > 1 || (_chemin.isNotEmpty && widget.roots.length > 1);
+    final racines = _chemin.isEmpty && !_uneSeule;
+    final peutRevenir = _chemin.length > 1 || (_chemin.isNotEmpty && !_uneSeule);
     return AlertDialog(
       title: Row(children: [
         if (peutRevenir) IconButton(tooltip: l.back, onPressed: _remonter, icon: const Icon(Icons.arrow_back)),
@@ -243,9 +278,31 @@ class _ChoixDossierState extends State<_ChoixDossier> {
                     ListTile(
                       leading: Icon(rootIcon(r), color: Palette.brand),
                       title: Text(rootName(context, r)),
-                      trailing: const Icon(Icons.chevron_right),
+                      trailing: r == widget.advised
+                          ? Text(l.moveAdvised,
+                              style: const TextStyle(fontSize: 13, color: Color(0xFF2F7D4F), fontWeight: FontWeight.w500))
+                          : const Icon(Icons.chevron_right),
                       onTap: () => _ouvrir(vault.rootId(r)!),
                     ),
+                if (widget.unsuitable.isNotEmpty) ...[
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 2),
+                    child: Text(l.moveNotSuitable, style: Theme.of(context).textTheme.bodySmall),
+                  ),
+                  for (final r in widget.unsuitable)
+                    ListTile(
+                      enabled: false,
+                      dense: true,
+                      leading: Icon(rootIcon(r)),
+                      title: Text(rootName(context, r)),
+                      subtitle: r.family == null ? null : Text(l.moveOnly(r.family!.name)),
+                    ),
+                ],
+                if (widget.moving.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Text(l.moveKeepsOrder, style: Theme.of(context).textTheme.bodySmall),
+                  ),
               ])
             : _erreur != null
                 ? ErrorPanel(error: _erreur, onRetry: () => _ouvrir(_essai!))
@@ -265,7 +322,7 @@ class _ChoixDossierState extends State<_ChoixDossier> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: Text(l.cancel)),
         FilledButton(
-          onPressed: ici != null && page != null && ici.id != widget.currentParentId ? () => Navigator.pop(context, ici.id) : null,
+          onPressed: ici != null && page != null && ici.id != widget.currentParentId ? () => Navigator.pop(context, ici) : null,
           child: Text(widget.action),
         ),
       ],
@@ -274,23 +331,6 @@ class _ChoixDossierState extends State<_ChoixDossier> {
 }
 
 // ── Les actions ────────────────────────────────────────────────────────────
-
-/// Où un fichier peut aller : la racine de son type (si tous ont le même),
-/// Albums et Partager. Un dossier reste dans sa racine.
-List<SafeboxRoot> destinationRoots({required SafeboxRoot current, required List<SafeboxFile> files, required bool withFolders}) {
-  // Audios et Musique n'acceptent que l'audio : un dossier passe de l'un à
-  // l'autre (24/12/2026), un morceau aussi.
-  const audio = [SafeboxRoot.audios, SafeboxRoot.musique];
-  if (withFolders) return audio.contains(current) ? audio : [current];
-  final familles = files.map((f) => f.family).toSet();
-  final type = familles.length == 1 ? familles.first.root : null;
-  return [
-    if (type != null) type,
-    if (type == SafeboxRoot.audios) SafeboxRoot.musique,
-    SafeboxRoot.albums,
-    SafeboxRoot.partager,
-  ];
-}
 
 String placeName(BuildContext context, SafeboxPlace p) => p.folderName ?? rootName(context, p.root);
 
@@ -360,39 +400,84 @@ Future<bool> createFolder(BuildContext context, SafeboxFolder parent) async {
   }
 }
 
-/// Déplace des fichiers et des dossiers ; vrai si quelque chose a bougé.
+/// Déplace des fichiers et des dossiers, puis le dit, avec « Ouvrir »
+/// ([onOpen]) et « Annuler » ; vrai si quelque chose a bougé.
 Future<bool> moveItems(
   BuildContext context, {
   required SafeboxRoot root,
   required int currentFolderId,
   required List<SafeboxFile> files,
   required List<SafeboxFolder> folders,
+  void Function(SafeboxRoot root, int folderId)? onOpen,
 }) async {
   final l = context.l;
   final vault = context.vault;
-  final cible = await pickDestination(
-    context,
-    roots: destinationRoots(current: root, files: files, withFolders: folders.isNotEmpty),
-    currentParentId: currentFolderId,
-    moving: {for (final d in folders) d.id},
-  );
+  final messager = ScaffoldMessenger.of(context);
+  final SafeboxFolder? cible;
+  try {
+    final familles = {for (final f in files) f.family};
+    for (final d in folders) {
+      familles.addAll(await vault.familiesIn(d));
+    }
+    if (!context.mounted) return false;
+    final choix = safeboxMoveRoots(
+      current: root,
+      families: familles,
+      available: {for (final r in SafeboxRoot.values) if (vault.rootId(r) != null) r},
+      withFolders: folders.isNotEmpty,
+      freeFolders: vault.hasReceived,
+    );
+    cible = await pickDestination(
+      context,
+      roots: choix.possible,
+      advised: choix.advised,
+      unsuitable: choix.unsuitable,
+      currentParentId: currentFolderId,
+      moving: {for (final d in folders) d.id},
+    );
+  } catch (e) {
+    if (context.mounted) showErrorSnack(context, e);
+    return false;
+  }
   if (cible == null || !context.mounted) return false;
-  var n = 0;
+  final arrivee = cible;
+  final nom = folderName(context, arrivee);
+  final (dossiersFaits, fichiersFaits) = (<SafeboxFolder>[], <SafeboxFile>[]);
+  Future<void> annuler() async {
+    try {
+      for (final d in dossiersFaits) {
+        await vault.api.updateSafeboxFolder(d.id, parentId: currentFolderId);
+      }
+      for (final f in fichiersFaits) {
+        await vault.api.updateSafeboxFile(f.id, folderId: currentFolderId);
+      }
+      messager.showSnackBar(SnackBar(content: Text(l.moveUndone), behavior: SnackBarBehavior.floating, width: 480));
+    } catch (e) {
+      if (messager.mounted) showErrorSnack(messager.context, e);
+    }
+    vault
+      ..folderChanged(currentFolderId)
+      ..folderChanged(arrivee.id);
+  }
+
   try {
     for (final d in folders) {
-      await vault.api.updateSafeboxFolder(d.id, parentId: cible);
-      n += 1;
+      await vault.api.updateSafeboxFolder(d.id, parentId: arrivee.id);
+      dossiersFaits.add(d);
     }
     for (final f in files) {
-      await vault.api.updateSafeboxFile(f.id, folderId: cible);
-      n += 1;
+      await vault.api.updateSafeboxFile(f.id, folderId: arrivee.id);
+      fichiersFaits.add(f);
     }
-    if (context.mounted) showSnack(context, l.moved(n));
+    showSnackActions(messager, l.movedTo(nom), [
+      if (onOpen != null) (l.open, () => onOpen(arrivee.root, arrivee.id)),
+      (l.moveUndo, () => unawaited(annuler())),
+    ]);
   } catch (e) {
     if (context.mounted) showErrorSnack(context, e);
   }
-  vault.folderChanged(cible);
-  return n > 0;
+  vault.folderChanged(arrivee.id);
+  return dossiersFaits.isNotEmpty || fichiersFaits.isNotEmpty;
 }
 
 /// Ajoute des fichiers à un album, sans copie.
@@ -411,10 +496,10 @@ Future<void> addToAlbum(BuildContext context, List<SafeboxFile> files, {required
   try {
     for (var i = 0; i < files.length; i += 50) {
       final morceau = files.sublist(i, (i + 50).clamp(0, files.length));
-      await vault.api.addSafeboxFilesToFolder(cible, [for (final f in morceau) f.id]);
+      await vault.api.addSafeboxFilesToFolder(cible.id, [for (final f in morceau) f.id]);
     }
     if (context.mounted) showSnack(context, l.addedToAlbum(files.length));
-    vault.folderChanged(cible);
+    vault.folderChanged(cible.id);
   } catch (e) {
     if (context.mounted) showErrorSnack(context, e);
   }

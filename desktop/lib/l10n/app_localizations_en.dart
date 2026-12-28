@@ -715,17 +715,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String moved(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n items moved',
-      one: '1 item moved',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get toTrash => 'Move to trash';
 
   @override
@@ -1622,4 +1611,189 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinErase => 'Delete';
+
+  @override
+  String get rootReceived => 'Received';
+
+  @override
+  String get receivedPending => 'Not kept yet';
+
+  @override
+  String get receivedPendingHint =>
+      'Listen or look before you keep it. Until you do, the sender can remove it.';
+
+  @override
+  String get receivedPendingEmpty => 'Nothing waiting';
+
+  @override
+  String get receivedKept => 'Kept in my SafeBox';
+
+  @override
+  String get receivedKeptHint =>
+      'What you keep is yours, even if the sender removes it. Move it wherever you like.';
+
+  @override
+  String get receivedKeptEmpty => 'Nothing kept yet';
+
+  @override
+  String get receivedShowAll => 'Show all';
+
+  @override
+  String get receivedShowMore => 'Show more';
+
+  @override
+  String receivedFromOn(String name, String date) {
+    return 'From $name, $date';
+  }
+
+  @override
+  String get receivedUnknown => 'your contact';
+
+  @override
+  String get receivedUnavailable => 'No longer available';
+
+  @override
+  String get receivedOnPhone =>
+      'Open it on your phone: the sender doesn\'t allow saving it.';
+
+  @override
+  String get receivedNoSave => 'The sender doesn\'t allow keeping this.';
+
+  @override
+  String get listen => 'Listen';
+
+  @override
+  String get view => 'View';
+
+  @override
+  String get keep => 'Keep';
+
+  @override
+  String playlistsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n playlists',
+      one: '1 playlist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String foldersCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n folders',
+      one: '1 folder',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n songs',
+      one: '1 song',
+      zero: 'No songs',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get keepTitle => 'Keep in my SafeBox';
+
+  @override
+  String keepYours(String name) {
+    return 'What you keep is yours, even if $name removes it.';
+  }
+
+  @override
+  String get keepDirect => 'Directly in the folder';
+
+  @override
+  String get keepAlready => 'Already in your SafeBox';
+
+  @override
+  String keepToAdd(String size, String free) {
+    return '$size to add · $free free';
+  }
+
+  @override
+  String keepFiles(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Keep $n files',
+      one: 'Keep 1 file',
+      zero: 'Keep',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String keepSongs(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Keep $n songs',
+      one: 'Keep 1 song',
+      zero: 'Keep',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String keepMissing(String size) {
+    return '$size short';
+  }
+
+  @override
+  String get keepMissingHint =>
+      'Free up space, or untick what you don\'t need. You can still open it without keeping it.';
+
+  @override
+  String keptIn(String name, String place) {
+    return '“$name” is in $place';
+  }
+
+  @override
+  String get showFiles => 'Show files';
+
+  @override
+  String get hideFiles => 'Hide files';
+
+  @override
+  String movedTo(String place) {
+    return 'Moved to $place';
+  }
+
+  @override
+  String get moveUndo => 'Undo';
+
+  @override
+  String get moveUndone => 'Put back';
+
+  @override
+  String get moveAdvised => 'Suggested';
+
+  @override
+  String get moveNotSuitable => 'Not suitable';
+
+  @override
+  String moveOnly(String root) {
+    String _temp0 = intl.Intl.selectLogic(root, {
+      'photos': 'Photos only',
+      'videos': 'Videos only',
+      'documents': 'Documents only',
+      'other': 'Audio only',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get moveKeepsOrder =>
+      'Subfolders and their order are kept. You can undo right after.';
 }

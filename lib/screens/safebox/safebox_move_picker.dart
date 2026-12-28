@@ -1,7 +1,10 @@
-//  Choix du dossier de destination d'un déplacement. Un dossier reste dans sa
-//  racine ; un fichier va dans la racine de son type, dans Albums ou dans
-//  Partager (décision du 24/10/2026). Audios et Musique n'acceptent que
-//  l'audio : un dossier ou un morceau passe de l'un à l'autre (24/12/2026).
+//  Déplacer dans le coffre (maquette « RcDeplacer » du 28/12/2026) : d'abord
+//  l'un des dossiers de l'accueil qui acceptent tout ce que l'on déplace, le
+//  plus indiqué en tête, puis un dossier dedans. Ceux qui ne conviennent pas
+//  restent visibles, avec la raison. Juste après : « Rangé dans Musique »,
+//  Ouvrir, Annuler.
+
+import 'dart:async';
 
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
@@ -11,91 +14,159 @@ import '../../core/services/safebox/safebox_controller.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/common/app_bottom_sheet.dart';
+import 'safebox_folder_screen.dart';
 import 'safebox_widgets.dart';
 
-/// Destination d'un fichier : d'abord la racine (celle de son type, Albums ou
-/// Partager), puis le dossier dans cette racine. [family] nul : plusieurs
-/// fichiers de types différents, seuls Albums et Partager les acceptent tous.
-/// Rend l'identifiant du dossier choisi, ou null.
-Future<int?> pickSafeboxFileDestination(
+/// Déplace [folders] et [files] depuis le dossier [from] (de la racine
+/// [root]) vers [to], ou vers le dossier choisi, puis le dit, avec « Ouvrir »
+/// et « Annuler ». [onUndone] : l'écran d'origine se relit après « Annuler ».
+/// Rend faux si l'inscrit a renoncé.
+Future<bool> safeboxMove(
   BuildContext context, {
-  required SafeboxFamily? family,
-  required int currentParentId,
-}) async {
-  final c = context.read<SafeboxController>();
-  final vue = c.overview ?? await c.refreshOverview();
-  if (vue == null || !context.mounted) return null;
-  final racine = await _choisirRacine(context, vue, [
-    if (family != null) family.root,
-    if (family == SafeboxFamily.audios) SafeboxRoot.musique,
-    SafeboxRoot.albums,
-    SafeboxRoot.partager,
-  ]);
-  if (racine == null || !context.mounted) return null;
-  return pickSafeboxDestination(context, startFolderId: vue.rootIds[racine]!, currentParentId: currentParentId);
-}
-
-/// Destination de dossiers déplacés depuis [root] : un dossier de la même
-/// racine ; depuis Audios ou Musique, d'abord l'une des deux. Rend
-/// l'identifiant du dossier choisi, ou null.
-Future<int?> pickSafeboxFolderDestination(
-  BuildContext context, {
+  List<SafeboxFolder> folders = const [],
+  List<SafeboxFile> files = const [],
+  required int from,
   required SafeboxRoot root,
-  required int currentParentId,
-  required Set<int> movingFolderIds,
+  SafeboxFolder? to,
+  VoidCallback? onUndone,
 }) async {
   final c = context.read<SafeboxController>();
-  final vue = c.overview ?? await c.refreshOverview();
-  if (vue == null || !context.mounted) return null;
-  const audio = [SafeboxRoot.audios, SafeboxRoot.musique];
-  final possibles = audio.contains(root) ? audio.where((r) => vue.rootIds[r] != null).toList() : [root];
-  final racine = possibles.length > 1 ? await _choisirRacine(context, vue, possibles) : root;
-  final depart = racine == null ? null : vue.rootIds[racine];
-  if (depart == null || !context.mounted) return null;
-  return pickSafeboxDestination(
-    context,
-    startFolderId: depart,
-    currentParentId: currentParentId,
-    movingFolderIds: movingFolderIds,
-  );
+  final l10n = context.l10n;
+  final navigateur = Navigator.of(context);
+  final messager = ScaffoldMessenger.of(context);
+  try {
+    var cible = to;
+    if (cible == null) {
+      final vue = c.overview ?? await c.refreshOverview();
+      final familles = {for (final f in files) f.family};
+      for (final d in folders) {
+        familles.addAll(await c.familiesIn(d));
+      }
+      if (vue == null || !context.mounted) return false;
+      final choix = safeboxMoveRoots(
+        current: root,
+        families: familles,
+        available: vue.rootIds.keys.toSet(),
+        withFolders: folders.isNotEmpty,
+        freeFolders: vue.rootIds[SafeboxRoot.recus] != null,
+      );
+      final racine = await _choisirRacine(context, choix, withFolders: folders.isNotEmpty);
+      if (racine == null || !context.mounted) return false;
+      cible = await pickSafeboxDestination(
+        context,
+        startFolderId: vue.rootIds[racine]!,
+        currentParentId: from,
+        movingFolderIds: {for (final d in folders) d.id},
+      );
+    }
+    final arrivee = cible;
+    if (arrivee == null) return false;
+    Future<void> vers(int dossier) async {
+      for (final d in folders) {
+        await c.api.updateSafeboxFolder(d.id, parentId: dossier);
+      }
+      for (final f in files) {
+        await c.api.updateSafeboxFile(f.id, folderId: dossier);
+      }
+      unawaited(c.refreshOverview());
+    }
+
+    await vers(arrivee.id);
+    safeboxSnackActions(messager, l10n.safeboxMovedTo(SafeboxController.folderLabel(arrivee, l10n)), [
+      (
+        l10n.safeboxOpen,
+        () => unawaited(navigateur.push(
+              MaterialPageRoute(builder: (_) => SafeboxFolderScreen(folderId: arrivee.id, root: arrivee.root)),
+            )),
+      ),
+      (
+        l10n.safeboxMoveUndo,
+        () async {
+          try {
+            await vers(from);
+            messager.showSnackBar(SnackBar(content: Text(l10n.safeboxMoveUndone)));
+          } catch (e) {
+            if (navigateur.mounted) safeboxShowError(navigateur.context, e);
+          }
+          onUndone?.call();
+        },
+      ),
+    ]);
+    return true;
+  } catch (e) {
+    if (context.mounted) safeboxShowError(context, e);
+    // Une partie a pu partir : l'écran se relit.
+    return true;
+  }
 }
 
-/// La racine d'arrivée, parmi [racines] que ce coffre possède.
-Future<SafeboxRoot?> _choisirRacine(BuildContext context, SafeboxOverview vue, List<SafeboxRoot> racines) {
+/// Le dossier de l'accueil où ranger.
+Future<SafeboxRoot?> _choisirRacine(
+  BuildContext context,
+  ({SafeboxRoot? advised, List<SafeboxRoot> possible, List<SafeboxRoot> unsuitable}) choix, {
+  required bool withFolders,
+}) {
   final l10n = context.l10n;
   return showAppBottomSheet<SafeboxRoot>(
     context: context,
-    builder: (ctx) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          ListTile(title: Text(l10n.safeboxMoveToRoot, style: ctx.text.titleSmall)),
-          const Divider(height: 1),
-          for (final r in racines)
-            if (vue.rootIds[r] != null)
-              ListTile(
-                leading: Icon(safeboxRootIcon(r), color: ctx.colors.primary),
-                title: Text(SafeboxController.rootLabel(r, l10n)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.pop(ctx, r),
-              ),
-        ],
-      ),
-    ),
+    builder: (ctx) {
+      final muet = ctx.colors.onSurfaceVariant;
+      return SafeArea(
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ListTile(title: Text(l10n.safeboxMoveToRoot, style: ctx.text.titleSmall)),
+              const Divider(height: 1),
+              for (final r in choix.possible)
+                ListTile(
+                  leading: Icon(safeboxRootIcon(r), color: ctx.colors.primary),
+                  title: Text(SafeboxController.rootLabel(r, l10n)),
+                  trailing: r == choix.advised
+                      ? Text(l10n.safeboxMoveAdvised,
+                          style: ctx.text.bodySmall
+                              ?.copyWith(color: ctx.semantic.success, fontWeight: FontWeight.w500))
+                      : const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.pop(ctx, r),
+                ),
+              if (choix.unsuitable.isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.md, AppSpacing.lg, 0),
+                  child: Text(l10n.safeboxMoveNotSuitable, style: ctx.text.bodySmall?.copyWith(color: muet)),
+                ),
+                for (final r in choix.unsuitable)
+                  ListTile(
+                    enabled: false,
+                    dense: true,
+                    leading: Icon(safeboxRootIcon(r)),
+                    title: Text(SafeboxController.rootLabel(r, l10n)),
+                    subtitle: r.family == null ? null : Text(l10n.safeboxMoveOnly(r.family!.name)),
+                  ),
+              ],
+              if (withFolders)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, AppSpacing.md),
+                  child: Text(l10n.safeboxMoveKeepsOrder, style: ctx.text.bodySmall?.copyWith(color: muet)),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
   );
 }
 
-/// Rend l'identifiant du dossier choisi, ou null. `currentParentId` est le
-/// dossier actuel (non proposé) ; -1 quand tout dossier convient (choix du
-/// rangement d'un fichier envoyé depuis une discussion).
-Future<int?> pickSafeboxDestination(
+/// Rend le dossier choisi, ou null. `currentParentId` est le dossier actuel
+/// (non proposé) ; -1 quand tout dossier convient (ajout à un album).
+Future<SafeboxFolder?> pickSafeboxDestination(
   BuildContext context, {
   required int startFolderId,
   required int currentParentId,
   Set<int> movingFolderIds = const {},
   String? actionLabel,
 }) =>
-    Navigator.push<int>(
+    Navigator.push<SafeboxFolder>(
       context,
       MaterialPageRoute(
         builder: (_) => _ChoixDossier(
@@ -173,7 +244,7 @@ class _ChoixDossierState extends State<_ChoixDossier> {
         child: Padding(
           padding: AppSpacing.card,
           child: FilledButton.icon(
-            onPressed: page != null && ici ? () => Navigator.pop(context, widget.folderId) : null,
+            onPressed: page != null && ici ? () => Navigator.pop(context, page.folder) : null,
             icon: const Icon(Icons.drive_file_move_outlined),
             label: Text(widget.actionLabel ?? l10n.safeboxMoveHere),
           ),

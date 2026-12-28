@@ -102,7 +102,8 @@ class SafeboxPlaylistCard extends StatelessWidget {
     required this.name,
     required this.onOpen,
     required this.onPlay,
-    required this.onMenu,
+    this.onMenu,
+    this.detail,
     this.selected = false,
     this.onLongPress,
   });
@@ -110,7 +111,12 @@ class SafeboxPlaylistCard extends StatelessWidget {
   final String name;
   final VoidCallback onOpen;
   final VoidCallback onPlay;
-  final VoidCallback onMenu;
+
+  /// Null : pas de menu (une liste reçue, pas encore à soi).
+  final VoidCallback? onMenu;
+
+  /// Sous le nom : « 12 morceaux ».
+  final String? detail;
   final VoidCallback? onLongPress;
   final bool selected;
 
@@ -140,8 +146,20 @@ class SafeboxPlaylistCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(name,
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w500)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w500)),
+                        if (detail != null)
+                          Text(detail!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+                      ],
+                    ),
                   ),
                   IconButton(
                     tooltip: l10n.safeboxMusicPlayPlaylist(name),
@@ -149,7 +167,7 @@ class SafeboxPlaylistCard extends StatelessWidget {
                     style: IconButton.styleFrom(backgroundColor: context.semantic.brandContainer),
                     icon: Icon(Icons.play_arrow_rounded, color: context.colors.primary),
                   ),
-                  SizedBox(
+                  if (onMenu != null) SizedBox(
                     width: 32,
                     child: IconButton(
                       padding: EdgeInsets.zero,

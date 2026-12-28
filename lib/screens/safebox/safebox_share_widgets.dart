@@ -33,6 +33,29 @@ String safeboxFamiliesLabel(AppLocalizations l10n, Map<SafeboxFamily, int> famil
         },
     ].join(', ');
 
+/// « 3 listes · 41 morceaux » pour de la musique, « 2 dossiers · 12 fichiers »
+/// sinon ; les sous-dossiers seulement s'il y en a.
+String safeboxContentLabel(AppLocalizations l10n, {required int folders, required int files, required bool music}) => [
+      if (folders > 0) music ? l10n.safeboxPlaylistsCount(folders) : l10n.safeboxFoldersCount(folders),
+      music ? l10n.safeboxSongsCount(files) : l10n.safeboxFilesCount(files),
+    ].join(' · ');
+
+/// Le contenu d'un lot : « 3 listes · 41 morceaux » s'il a des sous-dossiers ou
+/// n'est que de la musique ; « 12 éléments » sinon.
+String safeboxBatchLabel(
+  AppLocalizations l10n, {
+  required int count,
+  required int folders,
+  required Map<SafeboxFamily, int> families,
+}) =>
+    folders > 0 || safeboxOnlyMusic(families)
+        ? safeboxContentLabel(l10n, folders: folders, files: count, music: safeboxOnlyMusic(families))
+        : l10n.safeboxShareItems(count);
+
+/// Que de l'audio.
+bool safeboxOnlyMusic(Map<SafeboxFamily, int> families) =>
+    families.length == 1 && families.containsKey(SafeboxFamily.audios);
+
 /// « 920 Mo · HD » : la taille et le format, s'il n'est pas l'original.
 String safeboxSizeAndQuality(AppLocalizations l10n, String size, SafeboxQuality q) => [
       size,

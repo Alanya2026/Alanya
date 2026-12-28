@@ -584,6 +584,7 @@ class SafeboxController extends ChangeNotifier {
         SafeboxRoot.musique => l10n.safeboxRootMusic,
         SafeboxRoot.albums => l10n.safeboxRootAlbums,
         SafeboxRoot.partager => l10n.safeboxRootShare,
+        SafeboxRoot.recus => l10n.safeboxRootReceived,
       };
 
   static String folderLabel(SafeboxFolder f, AppLocalizations l10n) =>
@@ -1341,7 +1342,7 @@ class SafeboxController extends ChangeNotifier {
   }
 
   /// Crée le partage — un fichier, plusieurs en un lot ([ids], titrés
-  /// [title]), ou un album — et rend le contenu du message : la mini-image
+  /// [title]), ou ces fichiers d'un [album], avec ses sous-dossiers — et rend le contenu du message : la mini-image
   /// floue d'un fichier, la mosaïque des quatre premiers éléments d'un lot,
   /// tirées des aperçus de [known] (mes fichiers déjà en mémoire).
   Future<SafeboxSharePayload> _creerPartage(
@@ -1350,10 +1351,18 @@ class SafeboxController extends ChangeNotifier {
     SafeboxFolder? album,
     String? title,
     bool noSave = false,
+    int? again,
     Map<int, SafeboxFile> known = const {},
   }) async {
     final cree = album != null
-        ? await _api.createSafeboxShare(conversationId: conversationId, folderId: album.id, noSave: noSave)
+        ? await _api.createSafeboxShare(
+            conversationId: conversationId,
+            folderId: album.id,
+            fileIds: ids,
+            subfolders: true,
+            title: title == null || title.isEmpty ? null : title,
+            noSave: noSave,
+          )
         : ids.length == 1
             ? await _api.createSafeboxShare(conversationId: conversationId, fileId: ids.first, noSave: noSave)
             : await _api.createSafeboxShare(
@@ -1361,6 +1370,7 @@ class SafeboxController extends ChangeNotifier {
                 fileIds: ids,
                 title: title == null || title.isEmpty ? null : title,
                 noSave: noSave,
+                again: again,
               );
     if (cree.kind == SafeboxShareKind.batch) {
       final mosaique = <String>[];
@@ -1377,6 +1387,7 @@ class SafeboxController extends ChangeNotifier {
         kind: SafeboxShareKind.batch,
         count: cree.count,
         families: cree.families,
+        folders: cree.folderCount,
         mosaic: mosaique,
       );
     }
@@ -1399,7 +1410,8 @@ class SafeboxController extends ChangeNotifier {
       _creerPartage(conversationId, ids: [file.id], noSave: noSave, known: {file.id: file});
 
   /// Envoie des fichiers de mon coffre dans plusieurs discussions : un seul,
-  /// une sélection en un seul message (titrée [title]), ou tout un [album].
+  /// une sélection en un seul message (titrée [title]), ou les fichiers d'un
+  /// dossier [album] et de ses sous-dossiers, qui arrivent tels quels.
   /// Rend le nombre de discussions où ils sont partis.
   Future<int> sendToConversations(
     List<SafeboxFile> files,
@@ -1421,7 +1433,8 @@ class SafeboxController extends ChangeNotifier {
   /// « Envoyer ailleurs », depuis le suivi : les mêmes fichiers, sous le même
   /// titre, avec le même choix d'enregistrement (jamais modifié).
   Future<int> sendShareElsewhere(SafeboxShareInfo info, List<int> conversationIds) => _envoyerPartout(
-      conversationIds, (conv) => _creerPartage(conv, ids: info.fileIds, title: info.name, noSave: info.noSave));
+      conversationIds, (conv) => _creerPartage(conv,
+          ids: info.fileIds, title: info.name, noSave: info.noSave, again: info.folderCount > 0 ? info.id : null));
 
   Future<int> _envoyerPartout(List<int> conversationIds, Future<SafeboxSharePayload> Function(int conv) creer) async {
     var reussis = 0;
@@ -1676,8 +1689,39 @@ class SafeboxController extends ChangeNotifier {
     return f;
   }
 
-  /// L'onglet « Reçus ».
-  Future<SafeboxReceivedPage> receivedShares({int? cursor}) => _api.fetchReceivedSafeboxShares(cursor: cursor);
+  /// Ce que l'on m'a envoyé ; [pending] : pas encore entièrement gardé.
+  Future<SafeboxReceivedPage> receivedShares({int? cursor, bool pending = false}) =>
+      _api.fetchReceivedSafeboxShares(cursor: cursor, pending: pending);
+
+  /// Le serveur a-t-il le dossier Reçus (migration 133) ?
+  bool get hasReceivedRoot => _overview?.rootIds[SafeboxRoot.recus] != null;
+
+  /// Tous les fichiers d'un dossier, pages et sous-dossiers compris, dans
+  /// l'ordre où ils s'affichent.
+  Future<List<SafeboxFile>> filesIn(int folderId) async {
+    final tous = <SafeboxFile>[];
+    final sousDossiers = <int>[];
+    int? suite;
+    do {
+      final p = await _api.fetchSafeboxFolder(folderId, cursor: suite);
+      tous.addAll(p.files);
+      if (suite == null) sousDossiers.addAll(p.folders.map((d) => d.id));
+      suite = p.nextCursor;
+    } while (suite != null);
+    for (final id in sousDossiers) {
+      tous.addAll(await filesIn(id));
+    }
+    return tous;
+  }
+
+  /// Les types de fichiers d'un dossier, sous-dossiers compris.
+  Future<Set<SafeboxFamily>> familiesIn(SafeboxFolder d) async {
+    final contenu = d.summary;
+    if (contenu != null) return contenu.families.keys.toSet();
+    final seule = d.root.family;
+    if (seule != null) return {seule};
+    return {for (final f in await filesIn(d.id)) f.family};
+  }
 
   /// Le suivi d'un partage, pour son expéditeur.
   Future<SafeboxShareRecipients> shareRecipients(int shareId) => _api.fetchSafeboxShareRecipients(shareId);
@@ -1772,9 +1816,10 @@ class SafeboxController extends ChangeNotifier {
     return f;
   }
 
-  /// Garde un lot entier : il devient un album dans mes Albums.
-  Future<SafeboxFolder> saveShareBatch(int shareId) async {
-    final album = await _api.saveSafeboxShareBatch(shareId);
+  /// Garde un lot, ou seulement [itemIds], avec ses sous-dossiers : un dossier
+  /// dans Reçus, ou celui où il est déjà en partie.
+  Future<SafeboxFolder> saveShareBatch(int shareId, {List<int>? itemIds}) async {
+    final album = await _api.saveSafeboxShareBatch(shareId, itemIds: itemIds);
     await shareInfo(shareId, refresh: true);
     unawaited(refreshOverview());
     return album;

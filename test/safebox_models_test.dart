@@ -99,7 +99,7 @@ void main() {
 
   test('six dossiers (24/10/2026) : Albums et Partager acceptent tout, les autres leur type', () {
     expect(SafeboxRoot.values.map((r) => r.name),
-        ['photos', 'videos', 'audios', 'documents', 'musique', 'albums', 'partager']);
+        ['photos', 'videos', 'audios', 'documents', 'musique', 'albums', 'partager', 'recus']);
     // Musique (lot 4) : l'audio seulement, rempli à la main.
     expect(SafeboxRoot.musique.accepts(SafeboxFamily.audios), isTrue);
     expect(SafeboxRoot.musique.accepts(SafeboxFamily.photos), isFalse);

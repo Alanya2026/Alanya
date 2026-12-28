@@ -247,7 +247,7 @@ class _SafeboxShareCardState extends State<SafeboxShareCard> {
     final morceau = [meta?.artist, meta?.title].whereType<String>().join(' — ');
     final taille = formatBytes(p.size, l10n);
     final detail = p.isBatch
-        ? '${l10n.safeboxShareItems(p.count)} · $taille'
+        ? '${safeboxBatchLabel(l10n, count: p.count, folders: p.folders, families: p.families)} · $taille'
         : safeboxSizeAndQuality(l10n, taille, info?.quality ?? SafeboxQuality.original);
     final titreStyle = context.text.titleSmall?.copyWith(color: widget.textColor, fontWeight: FontWeight.w500);
     final detailStyle = context.text.bodySmall?.copyWith(color: widget.mutedColor);
@@ -326,7 +326,7 @@ class _SafeboxShareCardState extends State<SafeboxShareCard> {
                     if (morceau.isNotEmpty)
                       Text(morceau, maxLines: 1, overflow: TextOverflow.ellipsis, style: detailStyle),
                     Text(detail, style: detailStyle),
-                    if (p.isBatch && p.families.isNotEmpty)
+                    if (p.isBatch && p.families.isNotEmpty && !safeboxOnlyMusic(p.families))
                       Text(safeboxFamiliesLabel(l10n, p.families), style: detailStyle),
                   ],
                 ),

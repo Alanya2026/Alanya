@@ -114,6 +114,7 @@ String rootName(BuildContext context, SafeboxRoot r) {
     SafeboxRoot.musique => l.rootMusic,
     SafeboxRoot.albums => l.rootAlbums,
     SafeboxRoot.partager => l.rootShare,
+    SafeboxRoot.recus => l.rootReceived,
   };
 }
 
@@ -125,6 +126,7 @@ IconData rootIcon(SafeboxRoot r) => switch (r) {
       SafeboxRoot.musique => Icons.queue_music_rounded,
       SafeboxRoot.albums => Icons.grid_view_outlined,
       SafeboxRoot.partager => Icons.send_outlined,
+      SafeboxRoot.recus => Icons.move_to_inbox_outlined,
     };
 
 IconData familyIcon(SafeboxFamily f) => switch (f) {

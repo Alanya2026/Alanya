@@ -110,6 +110,36 @@ class SafeboxOfflineCard extends StatelessWidget {
   }
 }
 
+/// Le message qui porte l'envoi [shareId], s'il est encore sur ce téléphone.
+Future<int?> _messageDe(BuildContext context, int conversationId, int shareId) async {
+  final base = context.read<AppDatabase?>();
+  if (base == null) return null;
+  final moi = context.read<AuthProvider?>()?.currentUser?.alanyaID ?? 0;
+  try {
+    final dao = ChatDao(base);
+    if (await dao.getConversation(conversationId) == null) return null;
+    return (await dao.safeboxShareMessage(conversationId, shareId, myId: moi))?.msgID;
+  } catch (e) {
+    debugPrint('[Coffre] message de l\'envoi $shareId introuvable : $e');
+    return null;
+  }
+}
+
+/// « Voir dans la discussion », pour ce que l'on a gardé dans Reçus.
+Future<void> safeboxOpenOrigin(BuildContext context, SafeboxOrigin origin) async {
+  final m = await _messageDe(context, origin.conversationId, origin.shareId);
+  if (!context.mounted) return;
+  if (m == null) {
+    safeboxSnack(context, context.l10n.safeboxMessageGone);
+    return;
+  }
+  await NotificationNavigation.openConversation(
+    context,
+    {'conversationId': '${origin.conversationId}', 'title': ?origin.sender?.name},
+    focusMessageId: m,
+  );
+}
+
 /// « Voir dans la discussion » : revient au message qui porte cet envoi.
 /// Absent si ce message n'est plus sur le téléphone.
 class SafeboxSeeInChat extends StatefulWidget {
@@ -133,17 +163,8 @@ class _SafeboxSeeInChatState extends State<SafeboxSeeInChat> {
   }
 
   Future<void> _chercher() async {
-    final base = context.read<AppDatabase?>();
-    if (base == null) return;
-    final moi = context.read<AuthProvider?>()?.currentUser?.alanyaID ?? 0;
-    try {
-      final dao = ChatDao(base);
-      if (await dao.getConversation(widget.info.conversationId) == null) return;
-      final m = await dao.safeboxShareMessage(widget.info.conversationId, widget.info.id, myId: moi);
-      if (mounted && m != null) setState(() => _message = m.msgID);
-    } catch (e) {
-      debugPrint('[Coffre] message de l\'envoi ${widget.info.id} introuvable : $e');
-    }
+    final m = await _messageDe(context, widget.info.conversationId, widget.info.id);
+    if (mounted && m != null) setState(() => _message = m);
   }
 
   void _ouvrir() {

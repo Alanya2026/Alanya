@@ -36,10 +36,12 @@ class VaultStreamServer {
   }
 
   /// L'adresse à donner au lecteur pour [file] ; [release] quand il est fermé.
-  Future<Uri> open(SafeboxFile file) async {
+  /// [plan] : où trouver ses blocs quand ce n'est pas un fichier de mon coffre
+  /// (un envoi reçu, pas encore gardé).
+  Future<Uri> open(SafeboxFile file, {Future<SafeboxDownloadPlan> Function()? plan}) async {
     final s = await (_demarrage ??= _demarrer());
     final jeton = _hasard();
-    _flux[jeton] = _Flux(api, file, cachedBlocks);
+    _flux[jeton] = _Flux(api, file, cachedBlocks, plan ?? () => api.fetchSafeboxDownload(file.id));
     final nom = Uri.encodeComponent(file.name);
     return Uri.parse('http://127.0.0.1:${s.port}/$_secret/$jeton/$nom');
   }
@@ -126,11 +128,12 @@ class VaultStreamServer {
 
 /// Un fichier en lecture : son plan de téléchargement et quelques blocs.
 class _Flux {
-  _Flux(this.api, this.file, this.garde);
+  _Flux(this.api, this.file, this.garde, this._demander);
 
   final SafeboxCalls api;
   final SafeboxFile file;
   final int garde;
+  final Future<SafeboxDownloadPlan> Function() _demander;
   SafeboxDownloadPlan? _plan;
   final Map<int, Future<Uint8List>> _blocs = {};
 
@@ -141,7 +144,7 @@ class _Flux {
   Future<SafeboxDownloadPlan> _lePlan({bool neuf = false}) async {
     if (neuf || _plan == null) {
       final enCours = neuf ? null : _planEnCours;
-      final f = enCours ?? (_planEnCours = api.fetchSafeboxDownload(file.id));
+      final f = enCours ?? (_planEnCours = _demander());
       try {
         _plan = await f;
       } finally {

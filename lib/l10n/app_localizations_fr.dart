@@ -9787,12 +9787,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String safeboxSharedKeepAlbumHint(String size) {
-    return '« Garder » l\'ajoute à vos Albums ($size de votre espace).';
-  }
-
-  @override
-  String safeboxSharedAlbumKept(String name) {
-    return 'Album « $name » ajouté à vos Albums';
+    return '« Garder » l\'ajoute à votre coffre ($size de votre espace).';
   }
 
   @override
@@ -10566,6 +10561,172 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safeboxTrackDetails => 'Fiche du morceau';
+
+  @override
+  String get safeboxRootReceived => 'Reçus';
+
+  @override
+  String get safeboxReceivedTabKept => 'Gardés';
+
+  @override
+  String get safeboxReceivedTabPending => 'Pas encore gardés';
+
+  @override
+  String get safeboxReceivedKeptInfo =>
+      'Ce que vous gardez est à vous, même si l\'expéditeur retire son envoi. Rangez-le où vous voulez.';
+
+  @override
+  String get safeboxReceivedKeptEmpty => 'Rien de gardé pour l\'instant';
+
+  @override
+  String get safeboxReceivedKeptEmptyHint =>
+      'Ce que vous gardez d\'un envoi arrive ici.';
+
+  @override
+  String get safeboxReceivedPendingEmpty => 'Aucun envoi en attente';
+
+  @override
+  String safeboxReceivedFromOn(String name, String date) {
+    return 'Reçu de $name, le $date';
+  }
+
+  @override
+  String get safeboxReceivedMovedHere =>
+      'Ce que l\'on vous envoie est maintenant dans « Reçus »';
+
+  @override
+  String safeboxPlaylistsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count listes',
+      one: '1 liste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxSongsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count morceaux',
+      one: '1 morceau',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxTidyTitle(String name) {
+    return 'Ranger « $name » dans Musique ?';
+  }
+
+  @override
+  String get safeboxTidyHint =>
+      'Vous le retrouverez avec vos listes de lecture.';
+
+  @override
+  String get safeboxTidyDo => 'Ranger';
+
+  @override
+  String get safeboxTidyNot => 'Laisser ici';
+
+  @override
+  String safeboxKeptIn(String name, String place) {
+    return '« $name » est dans $place';
+  }
+
+  @override
+  String safeboxMovedTo(String place) {
+    return 'Rangé dans $place';
+  }
+
+  @override
+  String get safeboxMoveUndo => 'Annuler';
+
+  @override
+  String get safeboxMoveUndone => 'Remis à sa place';
+
+  @override
+  String get safeboxMoveAdvised => 'Conseillé';
+
+  @override
+  String get safeboxMoveNotSuitable => 'Ne convient pas';
+
+  @override
+  String safeboxMoveOnly(String root) {
+    String _temp0 = intl.Intl.selectLogic(root, {
+      'photos': 'Des photos seulement',
+      'videos': 'Des vidéos seulement',
+      'documents': 'Des documents seulement',
+      'other': 'Des audios seulement',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get safeboxMoveKeepsOrder =>
+      'Les sous-dossiers et leur ordre sont conservés. Vous pourrez annuler juste après.';
+
+  @override
+  String safeboxKeepYours(String name) {
+    return 'Ce que vous gardez est à vous, même si $name retire son envoi.';
+  }
+
+  @override
+  String get safeboxKeepDirect => 'Directement dans le dossier';
+
+  @override
+  String get safeboxKeepAlready => 'Déjà dans votre coffre';
+
+  @override
+  String safeboxKeepToAdd(String size) {
+    return '$size à ajouter';
+  }
+
+  @override
+  String safeboxKeepFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Garder $count fichiers',
+      one: 'Garder 1 fichier',
+      zero: 'Garder',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxKeepSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Garder $count morceaux',
+      one: 'Garder 1 morceau',
+      zero: 'Garder',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxKeepMissing(String size) {
+    return 'Il manque $size';
+  }
+
+  @override
+  String get safeboxKeepMissingHint =>
+      'Libérez de l\'espace, ou décochez ce dont vous n\'avez pas besoin. Vous pouvez toujours ouvrir cet envoi sans le garder.';
+
+  @override
+  String get safeboxKeepMissingHintMusic =>
+      'Libérez de l\'espace, ou décochez ce dont vous n\'avez pas besoin. Vous pouvez toujours écouter sans garder.';
+
+  @override
+  String get safeboxSendFolderAsIs =>
+      'Le dossier arrive tel quel : mêmes sous-dossiers, même ordre. Ce que vous y ajouterez plus tard ne sera pas envoyé.';
+
+  @override
+  String get safeboxMessageGone => 'Ce message n\'est plus sur ce téléphone.';
 
   @override
   String get safeboxSubscriptionTitle => 'Mon abonnement';

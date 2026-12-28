@@ -9679,12 +9679,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String safeboxSharedKeepAlbumHint(String size) {
-    return '“Keep” adds it to your Albums ($size of your space).';
-  }
-
-  @override
-  String safeboxSharedAlbumKept(String name) {
-    return 'Album “$name” added to your Albums';
+    return '“Keep” adds it to your SafeBox ($size of your space).';
   }
 
   @override
@@ -10452,6 +10447,171 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeboxTrackDetails => 'Song details';
+
+  @override
+  String get safeboxRootReceived => 'Received';
+
+  @override
+  String get safeboxReceivedTabKept => 'Kept';
+
+  @override
+  String get safeboxReceivedTabPending => 'Not kept yet';
+
+  @override
+  String get safeboxReceivedKeptInfo =>
+      'What you keep is yours, even if the sender removes it. Move it wherever you like.';
+
+  @override
+  String get safeboxReceivedKeptEmpty => 'Nothing kept yet';
+
+  @override
+  String get safeboxReceivedKeptEmptyHint =>
+      'What you keep from others arrives here.';
+
+  @override
+  String get safeboxReceivedPendingEmpty => 'Nothing waiting';
+
+  @override
+  String safeboxReceivedFromOn(String name, String date) {
+    return 'From $name, $date';
+  }
+
+  @override
+  String get safeboxReceivedMovedHere =>
+      'What people send you is now in “Received”';
+
+  @override
+  String safeboxPlaylistsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count playlists',
+      one: '1 playlist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxSongsCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count songs',
+      one: '1 song',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxTidyTitle(String name) {
+    return 'Move “$name” to Music?';
+  }
+
+  @override
+  String get safeboxTidyHint => 'You\'ll find it with your playlists.';
+
+  @override
+  String get safeboxTidyDo => 'Move';
+
+  @override
+  String get safeboxTidyNot => 'Leave here';
+
+  @override
+  String safeboxKeptIn(String name, String place) {
+    return '“$name” is in $place';
+  }
+
+  @override
+  String safeboxMovedTo(String place) {
+    return 'Moved to $place';
+  }
+
+  @override
+  String get safeboxMoveUndo => 'Undo';
+
+  @override
+  String get safeboxMoveUndone => 'Put back';
+
+  @override
+  String get safeboxMoveAdvised => 'Suggested';
+
+  @override
+  String get safeboxMoveNotSuitable => 'Not suitable';
+
+  @override
+  String safeboxMoveOnly(String root) {
+    String _temp0 = intl.Intl.selectLogic(root, {
+      'photos': 'Photos only',
+      'videos': 'Videos only',
+      'documents': 'Documents only',
+      'other': 'Audio only',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get safeboxMoveKeepsOrder =>
+      'Subfolders and their order are kept. You can undo right after.';
+
+  @override
+  String safeboxKeepYours(String name) {
+    return 'What you keep is yours, even if $name removes it.';
+  }
+
+  @override
+  String get safeboxKeepDirect => 'Directly in the folder';
+
+  @override
+  String get safeboxKeepAlready => 'Already in your SafeBox';
+
+  @override
+  String safeboxKeepToAdd(String size) {
+    return '$size to add';
+  }
+
+  @override
+  String safeboxKeepFiles(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Keep $count files',
+      one: 'Keep 1 file',
+      zero: 'Keep',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxKeepSongs(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Keep $count songs',
+      one: 'Keep 1 song',
+      zero: 'Keep',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String safeboxKeepMissing(String size) {
+    return '$size short';
+  }
+
+  @override
+  String get safeboxKeepMissingHint =>
+      'Free up space, or untick what you don\'t need. You can still open it without keeping it.';
+
+  @override
+  String get safeboxKeepMissingHintMusic =>
+      'Free up space, or untick what you don\'t need. You can still listen without keeping.';
+
+  @override
+  String get safeboxSendFolderAsIs =>
+      'The folder arrives as it is: same subfolders, same order. What you add to it later won\'t be sent.';
+
+  @override
+  String get safeboxMessageGone => 'This message is no longer on this phone.';
 
   @override
   String get safeboxSubscriptionTitle => 'My subscription';

@@ -49,12 +49,18 @@ class ExportTask {
 }
 
 class Exporter extends ChangeNotifier {
-  Exporter({required this.api, required this.downloads, Future<Directory> Function()? folder})
-      : _dossier = folder ?? DownloadFolder.get;
+  Exporter({
+    required this.api,
+    required this.downloads,
+    Future<Directory> Function()? folder,
+    Future<File> Function(SafeboxFile)? fetch,
+  })  : _dossier = folder ?? DownloadFolder.get,
+        _telecharger = fetch ?? downloads.fetch;
 
   final SafeboxCalls api;
   final SafeboxDownloadManager downloads;
   final Future<Directory> Function() _dossier;
+  final Future<File> Function(SafeboxFile) _telecharger;
 
   ExportTask? _tache;
   bool _arret = false;
@@ -179,7 +185,7 @@ class Exporter extends ChangeNotifier {
 
     downloads.addListener(suivre);
     try {
-      final source = await downloads.fetch(f);
+      final source = await _telecharger(f);
       await dossier.create(recursive: true);
       final cible = _libre('${dossier.path}${Platform.pathSeparator}${safeboxLocalName(f.name)}');
       await source.copy(cible);

@@ -110,7 +110,7 @@ class HomeView extends StatelessWidget {
                 final largeur = (c.maxWidth - ecart * (colonnes - 1)) / colonnes;
                 return Wrap(spacing: ecart, runSpacing: ecart, children: [
                   for (final r in SafeboxRoot.values)
-                    if (r != SafeboxRoot.musique || o.rootIds[r] != null)
+                    if ((r != SafeboxRoot.musique && r != SafeboxRoot.recus) || o.rootIds[r] != null)
                       SizedBox(
                         width: largeur,
                         child: _Dossier(root: r, usage: o.quota.byRoot[r], onTap: () => onOpenRoot(r)),
@@ -156,6 +156,7 @@ Color _teinte(SafeboxRoot r) => switch (r) {
       SafeboxRoot.musique => const Color(0xFFFFCC80),
       SafeboxRoot.albums => const Color(0xFFE1BEE7),
       SafeboxRoot.partager => const Color(0xFF80DEEA),
+      SafeboxRoot.recus => const Color(0xFFA5D6A7),
     };
 
 /// La carte indigo de l'espace : occupé sur offert, une barre par type, ce
@@ -320,7 +321,11 @@ class _Dossier extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l;
     final u = usage;
-    final partager = root == SafeboxRoot.partager;
+    final (teinte, fond) = switch (root) {
+      SafeboxRoot.partager => (const Color(0xFF0C8599), const Color(0xFFE3F4F7)),
+      SafeboxRoot.recus => (const Color(0xFF2F7D4F), const Color(0xFFE4F3E9)),
+      _ => (kHero, Palette.brandContainer),
+    };
     return SCard(
       padding: EdgeInsets.zero,
       child: InkWell(
@@ -331,8 +336,8 @@ class _Dossier extends StatelessWidget {
             IconTile(
               icon: rootIcon(root),
               size: 44,
-              color: partager ? const Color(0xFF0C8599) : kHero,
-              background: partager ? const Color(0xFFE3F4F7) : Palette.brandContainer,
+              color: teinte,
+              background: fond,
             ),
             const SizedBox(height: 14),
             Text(rootName(context, root), maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.titleMedium),

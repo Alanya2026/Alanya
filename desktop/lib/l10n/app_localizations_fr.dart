@@ -724,17 +724,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String moved(int n) {
-    String _temp0 = intl.Intl.pluralLogic(
-      n,
-      locale: localeName,
-      other: '$n éléments déplacés',
-      one: '1 élément déplacé',
-    );
-    return '$_temp0';
-  }
-
-  @override
   String get toTrash => 'Mettre à la corbeille';
 
   @override
@@ -1637,4 +1626,190 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pinErase => 'Effacer';
+
+  @override
+  String get rootReceived => 'Reçus';
+
+  @override
+  String get receivedPending => 'Pas encore gardés';
+
+  @override
+  String get receivedPendingHint =>
+      'Écoutez ou regardez avant de garder. Tant que ce n\'est pas gardé, l\'expéditeur peut le retirer.';
+
+  @override
+  String get receivedPendingEmpty => 'Aucun envoi en attente';
+
+  @override
+  String get receivedKept => 'Gardés dans mon coffre';
+
+  @override
+  String get receivedKeptHint =>
+      'Ce que vous gardez est à vous, même si l\'expéditeur retire son envoi. Rangez-le où vous voulez.';
+
+  @override
+  String get receivedKeptEmpty => 'Rien de gardé pour l\'instant';
+
+  @override
+  String get receivedShowAll => 'Tout afficher';
+
+  @override
+  String get receivedShowMore => 'Afficher la suite';
+
+  @override
+  String receivedFromOn(String name, String date) {
+    return 'Reçu de $name, le $date';
+  }
+
+  @override
+  String get receivedUnknown => 'votre contact';
+
+  @override
+  String get receivedUnavailable => 'Plus disponible';
+
+  @override
+  String get receivedOnPhone =>
+      'À ouvrir sur votre téléphone : l\'expéditeur ne permet pas de l\'enregistrer.';
+
+  @override
+  String get receivedNoSave =>
+      'L\'expéditeur ne permet pas de garder cet envoi.';
+
+  @override
+  String get listen => 'Écouter';
+
+  @override
+  String get view => 'Voir';
+
+  @override
+  String get keep => 'Garder';
+
+  @override
+  String playlistsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n listes',
+      one: '1 liste',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String foldersCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n dossiers',
+      one: '1 dossier',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String songsCount(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n morceaux',
+      one: '1 morceau',
+      zero: 'Aucun morceau',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get keepTitle => 'Garder dans mon coffre';
+
+  @override
+  String keepYours(String name) {
+    return 'Ce que vous gardez est à vous, même si $name retire son envoi.';
+  }
+
+  @override
+  String get keepDirect => 'Directement dans le dossier';
+
+  @override
+  String get keepAlready => 'Déjà dans votre coffre';
+
+  @override
+  String keepToAdd(String size, String free) {
+    return '$size à ajouter · $free libres';
+  }
+
+  @override
+  String keepFiles(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Garder $n fichiers',
+      one: 'Garder 1 fichier',
+      zero: 'Garder',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String keepSongs(int n) {
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: 'Garder $n morceaux',
+      one: 'Garder 1 morceau',
+      zero: 'Garder',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String keepMissing(String size) {
+    return 'Il manque $size';
+  }
+
+  @override
+  String get keepMissingHint =>
+      'Libérez de l\'espace, ou décochez ce dont vous n\'avez pas besoin. Vous pouvez toujours ouvrir cet envoi sans le garder.';
+
+  @override
+  String keptIn(String name, String place) {
+    return '« $name » est dans $place';
+  }
+
+  @override
+  String get showFiles => 'Afficher les fichiers';
+
+  @override
+  String get hideFiles => 'Masquer les fichiers';
+
+  @override
+  String movedTo(String place) {
+    return 'Rangé dans $place';
+  }
+
+  @override
+  String get moveUndo => 'Annuler';
+
+  @override
+  String get moveUndone => 'Remis à sa place';
+
+  @override
+  String get moveAdvised => 'Conseillé';
+
+  @override
+  String get moveNotSuitable => 'Ne convient pas';
+
+  @override
+  String moveOnly(String root) {
+    String _temp0 = intl.Intl.selectLogic(root, {
+      'photos': 'Des photos seulement',
+      'videos': 'Des vidéos seulement',
+      'documents': 'Des documents seulement',
+      'other': 'Des audios seulement',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get moveKeepsOrder =>
+      'Les sous-dossiers et leur ordre sont conservés. Vous pourrez annuler juste après.';
 }

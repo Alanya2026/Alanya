@@ -230,6 +230,9 @@ mixin SafeboxCalls {
   /// ([fileId]), plusieurs en un seul message ([fileIds], avec un [title]) ou
   /// un album ([folderId]). Plusieurs fichiers font un lot, une seule carte.
   /// [noSave] : « Empêcher l'enregistrement », jamais modifiable ensuite.
+  /// [subfolders] : l'album part avec ses sous-dossiers, qui arrivent tels
+  /// quels ; [fileIds] le limite à ces fichiers. [again] : renvoyer ailleurs un
+  /// de mes envois, avec ses sous-dossiers.
   Future<SafeboxShareCreated> createSafeboxShare({
     required int conversationId,
     int? fileId,
@@ -237,6 +240,8 @@ mixin SafeboxCalls {
     int? folderId,
     String? title,
     bool noSave = false,
+    bool subfolders = false,
+    int? again,
   }) async =>
       SafeboxShareCreated.fromJson(await _json('POST', '/shares', body: {
         'conversationId': conversationId,
@@ -245,6 +250,8 @@ mixin SafeboxCalls {
         'folderId': ?folderId,
         'title': ?title,
         if (noSave) 'noSave': true,
+        if (subfolders) 'subfolders': true,
+        'again': ?again,
       }));
 
   /// La carte : disponible ou retiré, expéditeur, aperçu, clé ; mosaïque
@@ -265,21 +272,34 @@ mixin SafeboxCalls {
       );
 
   /// Garde un fichier reçu, ou un élément d'un lot ([itemId]), dans mon coffre
-  /// (aucune copie dans le stockage).
+  /// (aucune copie dans le stockage) : dans Reçus, ou dans [folderId]. Un
+  /// serveur d'avant la migration 133 le range selon son type.
   Future<SafeboxFile> saveSafeboxShare(int shareId, {int itemId = 0, int? folderId}) async => SafeboxFile.fromJson(
-        await _json('POST', '/shares/$shareId/save', body: {if (itemId != 0) 'itemId': itemId, 'folderId': ?folderId}),
+        await _json('POST', '/shares/$shareId/save', body: {
+          if (itemId != 0) 'itemId': itemId,
+          'folderId': ?folderId,
+          if (folderId == null) 'into': SafeboxRoot.recus.name,
+        }),
       );
 
-  /// Garde un lot entier : il devient un album dans mes Albums.
-  Future<SafeboxFolder> saveSafeboxShareBatch(int shareId) async {
-    final r = await _json('POST', '/shares/$shareId/save', body: const <String, dynamic>{});
+  /// Garde un lot, ou seulement [itemIds], avec ses sous-dossiers : un dossier
+  /// dans Reçus, complété si une partie y était déjà (un album dans Albums avec
+  /// un serveur d'avant la migration 133).
+  Future<SafeboxFolder> saveSafeboxShareBatch(int shareId, {List<int>? itemIds}) async {
+    final r = await _json('POST', '/shares/$shareId/save', body: {
+      'into': SafeboxRoot.recus.name,
+      'itemIds': ?itemIds,
+    });
     return SafeboxFolder.fromJson(Map<String, dynamic>.from(r['folder'] as Map));
   }
 
-  /// L'onglet « Reçus », du plus récent au plus ancien.
-  Future<SafeboxReceivedPage> fetchReceivedSafeboxShares({int? cursor}) async => SafeboxReceivedPage.fromJson(
-        await _json('GET', '/shares/received', query: cursor == null ? null : {'cursor': '$cursor'}),
-      );
+  /// Ce que l'on m'a envoyé, du plus récent au plus ancien ; [pending] :
+  /// seulement ce que je n'ai pas encore entièrement gardé.
+  Future<SafeboxReceivedPage> fetchReceivedSafeboxShares({int? cursor, bool pending = false}) async =>
+      SafeboxReceivedPage.fromJson(await _json('GET', '/shares/received', query: {
+        if (cursor != null) 'cursor': '$cursor',
+        if (pending) 'pending': '1',
+      }));
 
   /// Le suivi d'un partage, pour son expéditeur.
   Future<SafeboxShareRecipients> fetchSafeboxShareRecipients(int shareId) async =>

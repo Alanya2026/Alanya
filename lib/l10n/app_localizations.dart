@@ -16351,14 +16351,8 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxSharedKeepAlbumHint.
   ///
   /// In fr, this message translates to:
-  /// **'« Garder » l\'ajoute à vos Albums ({size} de votre espace).'**
+  /// **'« Garder » l\'ajoute à votre coffre ({size} de votre espace).'**
   String safeboxSharedKeepAlbumHint(String size);
-
-  /// No description provided for @safeboxSharedAlbumKept.
-  ///
-  /// In fr, this message translates to:
-  /// **'Album « {name} » ajouté à vos Albums'**
-  String safeboxSharedAlbumKept(String name);
 
   /// No description provided for @safeboxSharedAllKept.
   ///
@@ -17487,6 +17481,210 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Fiche du morceau'**
   String get safeboxTrackDetails;
+
+  /// No description provided for @safeboxRootReceived.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçus'**
+  String get safeboxRootReceived;
+
+  /// No description provided for @safeboxReceivedTabKept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gardés'**
+  String get safeboxReceivedTabKept;
+
+  /// No description provided for @safeboxReceivedTabPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore gardés'**
+  String get safeboxReceivedTabPending;
+
+  /// No description provided for @safeboxReceivedKeptInfo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous gardez est à vous, même si l\'expéditeur retire son envoi. Rangez-le où vous voulez.'**
+  String get safeboxReceivedKeptInfo;
+
+  /// No description provided for @safeboxReceivedKeptEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien de gardé pour l\'instant'**
+  String get safeboxReceivedKeptEmpty;
+
+  /// No description provided for @safeboxReceivedKeptEmptyHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous gardez d\'un envoi arrive ici.'**
+  String get safeboxReceivedKeptEmptyHint;
+
+  /// No description provided for @safeboxReceivedPendingEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun envoi en attente'**
+  String get safeboxReceivedPendingEmpty;
+
+  /// No description provided for @safeboxReceivedFromOn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reçu de {name}, le {date}'**
+  String safeboxReceivedFromOn(String name, String date);
+
+  /// No description provided for @safeboxReceivedMovedHere.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que l\'on vous envoie est maintenant dans « Reçus »'**
+  String get safeboxReceivedMovedHere;
+
+  /// No description provided for @safeboxPlaylistsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 liste} other{{count} listes}}'**
+  String safeboxPlaylistsCount(int count);
+
+  /// No description provided for @safeboxSongsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 morceau} other{{count} morceaux}}'**
+  String safeboxSongsCount(int count);
+
+  /// No description provided for @safeboxTidyTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ranger « {name} » dans Musique ?'**
+  String safeboxTidyTitle(String name);
+
+  /// No description provided for @safeboxTidyHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous le retrouverez avec vos listes de lecture.'**
+  String get safeboxTidyHint;
+
+  /// No description provided for @safeboxTidyDo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ranger'**
+  String get safeboxTidyDo;
+
+  /// No description provided for @safeboxTidyNot.
+  ///
+  /// In fr, this message translates to:
+  /// **'Laisser ici'**
+  String get safeboxTidyNot;
+
+  /// No description provided for @safeboxKeptIn.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » est dans {place}'**
+  String safeboxKeptIn(String name, String place);
+
+  /// No description provided for @safeboxMovedTo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rangé dans {place}'**
+  String safeboxMovedTo(String place);
+
+  /// No description provided for @safeboxMoveUndo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Annuler'**
+  String get safeboxMoveUndo;
+
+  /// No description provided for @safeboxMoveUndone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remis à sa place'**
+  String get safeboxMoveUndone;
+
+  /// No description provided for @safeboxMoveAdvised.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conseillé'**
+  String get safeboxMoveAdvised;
+
+  /// No description provided for @safeboxMoveNotSuitable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne convient pas'**
+  String get safeboxMoveNotSuitable;
+
+  /// No description provided for @safeboxMoveOnly.
+  ///
+  /// In fr, this message translates to:
+  /// **'{root, select, photos{Des photos seulement} videos{Des vidéos seulement} documents{Des documents seulement} other{Des audios seulement}}'**
+  String safeboxMoveOnly(String root);
+
+  /// No description provided for @safeboxMoveKeepsOrder.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les sous-dossiers et leur ordre sont conservés. Vous pourrez annuler juste après.'**
+  String get safeboxMoveKeepsOrder;
+
+  /// No description provided for @safeboxKeepYours.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que vous gardez est à vous, même si {name} retire son envoi.'**
+  String safeboxKeepYours(String name);
+
+  /// No description provided for @safeboxKeepDirect.
+  ///
+  /// In fr, this message translates to:
+  /// **'Directement dans le dossier'**
+  String get safeboxKeepDirect;
+
+  /// No description provided for @safeboxKeepAlready.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà dans votre coffre'**
+  String get safeboxKeepAlready;
+
+  /// No description provided for @safeboxKeepToAdd.
+  ///
+  /// In fr, this message translates to:
+  /// **'{size} à ajouter'**
+  String safeboxKeepToAdd(String size);
+
+  /// No description provided for @safeboxKeepFiles.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Garder} =1{Garder 1 fichier} other{Garder {count} fichiers}}'**
+  String safeboxKeepFiles(int count);
+
+  /// No description provided for @safeboxKeepSongs.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Garder} =1{Garder 1 morceau} other{Garder {count} morceaux}}'**
+  String safeboxKeepSongs(int count);
+
+  /// No description provided for @safeboxKeepMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Il manque {size}'**
+  String safeboxKeepMissing(String size);
+
+  /// No description provided for @safeboxKeepMissingHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libérez de l\'espace, ou décochez ce dont vous n\'avez pas besoin. Vous pouvez toujours ouvrir cet envoi sans le garder.'**
+  String get safeboxKeepMissingHint;
+
+  /// No description provided for @safeboxKeepMissingHintMusic.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libérez de l\'espace, ou décochez ce dont vous n\'avez pas besoin. Vous pouvez toujours écouter sans garder.'**
+  String get safeboxKeepMissingHintMusic;
+
+  /// No description provided for @safeboxSendFolderAsIs.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le dossier arrive tel quel : mêmes sous-dossiers, même ordre. Ce que vous y ajouterez plus tard ne sera pas envoyé.'**
+  String get safeboxSendFolderAsIs;
+
+  /// No description provided for @safeboxMessageGone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce message n\'est plus sur ce téléphone.'**
+  String get safeboxMessageGone;
 
   /// No description provided for @safeboxSubscriptionTitle.
   ///

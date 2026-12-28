@@ -474,14 +474,6 @@
       }
     }
   },
-  "moved": "{n, plural, =1{1 élément déplacé} other{{n} éléments déplacés}}",
-  "@moved": {
-    "placeholders": {
-      "n": {
-        "type": "int"
-      }
-    }
-  },
   "toTrash": "Mettre à la corbeille",
   "movedToTrash": "{n, plural, =1{1 élément mis à la corbeille} other{{n} éléments mis à la corbeille}}",
   "@movedToTrash": {
@@ -943,5 +935,56 @@
   "settingsVersionTitle": "Version",
   "pinDigitsEntered": "{count} chiffres saisis sur 6",
   "@pinDigitsEntered": {"placeholders": {"count": {"type": "int"}}},
-  "pinErase": "Effacer"
+  "pinErase": "Effacer",
+  "rootReceived": "Reçus",
+  "receivedPending": "Pas encore gardés",
+  "receivedPendingHint": "Écoutez ou regardez avant de garder. Tant que ce n'est pas gardé, l'expéditeur peut le retirer.",
+  "receivedPendingEmpty": "Aucun envoi en attente",
+  "receivedKept": "Gardés dans mon coffre",
+  "receivedKeptHint": "Ce que vous gardez est à vous, même si l'expéditeur retire son envoi. Rangez-le où vous voulez.",
+  "receivedKeptEmpty": "Rien de gardé pour l'instant",
+  "receivedShowAll": "Tout afficher",
+  "receivedShowMore": "Afficher la suite",
+  "receivedFromOn": "Reçu de {name}, le {date}",
+  "@receivedFromOn": {"placeholders": {"name": {"type": "String"}, "date": {"type": "String"}}},
+  "receivedUnknown": "votre contact",
+  "receivedUnavailable": "Plus disponible",
+  "receivedOnPhone": "À ouvrir sur votre téléphone : l'expéditeur ne permet pas de l'enregistrer.",
+  "receivedNoSave": "L'expéditeur ne permet pas de garder cet envoi.",
+  "listen": "Écouter",
+  "view": "Voir",
+  "keep": "Garder",
+  "playlistsCount": "{n, plural, =1{1 liste} other{{n} listes}}",
+  "@playlistsCount": {"placeholders": {"n": {"type": "int"}}},
+  "foldersCount": "{n, plural, =1{1 dossier} other{{n} dossiers}}",
+  "@foldersCount": {"placeholders": {"n": {"type": "int"}}},
+  "songsCount": "{n, plural, =0{Aucun morceau} =1{1 morceau} other{{n} morceaux}}",
+  "@songsCount": {"placeholders": {"n": {"type": "int"}}},
+  "keepTitle": "Garder dans mon coffre",
+  "keepYours": "Ce que vous gardez est à vous, même si {name} retire son envoi.",
+  "@keepYours": {"placeholders": {"name": {"type": "String"}}},
+  "keepDirect": "Directement dans le dossier",
+  "keepAlready": "Déjà dans votre coffre",
+  "keepToAdd": "{size} à ajouter · {free} libres",
+  "@keepToAdd": {"placeholders": {"size": {"type": "String"}, "free": {"type": "String"}}},
+  "keepFiles": "{n, plural, =0{Garder} =1{Garder 1 fichier} other{Garder {n} fichiers}}",
+  "@keepFiles": {"placeholders": {"n": {"type": "int"}}},
+  "keepSongs": "{n, plural, =0{Garder} =1{Garder 1 morceau} other{Garder {n} morceaux}}",
+  "@keepSongs": {"placeholders": {"n": {"type": "int"}}},
+  "keepMissing": "Il manque {size}",
+  "@keepMissing": {"placeholders": {"size": {"type": "String"}}},
+  "keepMissingHint": "Libérez de l'espace, ou décochez ce dont vous n'avez pas besoin. Vous pouvez toujours ouvrir cet envoi sans le garder.",
+  "keptIn": "« {name} » est dans {place}",
+  "@keptIn": {"placeholders": {"name": {"type": "String"}, "place": {"type": "String"}}},
+  "showFiles": "Afficher les fichiers",
+  "hideFiles": "Masquer les fichiers",
+  "movedTo": "Rangé dans {place}",
+  "@movedTo": {"placeholders": {"place": {"type": "String"}}},
+  "moveUndo": "Annuler",
+  "moveUndone": "Remis à sa place",
+  "moveAdvised": "Conseillé",
+  "moveNotSuitable": "Ne convient pas",
+  "moveOnly": "{root, select, photos{Des photos seulement} videos{Des vidéos seulement} documents{Des documents seulement} other{Des audios seulement}}",
+  "@moveOnly": {"placeholders": {"root": {"type": "String"}}},
+  "moveKeepsOrder": "Les sous-dossiers et leur ordre sont conservés. Vous pourrez annuler juste après."
 }

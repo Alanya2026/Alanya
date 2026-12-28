@@ -26,7 +26,7 @@ class Vault extends ChangeNotifier {
         _magasin = _MagasinFerme(jobStore ?? PrefsSafeboxJobStore()),
         previews = SafeboxPreviewCache(transport: ApiSafeboxDownloadTransport(api), baseDir: baseDir),
         downloads = SafeboxDownloadManager(transport: ApiSafeboxDownloadTransport(api), baseDir: baseDir) {
-    exporter = Exporter(api: api, downloads: downloads);
+    exporter = Exporter(api: api, downloads: downloads, fetch: fetchFile);
     uploads = SafeboxUploadManager(transport: ApiSafeboxTransport(api), store: _magasin);
     importer = Importer(
       api: api,
@@ -235,6 +235,54 @@ class Vault extends ChangeNotifier {
     return tous;
   }
 
+  // ── Reçus (28/12/2026) ──
+
+  /// Le dossier Reçus existe (serveur à jour, migration 133).
+  bool get hasReceived => rootId(SafeboxRoot.recus) != null;
+
+  /// Ce que l'on a gardé et qui n'est que de la musique : ces dossiers se
+  /// jouent, leurs sous-dossiers aussi.
+  final Set<int> musicFolders = {};
+
+  /// Les types de fichiers d'un dossier, sous-dossiers compris.
+  Future<Set<SafeboxFamily>> familiesIn(SafeboxFolder d) async {
+    final connus = d.summary?.families.keys;
+    if (connus != null) return connus.toSet();
+    final seul = d.root.family;
+    return seul != null ? {seul} : {for (final f in await filesUnder(d.id)) f.family};
+  }
+
+  /// Les éléments d'envois reçus vus dans cette session : un fichier reçu,
+  /// pas encore gardé, a un identifiant négatif.
+  final Map<int, SafeboxShareItem> _recus = {};
+
+  /// Tous les éléments d'un envoi, dans l'ordre de l'expéditeur.
+  Future<List<SafeboxShareItem>> shareItems(int shareId) async {
+    final tous = <SafeboxShareItem>[];
+    int? suite;
+    do {
+      final p = await api.fetchSafeboxShareItems(shareId, cursor: suite);
+      tous.addAll(p.items);
+      suite = p.nextCursor;
+    } while (suite != null);
+    for (final e in tous) {
+      _recus[e.localId] = e;
+    }
+    return tous;
+  }
+
+  /// Le fichier en clair, de mon coffre ou d'un envoi reçu.
+  Future<File> fetchFile(SafeboxFile f) {
+    final e = _recus[f.id];
+    return e == null ? downloads.fetch(f) : downloads.fetchShareItem(e);
+  }
+
+  /// Son adresse pour le lire en continu.
+  Future<Uri> openStream(SafeboxFile f) {
+    final e = _recus[f.id];
+    return streams.open(f, plan: e == null ? null : () => api.fetchSafeboxShareDownload(e.shareId, itemId: e.id));
+  }
+
   /// Au-delà, un audio (un long enregistrement) se lit en continu, sans
   /// attendre tout le fichier. En deçà, il est gardé sur l'ordinateur : pas de
   /// coupure sur une ligne lente, et le réécouter ne compte pas dans la limite
@@ -244,8 +292,8 @@ class Vault extends ChangeNotifier {
   Future<String> _adresseMusique(SafeboxFile f) async {
     final garde = await downloads.cached(f);
     if (garde != null) return garde.path;
-    if (f.plainBytes > kMusicKeptMaxBytes) return (await streams.open(f)).toString();
-    return (await downloads.fetch(f)).path;
+    if (f.plainBytes > kMusicKeptMaxBytes) return (await openStream(f)).toString();
+    return (await fetchFile(f)).path;
   }
 
   static const _cleVolume = 'coffre_music_volume';
@@ -275,7 +323,7 @@ class Vault extends ChangeNotifier {
       if (a.startsWith('http://127.0.0.1')) streams.release(Uri.parse(a));
     },
     prepare: (f) async {
-      if (f.plainBytes <= kMusicKeptMaxBytes) await downloads.fetch(f);
+      if (f.plainBytes <= kMusicKeptMaxBytes) await fetchFile(f);
     },
     backend: _moteurAudio,
   );
@@ -293,7 +341,8 @@ class Vault extends ChangeNotifier {
     return f;
   }
 
-  Iterable<Directory> _gardes(Directory base) => [Directory('${base.path}/files'), Directory('${base.path}/notes')];
+  Iterable<Directory> _gardes(Directory base) =>
+      [Directory('${base.path}/files'), Directory('${base.path}/shares'), Directory('${base.path}/notes')];
 
   /// Au-delà, les fichiers gardés pour la visionneuse les moins récents sont
   /// effacés (ils se retéléchargent au besoin) : un disque presque plein ne
@@ -317,13 +366,19 @@ class Vault extends ChangeNotifier {
 
   Future<void> _trierGardes(int maxBytes) async {
     try {
-      final dir = Directory('${(await _baseDir()).path}${Platform.pathSeparator}files');
-      if (!await dir.exists()) return;
+      final base = (await _baseDir()).path;
+      final dossiers = [
+        for (final nom in const ['files', 'shares'])
+          if (Directory('$base${Platform.pathSeparator}$nom') case final d when await d.exists())
+            await for (final e in d.list()) (e, recu: nom == 'shares'),
+      ];
       final gardes = <({int id, int octets, DateTime quand})>[];
       var total = 0;
-      await for (final e in dir.list()) {
-        final id = int.tryParse(e.uri.pathSegments.where((x) => x.isNotEmpty).last);
-        if (e is! Directory || id == null) continue;
+      for (final (e, :recu) in dossiers) {
+        final numero = int.tryParse(e.uri.pathSegments.where((x) => x.isNotEmpty).last);
+        if (e is! Directory || numero == null) continue;
+        // Un fichier reçu a un identifiant négatif.
+        final id = recu ? -numero : numero;
         var octets = 0;
         var quand = DateTime.fromMillisecondsSinceEpoch(0);
         var enCours = false;

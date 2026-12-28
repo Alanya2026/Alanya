@@ -35,7 +35,7 @@ enum SafeboxFamily {
       };
 }
 
-/// Les six dossiers racines, dans l'ordre d'affichage (décision du
+/// Les dossiers racines, dans l'ordre d'affichage (décision du
 /// 24/10/2026). Les quatre premiers se remplissent depuis le téléphone, un
 /// type chacun ; Albums et Partager se remplissent à la main et acceptent tout.
 enum SafeboxRoot {
@@ -48,7 +48,11 @@ enum SafeboxRoot {
   /// comme une liste de lecture, ses sous-dossiers aussi.
   musique,
   albums,
-  partager;
+  partager,
+
+  /// Reçus (28/12/2026) : ce que l'on garde d'un envoi y arrive, puis se range
+  /// où l'on veut. Accepte tout.
+  recus;
 
   static SafeboxRoot? fromName(String? name) {
     for (final r in values) {
@@ -57,20 +61,20 @@ enum SafeboxRoot {
     return null;
   }
 
-  /// Le seul type accepté ; null pour Albums et Partager, qui acceptent tout.
+  /// Le seul type accepté ; null pour Albums, Partager et Reçus, qui acceptent tout.
   SafeboxFamily? get family => switch (this) {
         photos => SafeboxFamily.photos,
         videos => SafeboxFamily.videos,
         audios => SafeboxFamily.audios,
         documents => SafeboxFamily.documents,
         musique => SafeboxFamily.audios,
-        albums || partager => null,
+        albums || partager || recus => null,
       };
 
   bool accepts(SafeboxFamily f) => family == null || family == f;
 
   /// Rempli depuis le téléphone, automatiquement, selon le type : les quatre
-  /// premiers. Musique, Albums et Partager se remplissent à la main.
+  /// premiers. Musique, Albums, Partager et Reçus se remplissent à la main.
   bool get automatic => this == photos || this == videos || this == audios || this == documents;
 }
 
@@ -620,6 +624,52 @@ class SafeboxPinHelp {
   final DateTime? expiresAt;
 }
 
+/// D'où vient ce que l'on a gardé dans Reçus : l'envoi, son expéditeur, sa date.
+class SafeboxOrigin {
+  const SafeboxOrigin({required this.shareId, required this.conversationId, this.sender, this.sentAt});
+
+  static SafeboxOrigin? fromJson(dynamic j) => j is! Map
+      ? null
+      : SafeboxOrigin(
+          shareId: _int(j['shareId']),
+          conversationId: _int(j['conversationId']),
+          sender: SafeboxShareSender.fromJson(j['sender']),
+          sentAt: _date(j['sentAt']),
+        );
+
+  final int shareId;
+  final int conversationId;
+  final SafeboxShareSender? sender;
+  final DateTime? sentAt;
+}
+
+/// Ce que contient un dossier, sous-dossiers compris (« 2 listes · 21 morceaux »).
+class SafeboxFolderSummary {
+  const SafeboxFolderSummary({
+    required this.folders,
+    required this.files,
+    required this.plainBytes,
+    this.families = const {},
+  });
+
+  static SafeboxFolderSummary? fromJson(dynamic j) => j is! Map
+      ? null
+      : SafeboxFolderSummary(
+          folders: _int(j['folders']),
+          files: _int(j['files']),
+          plainBytes: _int(j['plainBytes']),
+          families: safeboxFamilyCounts(j['families']),
+        );
+
+  final int folders;
+  final int files;
+  final int plainBytes;
+  final Map<SafeboxFamily, int> families;
+
+  /// Que de l'audio : se joue, et se range dans Musique.
+  bool get isMusic => files > 0 && families[SafeboxFamily.audios] == files;
+}
+
 class SafeboxFolder {
   const SafeboxFolder({
     required this.id,
@@ -633,6 +683,8 @@ class SafeboxFolder {
     this.purgeAt,
     this.storedBytes,
     this.fileCount,
+    this.received,
+    this.summary,
   });
 
   factory SafeboxFolder.fromJson(Map<String, dynamic> j) => SafeboxFolder(
@@ -647,6 +699,8 @@ class SafeboxFolder {
         purgeAt: _date(j['purgeAt']),
         storedBytes: _intOrNull(j['storedBytes']),
         fileCount: _intOrNull(j['files']),
+        received: SafeboxOrigin.fromJson(j['received']),
+        summary: SafeboxFolderSummary.fromJson(j['summary']),
       );
 
   final int id;
@@ -662,6 +716,10 @@ class SafeboxFolder {
   final DateTime? purgeAt;
   final int? storedBytes;
   final int? fileCount;
+
+  /// Dans la racine Reçus seulement : qui l'a envoyé, et ce qu'il contient.
+  final SafeboxOrigin? received;
+  final SafeboxFolderSummary? summary;
 
   bool get isRoot => parentId == null;
 }
@@ -876,6 +934,7 @@ class SafeboxFile {
     this.note,
     this.alsoIn = const [],
     this.quality = SafeboxQuality.original,
+    this.received,
   });
 
   factory SafeboxFile.fromJson(Map<String, dynamic> j) => SafeboxFile(
@@ -907,6 +966,7 @@ class SafeboxFile {
         quality: j['quality'] is String
             ? SafeboxQuality.fromName(j['quality'] as String)
             : (j['compressed'] == true ? SafeboxQuality.hd : SafeboxQuality.original),
+        received: SafeboxOrigin.fromJson(j['received']),
       );
 
   final int id;
@@ -961,6 +1021,9 @@ class SafeboxFile {
   /// Commentaire privé d'une photo ; null s'il n'y en a pas.
   final SafeboxNote? note;
 
+  /// Dans la racine Reçus seulement : qui l'a envoyé.
+  final SafeboxOrigin? received;
+
   /// Le même fichier, avec son commentaire tel qu'il est maintenant.
   SafeboxFile withNote(SafeboxNote? value) => SafeboxFile(
         id: id, folderId: folderId, name: name, ext: ext, mime: mime, family: family,
@@ -968,7 +1031,7 @@ class SafeboxFile {
         compressed: compressed, cipherFormat: cipherFormat, key: key, previewUrl: previewUrl,
         createdAt: createdAt, updatedAt: updatedAt, trashedAt: trashedAt, purgeAt: purgeAt,
         folderName: folderName, folderRoot: folderRoot, meta: meta, sent: sent, lost: lost,
-        note: value, alsoIn: alsoIn, quality: quality,
+        note: value, alsoIn: alsoIn, quality: quality, received: received,
       );
 }
 
@@ -1174,6 +1237,7 @@ class SafeboxShareCreated {
     this.meta,
     this.cover = const [],
     this.noSave = false,
+    this.folderCount = 0,
   });
 
   factory SafeboxShareCreated.fromJson(Map<String, dynamic> j) => SafeboxShareCreated(
@@ -1188,6 +1252,7 @@ class SafeboxShareCreated {
         meta: SafeboxMeta.fromJson(j['meta']),
         cover: [for (final v in (j['cover'] is List ? j['cover'] as List : const [])) _int(v)],
         noSave: j['noSave'] == true,
+        folderCount: _int(j['folderCount']),
       );
 
   final int shareId;
@@ -1211,6 +1276,9 @@ class SafeboxShareCreated {
 
   /// Envoyé sans enregistrement.
   final bool noSave;
+
+  /// Sous-dossiers envoyés avec le dossier.
+  final int folderCount;
 }
 
 /// Qui a envoyé un partage.
@@ -1275,6 +1343,7 @@ class SafeboxShareItem {
     this.key,
     this.previewUrl,
     this.savedFileId,
+    this.path = const [],
   });
 
   factory SafeboxShareItem.fromJson(int shareId, Map<String, dynamic> j) => SafeboxShareItem(
@@ -1294,6 +1363,10 @@ class SafeboxShareItem {
         key: j['key'] is String ? base64Decode(j['key'] as String) : null,
         previewUrl: j['previewUrl'] as String?,
         savedFileId: _intOrNull(j['savedFileId']),
+        path: [
+          for (final n in (j['path'] is List ? j['path'] as List : const []))
+            if (n is String && n.isNotEmpty) n,
+        ],
       );
 
   final int shareId;
@@ -1316,6 +1389,9 @@ class SafeboxShareItem {
 
   /// Le même contenu, déjà dans mon coffre.
   final int? savedFileId;
+
+  /// Ses sous-dossiers dans l'envoi (`[Gospel]`) ; vide, directement dedans.
+  final List<String> path;
 
   int get localId => safeboxSharedLocalId(shareId, id);
 
@@ -1431,6 +1507,7 @@ class SafeboxShareInfo {
     this.createdAt,
     this.receivedAt,
     this.noSave = false,
+    this.folderCount = 0,
   });
 
   factory SafeboxShareInfo.fromJson(Map<String, dynamic> j) {
@@ -1470,6 +1547,7 @@ class SafeboxShareInfo {
       createdAt: _date(j['createdAt']),
       receivedAt: _date(j['receivedAt']),
       noSave: j['noSave'] == true,
+      folderCount: _int(j['folderCount']),
     );
   }
 
@@ -1535,6 +1613,12 @@ class SafeboxShareInfo {
   /// photos et vidéos sur l'appareil. Choisi à l'envoi, jamais modifié.
   final bool noSave;
 
+  /// Sous-dossiers de l'envoi ; ils arrivent tels quels, dans le même ordre.
+  final int folderCount;
+
+  /// Tout ce qui est encore disponible est déjà dans mon coffre.
+  bool get allKept => (availableCount ?? 0) > 0 && (savedCount ?? 0) >= availableCount!;
+
   /// Les boutons « Garder » et « Télécharger » sont-ils retirés pour moi ?
   /// L'expéditeur a déjà le fichier : rien ne lui est retiré.
   bool get savingBlocked => noSave && !isSender;
@@ -1580,4 +1664,14 @@ class SafeboxReceivedPage {
 
   final List<SafeboxShareInfo> shares;
   final int? nextCursor;
+}
+
+/// Les éléments d'un envoi, regroupés par sous-dossier, dans l'ordre de
+/// l'expéditeur. Ceux qui sont directement dedans ont un chemin vide.
+List<({List<String> path, List<SafeboxShareItem> items})> safeboxItemsByFolder(List<SafeboxShareItem> items) {
+  final out = <String, ({List<String> path, List<SafeboxShareItem> items})>{};
+  for (final e in items) {
+    (out[e.path.join('/')] ??= (path: e.path, items: [])).items.add(e);
+  }
+  return out.values.toList();
 }

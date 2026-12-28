@@ -22,6 +22,7 @@ IconData safeboxRootIcon(SafeboxRoot r) => switch (r) {
       SafeboxRoot.musique => Icons.queue_music_rounded,
       SafeboxRoot.albums => Icons.collections_bookmark_outlined,
       SafeboxRoot.partager => Icons.send_outlined,
+      SafeboxRoot.recus => Icons.move_to_inbox_outlined,
     };
 
 /// Icône d'un fichier sans aperçu, selon son extension.
@@ -222,6 +223,43 @@ void safeboxSnack(BuildContext context, String message, {bool error = false}) {
     content: Text(message),
     backgroundColor: error ? context.colors.error : null,
   ));
+}
+
+/// Un message en bas avec plusieurs boutons (« Ouvrir », « Annuler »). Pris sur
+/// le [messenger] : l'écran d'origine peut être fermé entre-temps.
+void safeboxSnackActions(ScaffoldMessengerState messenger, String message, List<(String, VoidCallback)> actions) {
+  if (!messenger.mounted) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      duration: const Duration(seconds: 8),
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.xs, AppSpacing.xs, AppSpacing.xs),
+      content: Builder(
+        builder: (context) => Row(
+          children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                child: Text(message, maxLines: 3, overflow: TextOverflow.ellipsis),
+              ),
+            ),
+            for (final (label, action) in actions)
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: context.colors.inversePrimary,
+                  minimumSize: const Size(0, 44),
+                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+                ),
+                onPressed: () {
+                  messenger.hideCurrentSnackBar();
+                  action();
+                },
+                child: Text(label),
+              ),
+          ],
+        ),
+      ),
+    ));
 }
 
 void safeboxShowError(BuildContext context, Object e) =>

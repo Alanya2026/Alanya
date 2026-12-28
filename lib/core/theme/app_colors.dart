@@ -150,4 +150,8 @@ class AppColors {
 
   /// Fond de l'icône de Partager (teinte très claire de [safeboxShare]).
   static const Color safeboxShareContainer = Color(0xFFE3F4F7);
+
+  /// Reçus (28/12/2026) : ce que l'on garde de ses envois reçus.
+  static const Color safeboxReceived = Color(0xFF2F7D4F);
+  static const Color safeboxReceivedContainer = Color(0xFFE4F3E9);
 }

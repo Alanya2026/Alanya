@@ -27,6 +27,7 @@ class SafeboxSharePayload {
     this.kind = SafeboxShareKind.file,
     this.count = 1,
     this.families = const {},
+    this.folders = 0,
     this.mosaic = const [],
   });
 
@@ -62,6 +63,9 @@ class SafeboxSharePayload {
   final int count;
   final Map<SafeboxFamily, int> families;
 
+  /// Lot : sous-dossiers envoyés avec.
+  final int folders;
+
   /// Lot : les mini-images des quatre premiers éléments, dans l'ordre (une
   /// chaîne vide pour une case sans image).
   final List<String> mosaic;
@@ -87,6 +91,7 @@ class SafeboxSharePayload {
         kind: SafeboxShareKind.fromName(d['kind'] as String?),
         count: d['count'] is num ? (d['count'] as num).toInt() : 1,
         families: safeboxFamilyCounts(d['families']),
+        folders: d['folders'] is num ? (d['folders'] as num).toInt() : 0,
         mosaic: bs is List ? [for (final x in bs.take(4)) x is String ? x : ''] : const [],
       );
     } catch (_) {
@@ -108,6 +113,7 @@ class SafeboxSharePayload {
           'kind': kind.name,
           'count': count,
           'families': {for (final e in families.entries) e.key.name: e.value},
+          if (folders > 0) 'folders': folders,
         },
         if (meta != null) 'meta': meta!.toJson(),
         if (blur != null) 'b': blur,
