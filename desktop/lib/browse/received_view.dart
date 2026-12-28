@@ -301,7 +301,8 @@ Future<bool> keepShare(BuildContext context, SafeboxShareInfo info) async {
   } else {
     final f = await vault.api.saveSafeboxShare(info.id);
     final recus = f.folderId == vault.rootId(SafeboxRoot.recus);
-    (nom, dossier, racine) = (f.name, f.folderId, recus ? SafeboxRoot.recus : f.family.root);
+    // Déjà dans le coffre, il est resté où il était rangé : le serveur dit où.
+    (nom, dossier, racine) = (f.name, f.folderId, f.folderRoot ?? (recus ? SafeboxRoot.recus : f.family.root));
   }
   if (context.mounted) {
     messager.showSnackBar(SnackBar(

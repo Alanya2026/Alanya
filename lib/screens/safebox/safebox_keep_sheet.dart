@@ -81,7 +81,8 @@ Future<void> safeboxKeepShareFile(BuildContext context, int shareId, {int itemId
   final messager = ScaffoldMessenger.of(context);
   final f = await c.saveShare(shareId, itemId: itemId);
   final recus = c.overview?.rootIds[SafeboxRoot.recus];
-  final racine = f.folderId == recus ? SafeboxRoot.recus : f.family.root;
+  // Déjà dans mon coffre, il est resté où je l'avais rangé : le serveur dit où.
+  final racine = f.folderRoot ?? (f.folderId == recus ? SafeboxRoot.recus : f.family.root);
   safeboxSnackActions(messager, l10n.safeboxKeptIn(f.name, SafeboxController.rootLabel(racine, l10n)), [
     (
       l10n.safeboxOpen,
@@ -142,7 +143,7 @@ class _FeuilleGarderState extends State<_FeuilleGarder> {
 
   /// Une chanson présente dans deux listes ne prend sa place qu'une fois.
   int get _octets => {
-        for (final e in _nouveaux) '${e.name}|${e.plainBytes}': e.storedBytes ?? e.plainBytes,
+        for (final item in _nouveaux) '${item.name}|${item.plainBytes}': item.storedBytes ?? item.plainBytes,
       }.values.fold(0, (s, n) => s + n);
 
   void _basculer(Iterable<SafeboxShareItem> elements, bool oui) => setState(() {
@@ -254,7 +255,11 @@ class _FeuilleGarderState extends State<_FeuilleGarder> {
                     onPressed: _occupe || manque > 0 || nouveaux == 0 ? null : _garder,
                     child: _occupe
                         ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                        : Text(musique ? l10n.safeboxKeepSongs(nouveaux) : l10n.safeboxKeepFiles(nouveaux)),
+                        : Text(nouveaux == 0
+                            ? l10n.safeboxShareSave
+                            : musique
+                                ? l10n.safeboxKeepSongs(nouveaux)
+                                : l10n.safeboxKeepFiles(nouveaux)),
                   ),
                 ],
               ),

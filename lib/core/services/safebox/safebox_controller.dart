@@ -180,6 +180,7 @@ class SafeboxController extends ChangeNotifier {
             player: music,
             receivedItem: receivedItem,
             rememberItem: (e) => _elementsRecus.putIfAbsent(e.localId, () => e),
+            owner: () => _compte,
           );
     // Écran éteint : notification et écran verrouillé (Android seulement ;
     // pas dans les tests, où le lecteur est fourni).
@@ -351,6 +352,18 @@ class SafeboxController extends ChangeNotifier {
 
   /// À l'ouverture du coffre (déverrouillé) : la musique d'avant, en pause.
   Future<void> restoreMusic() async => _repriseMusique?.restore();
+
+  int? _compte;
+
+  /// Le compte connecté (null : aucun). Sa musique et l'état de son coffre
+  /// ne passent pas au suivant.
+  set account(int? id) {
+    if (_compte != null && id != _compte) {
+      _overview = null;
+      unawaited(forgetMusic());
+    }
+    _compte = id;
+  }
 
   /// Le compte se déconnecte : sa musique s'arrête et s'oublie.
   Future<void> forgetMusic() async {

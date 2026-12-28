@@ -10576,7 +10576,6 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: 'Keep $count files',
       one: 'Keep 1 file',
-      zero: 'Keep',
     );
     return '$_temp0';
   }
@@ -10588,7 +10587,6 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: 'Keep $count songs',
       one: 'Keep 1 song',
-      zero: 'Keep',
     );
     return '$_temp0';
   }

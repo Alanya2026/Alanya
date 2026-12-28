@@ -10691,7 +10691,6 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other: 'Garder $count fichiers',
       one: 'Garder 1 fichier',
-      zero: 'Garder',
     );
     return '$_temp0';
   }
@@ -10703,7 +10702,6 @@ class AppLocalizationsFr extends AppLocalizations {
       locale: localeName,
       other: 'Garder $count morceaux',
       one: 'Garder 1 morceau',
-      zero: 'Garder',
     );
     return '$_temp0';
   }

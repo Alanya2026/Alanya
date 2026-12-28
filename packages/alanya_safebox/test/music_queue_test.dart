@@ -184,7 +184,8 @@ void main() {
     tearDown(() => dossier.delete(recursive: true));
 
     final recus = <int, SafeboxShareItem>{};
-    SafeboxMusicMemory memoire(SafeboxMusicPlayer p) => SafeboxMusicMemory(
+    SafeboxMusicMemory memoire(SafeboxMusicPlayer p, {int? compte}) => SafeboxMusicMemory(
+          owner: () => compte,
           player: p,
           receivedItem: (id) => recus[id],
           rememberItem: (e) => recus[e.localId] = e,
@@ -227,6 +228,29 @@ void main() {
       expect(moteur.sauts, [const Duration(seconds: 42)]);
       expect(b.playing, isTrue);
       await mb.close();
+    });
+
+    test('la file d\'un autre compte ne revient pas, et s\'efface', () async {
+      final a = lecteur();
+      final ma = memoire(a, compte: 1);
+      await a.playQueue([_m(1), _m(2)], title: 'Gospel');
+      await ecrit();
+      await ma.close();
+      final b = lecteur();
+      await memoire(b, compte: 2).restore();
+      expect(b.active, isFalse);
+      expect(await File('${dossier.path}/music/queue.json').exists(), isFalse);
+    });
+
+    test('la sienne revient', () async {
+      final a = lecteur();
+      final ma = memoire(a, compte: 1);
+      await a.playQueue([_m(1), _m(2)], title: 'Gospel');
+      await ecrit();
+      await ma.close();
+      final b = lecteur();
+      await memoire(b, compte: 1).restore();
+      expect(b.queueTitle, 'Gospel');
     });
 
     test('fermer le lecteur oublie tout', () async {

@@ -17647,13 +17647,13 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxKeepFiles.
   ///
   /// In fr, this message translates to:
-  /// **'{count, plural, =0{Garder} =1{Garder 1 fichier} other{Garder {count} fichiers}}'**
+  /// **'{count, plural, =1{Garder 1 fichier} other{Garder {count} fichiers}}'**
   String safeboxKeepFiles(int count);
 
   /// No description provided for @safeboxKeepSongs.
   ///
   /// In fr, this message translates to:
-  /// **'{count, plural, =0{Garder} =1{Garder 1 morceau} other{Garder {count} morceaux}}'**
+  /// **'{count, plural, =1{Garder 1 morceau} other{Garder {count} morceaux}}'**
   String safeboxKeepSongs(int count);
 
   /// No description provided for @safeboxKeepMissing.

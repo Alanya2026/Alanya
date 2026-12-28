@@ -456,12 +456,10 @@ class _TalkyAppState extends State<TalkyApp> {
           // placer lui-même dans le roster.
           final auth = ctx.read<AuthProvider>();
           final coffre = ctx.read<SafeboxController>();
-          var connecte = false;
           void pushIdentity() {
             final me = auth.currentUser;
             // La musique du coffre ne passe pas au compte suivant.
-            if (me == null && connecte) unawaited(coffre.forgetMusic());
-            connecte = me != null;
+            coffre.account = me?.alanyaID;
             if (me == null) return;
             call.setLocalIdentity(
               id: me.alanyaID,

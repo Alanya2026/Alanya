@@ -9971,7 +9971,6 @@ class AppLocalizationsZh extends AppLocalizations {
       count,
       locale: localeName,
       other: '保留 $count 个文件',
-      zero: '保留',
     );
     return '$_temp0';
   }
@@ -9982,7 +9981,6 @@ class AppLocalizationsZh extends AppLocalizations {
       count,
       locale: localeName,
       other: '保留 $count 首歌曲',
-      zero: '保留',
     );
     return '$_temp0';
   }

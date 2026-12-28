@@ -21,6 +21,7 @@ class SafeboxMusicMemory {
     required this.player,
     required this.receivedItem,
     required this.rememberItem,
+    this.owner,
     Future<Directory> Function()? baseDir,
     this.every = const Duration(seconds: 10),
   }) : _baseDir = baseDir ?? safeboxLocalDir {
@@ -34,6 +35,10 @@ class SafeboxMusicMemory {
 
   /// Un morceau reçu relu d'ici : l'application doit savoir où le trouver.
   final void Function(SafeboxShareItem item) rememberItem;
+
+  /// Le compte à qui est la file : celle d'un autre compte ne revient pas.
+  /// Null : l'appareil efface tout en changeant de compte (PC).
+  final int? Function()? owner;
   final Future<Directory> Function() _baseDir;
 
   /// Entre deux écritures de la position, pendant la lecture.
@@ -87,6 +92,7 @@ class SafeboxMusicMemory {
       _etat = null;
       final file = {
         'version': _version,
+        'owner': ?owner?.call(),
         'title': player.queueTitle,
         'shuffle': player.shuffle,
         'order': player.order,
@@ -150,6 +156,13 @@ class SafeboxMusicMemory {
       if (!await file.exists() || !await position.exists()) return;
       final q = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
       final p = jsonDecode(await position.readAsString()) as Map<String, dynamic>;
+      if (q['owner'] != owner?.call()) {
+        // Session finie pendant que l'application était fermée : rien n'avait
+        // pu oublier la musique du compte d'avant.
+        await file.delete();
+        await position.delete();
+        return;
+      }
       if (q['version'] != p['version'] || _ferme || player.active) return;
       final morceaux = [for (final t in q['tracks'] as List) ?_relire(t)];
       player.restore(

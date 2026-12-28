@@ -14,6 +14,7 @@ import 'package:talky_flutter/core/utils/safebox_share_payload.dart';
 import 'package:talky_flutter/l10n/app_localizations.dart';
 import 'package:talky_flutter/screens/safebox/safebox_folder_screen.dart';
 import 'package:talky_flutter/screens/safebox/safebox_free_up_screen.dart';
+import 'package:talky_flutter/screens/safebox/safebox_keep_sheet.dart';
 import 'package:talky_flutter/screens/safebox/safebox_music_widgets.dart';
 import 'package:talky_flutter/screens/safebox/safebox_received_widgets.dart';
 import 'package:talky_flutter/screens/safebox/safebox_shared_listen.dart';
@@ -77,6 +78,9 @@ void main() {
         'sender': {'id': 3, 'name': 'Paul'}, 'createdAt': '2026-12-28T13:20:00Z', 'cover': [],
       };
 
+  /// Où le serveur dit que se trouve le fichier gardé seul (null : ancien serveur).
+  String? racineGardee;
+
   http.Client serveur({bool avecRecus = true}) => MockClient((req) async {
         http.Response rendre(Object corps, [int code = 200]) =>
             http.Response(jsonEncode(corps), code, headers: {'content-type': 'application/json; charset=utf-8'});
@@ -97,6 +101,12 @@ void main() {
         if (chemin == '/shares/9') return rendre(carte());
         if (chemin == '/shares/9/items') return rendre({'items': elements, 'nextCursor': null});
         if (chemin == '/shares/received') return rendre({'shares': enAttente, 'nextCursor': null});
+        if (chemin == '/shares/8/save') {
+          return rendre({
+            'id': 70, 'folderId': 44, 'name': 'Noce.jpg', 'ext': 'jpg', 'family': 'photos', 'plainBytes': 16,
+            'folderRoot': ?racineGardee,
+          });
+        }
         if (chemin == '/shares/9/save') {
           if (refus != null) return rendre({'error': 'non', 'code': refus}, 409);
           return rendre({
@@ -190,6 +200,24 @@ void main() {
         count: 41, families: {SafeboxFamily.audios: 41}, folders: 3);
     expect(SafeboxSharePayload.tryParse(p.encode())!.folders, 3);
   });
+
+  for (final (racine, lieu) in [('albums', 'Albums'), (null, 'Photos')]) {
+    testWidgets('fichier déjà rangé ailleurs, le serveur dit $racine : le message annonce $lieu', (tester) async {
+      racineGardee = racine;
+      addTearDown(() => racineGardee = null);
+      await monter(
+        tester,
+        Scaffold(
+          body: Builder(
+            builder: (ctx) => TextButton(onPressed: () => safeboxKeepShareFile(ctx, 8), child: const Text('garder')),
+          ),
+        ),
+      );
+      await tester.tap(find.text('garder'));
+      await tester.pumpAndSettle();
+      expect(find.text(fr.safeboxKeptIn('Noce.jpg', lieu)), findsOneWidget);
+    });
+  }
 
   testWidgets('envoi avec sous-listes : des cartes, chacune s\'ouvre avec les siennes', (tester) async {
     await monter(tester, const SafeboxSharedAlbumScreen(shareId: 9, title: 'Ma musique'));
