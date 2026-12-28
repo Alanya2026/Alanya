@@ -982,6 +982,8 @@
   "@movedTo": {"placeholders": {"place": {"type": "String"}}},
   "moveUndo": "Annuler",
   "moveUndone": "Remis à sa place",
+  "movedPartly": "Déjà déplacés vers {place} : {done} sur {total}.",
+  "@movedPartly": {"placeholders": {"place": {"type": "String"}, "done": {"type": "int"}, "total": {"type": "int"}}},
   "moveAdvised": "Conseillé",
   "moveNotSuitable": "Ne convient pas",
   "moveOnly": "{root, select, photos{Des photos seulement} videos{Des vidéos seulement} documents{Des documents seulement} other{Des audios seulement}}",

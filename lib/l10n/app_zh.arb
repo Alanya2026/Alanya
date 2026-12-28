@@ -3103,6 +3103,8 @@
   "safeboxMovedTo": "已移至{place}",
   "safeboxMoveUndo": "撤销",
   "safeboxMoveUndone": "已放回原处",
+  "safeboxMovedPartly": "已移至{place}：{done}/{total}。",
+  "safeboxSendLimit": "每次最多发送 {max} 个文件。您的内容将分 {count} 次发送。",
   "safeboxMoveAdvised": "推荐",
   "safeboxMoveNotSuitable": "不适合",
   "safeboxMoveOnly": "{root, select, photos{仅限照片} videos{仅限视频} documents{仅限文档} other{仅限音频}}",

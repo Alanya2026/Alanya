@@ -183,6 +183,39 @@ void main() {
       expect(await copies.read(9), isNull);
     });
 
+    test('déconnexion : toutes les copies d\'envois reçus s\'effacent, pas le reste', () async {
+      await copies.keep(info, audios);
+      final recu = File('${dossier.path}/shares/12/a.mp3')..createSync(recursive: true);
+      final aMoi = File('${dossier.path}/files/5/b.mp3')..createSync(recursive: true);
+      await copies.forget();
+      expect(recu.existsSync(), isFalse);
+      expect(aMoi.existsSync(), isTrue);
+      expect(await copies.read(9), isNull);
+      expect(copies.stateOf(9), isNull);
+    });
+
+    test('déconnexion en pleine copie : le morceau en route s\'efface en arrivant', () async {
+      attente = Completer<void>();
+      final copie = copies.keep(info, audios);
+      while (demandes.isEmpty) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      await copies.forget();
+      attente!.complete();
+      await copie;
+      expect(surPlace, isEmpty);
+      expect(demandes, [91]);
+    });
+
+    test('le même compte retrouve ses copies ; un autre les efface', () async {
+      await copies.claim(1);
+      await copies.keep(info, audios);
+      await copies.claim(1);
+      expect(await copies.read(9), isNotNull);
+      await copies.claim(2);
+      expect(await copies.read(9), isNull);
+    });
+
     test('le morceau en cours de lecture s\'efface après son tour', () async {
       await copies.keep(info, audios);
       copies.nowPlaying(local(92));

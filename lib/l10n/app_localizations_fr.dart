@@ -10648,6 +10648,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String get safeboxMoveUndone => 'Remis à sa place';
 
   @override
+  String safeboxMovedPartly(String place, int done, int total) {
+    return 'Déjà déplacés vers $place : $done sur $total.';
+  }
+
+  @override
+  String safeboxSendLimit(int max, int count) {
+    return 'Limite : $max fichiers par envoi. Le vôtre partira en $count envois séparés.';
+  }
+
+  @override
   String get safeboxMoveAdvised => 'Conseillé';
 
   @override

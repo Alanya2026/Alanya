@@ -9930,6 +9930,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxMoveUndone => '已放回原处';
 
   @override
+  String safeboxMovedPartly(String place, int done, int total) {
+    return '已移至$place：$done/$total。';
+  }
+
+  @override
+  String safeboxSendLimit(int max, int count) {
+    return '每次最多发送 $max 个文件。您的内容将分 $count 次发送。';
+  }
+
+  @override
   String get safeboxMoveAdvised => '推荐';
 
   @override

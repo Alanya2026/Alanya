@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:alanya_coffre/browse/actions.dart';
 import 'package:alanya_coffre/browse/folder_view.dart';
 import 'package:alanya_coffre/core/desktop_api.dart';
 import 'package:alanya_coffre/core/session.dart';
@@ -102,6 +103,9 @@ void main() {
   late List<Map<String, dynamic>> elements;
   var libre = 100 << 20;
 
+  /// Le serveur refuse de déplacer le dossier 61.
+  var bloque = false;
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     tmp = Directory.systemTemp.createTempSync('coffre_recus');
@@ -160,6 +164,8 @@ void main() {
           'files': <Object>[],
         },
       ('POST', '/shares/50/save') => {'folder': dossier(61, 'Ma musique'), 'files': 1},
+      ('PATCH', '/folders/61') when bloque => null,
+      ('PATCH', '/folders/61') => dossier(61, 'Zouk', parent: (jsonDecode(req.body) as Map)['parentId'] as int, racine: 'musique'),
       ('PATCH', '/folders/60') => dossier(60, 'Makossa', parent: (jsonDecode(req.body) as Map)['parentId'] as int, racine: 'musique'),
       _ => null,
     };
@@ -293,6 +299,29 @@ void main() {
     await tester.tap(find.text('Annuler'));
     await tester.pumpAndSettle();
     expect(appels.last, 'PATCH /folders/60 {"parentId":$_recus}');
+    expect(find.text('Remis à sa place'), findsOneWidget);
+    await demonter(tester);
+  });
+
+  testWidgets('déplacement coupé au milieu : dit ce qui est parti, « Annuler » ne ramène que cela', (tester) async {
+    addTearDown(() => bloque = false);
+    bloque = true;
+    await monter(tester);
+    final ctx = tester.element(find.byType(FolderView));
+    SafeboxFolder d(int id) => SafeboxFolder.fromJson(dossier(id, 'D$id', recu: true));
+    final fini = moveItems(ctx, root: SafeboxRoot.recus, currentFolderId: _recus, files: const [], folders: [d(60), d(61)]);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Musique'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Déplacer ici'));
+    await tester.pumpAndSettle();
+    expect(await fini, isTrue);
+    expect(find.textContaining('Déjà déplacés vers Musique : 1 sur 2.'), findsOneWidget);
+    await tester.tap(find.text('Annuler'));
+    await tester.pumpAndSettle();
+    expect(appels, [
+      'PATCH /folders/60 {"parentId":5}', 'PATCH /folders/61 {"parentId":5}', 'PATCH /folders/60 {"parentId":$_recus}',
+    ]);
     expect(find.text('Remis à sa place'), findsOneWidget);
     await demonter(tester);
   });

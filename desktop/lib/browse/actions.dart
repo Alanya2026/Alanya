@@ -27,7 +27,7 @@ void showSnackActions(ScaffoldMessengerState messager, String texte, List<(Strin
       width: 560,
       duration: const Duration(seconds: 8),
       content: Row(children: [
-        Expanded(child: Text(texte, maxLines: 2, overflow: TextOverflow.ellipsis)),
+        Expanded(child: Text(texte, maxLines: 4, overflow: TextOverflow.ellipsis)),
         for (final (nom, action) in actions)
           TextButton(
             style: TextButton.styleFrom(foregroundColor: const Color(0xFFC5CAE9)),
@@ -442,18 +442,21 @@ Future<bool> moveItems(
   if (cible == null || !context.mounted) return false;
   final arrivee = cible;
   final nom = folderName(context, arrivee);
-  final (dossiersFaits, fichiersFaits) = (<SafeboxFolder>[], <SafeboxFile>[]);
+  // Ce qui est vraiment parti : « Annuler » ne ramène que cela, même après une
+  // coupure au milieu.
+  final retours = <Future<void> Function(int dossier)>[];
+  var parti = false;
   Future<void> annuler() async {
     try {
-      for (final d in dossiersFaits) {
-        await vault.api.updateSafeboxFolder(d.id, parentId: currentFolderId);
-      }
-      for (final f in fichiersFaits) {
-        await vault.api.updateSafeboxFile(f.id, folderId: currentFolderId);
+      while (retours.isNotEmpty) {
+        await retours.last(currentFolderId);
+        retours.removeLast();
       }
       messager.showSnackBar(SnackBar(content: Text(l.moveUndone), behavior: SnackBarBehavior.floating, width: 480));
     } catch (e) {
-      if (messager.mounted) showErrorSnack(messager.context, e);
+      if (messager.mounted) {
+        showSnackActions(messager, errorText(messager.context, e), [(l.moveUndo, () => unawaited(annuler()))]);
+      }
     }
     vault
       ..folderChanged(currentFolderId)
@@ -462,22 +465,34 @@ Future<bool> moveItems(
 
   try {
     for (final d in folders) {
-      await vault.api.updateSafeboxFolder(d.id, parentId: arrivee.id);
-      dossiersFaits.add(d);
+      Future<void> vers(int dossier) => vault.api.updateSafeboxFolder(d.id, parentId: dossier);
+      await vers(arrivee.id);
+      retours.add(vers);
+      parti = true;
     }
     for (final f in files) {
-      await vault.api.updateSafeboxFile(f.id, folderId: arrivee.id);
-      fichiersFaits.add(f);
+      Future<void> vers(int dossier) => vault.api.updateSafeboxFile(f.id, folderId: dossier);
+      await vers(arrivee.id);
+      retours.add(vers);
+      parti = true;
     }
     showSnackActions(messager, l.movedTo(nom), [
       if (onOpen != null) (l.open, () => onOpen(arrivee.root, arrivee.id)),
       (l.moveUndo, () => unawaited(annuler())),
     ]);
   } catch (e) {
-    if (context.mounted) showErrorSnack(context, e);
+    if (!parti) {
+      if (context.mounted) showErrorSnack(context, e);
+    } else if (messager.mounted) {
+      showSnackActions(
+        messager,
+        '${l.movedPartly(nom, retours.length, folders.length + files.length)}\n${errorText(messager.context, e)}',
+        [(l.moveUndo, () => unawaited(annuler()))],
+      );
+    }
   }
   vault.folderChanged(arrivee.id);
-  return dossiersFaits.isNotEmpty || fichiersFaits.isNotEmpty;
+  return parti;
 }
 
 /// Ajoute des fichiers à un album, sans copie.

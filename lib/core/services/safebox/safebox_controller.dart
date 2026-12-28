@@ -363,12 +363,20 @@ class SafeboxController extends ChangeNotifier {
       unawaited(forgetMusic());
     }
     _compte = id;
+    if (id != null) unawaited(offline.claim(id));
   }
 
   /// Le compte se déconnecte : sa musique s'arrête et s'oublie.
   Future<void> forgetMusic() async {
     await music.stop();
     await _repriseMusique?.clear();
+  }
+
+  /// Déconnexion voulue : ce que l'on a copié ici des envois reçus s'efface
+  /// aussi (jamais Téléchargements).
+  Future<void> forgetReceivedCopies() async {
+    await forgetMusic();
+    await offline.forget();
   }
 
   /// L'élément reçu derrière un morceau pas encore gardé.
@@ -1734,21 +1742,7 @@ class SafeboxController extends ChangeNotifier {
 
   /// Tous les fichiers d'un dossier, pages et sous-dossiers compris, dans
   /// l'ordre où ils s'affichent.
-  Future<List<SafeboxFile>> filesIn(int folderId) async {
-    final tous = <SafeboxFile>[];
-    final sousDossiers = <int>[];
-    int? suite;
-    do {
-      final p = await _api.fetchSafeboxFolder(folderId, cursor: suite);
-      tous.addAll(p.files);
-      if (suite == null) sousDossiers.addAll(p.folders.map((d) => d.id));
-      suite = p.nextCursor;
-    } while (suite != null);
-    for (final id in sousDossiers) {
-      tous.addAll(await filesIn(id));
-    }
-    return tous;
-  }
+  Future<List<SafeboxFile>> filesIn(int folderId) => _api.fetchSafeboxFilesUnder(folderId);
 
   /// Les types de fichiers d'un dossier, sous-dossiers compris.
   Future<Set<SafeboxFamily>> familiesIn(SafeboxFolder d) async {

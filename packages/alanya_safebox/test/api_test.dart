@@ -30,6 +30,18 @@ class _FauxHttp implements SafeboxHttp {
       SafeboxHttpException(kind.name, status, code: code, cause: cause);
 }
 
+class _Reponses extends _FauxHttp {
+  _Reponses(this.repondre) : super();
+  final Object? Function(String path, Map<String, String>? query) repondre;
+  final demandes = <String>[];
+
+  @override
+  Future<dynamic> send(String method, String path, {Map<String, String>? query, Object? body}) async {
+    demandes.add('$path $query');
+    return repondre(path, query);
+  }
+}
+
 void main() {
   test('les appels passent par SafeboxHttp avec la route, la requête et le corps', () async {
     final h = _FauxHttp(reponse: {'ok': true});
@@ -48,6 +60,35 @@ void main() {
     expect(h.appels[2].body, {
       'fps': ['a', 'b'],
     });
+  });
+
+  Map<String, dynamic> fichier(int id) => {'id': id, 'folderId': 1, 'name': '$id.mp3', 'family': 'audios'};
+
+  test('tout un dossier : une demande par tranche, sans doublon', () async {
+    final h = _Reponses((path, query) => query == null
+        ? {'files': [fichier(3), fichier(2)], 'nextCursor': 2}
+        : {'files': [fichier(2), fichier(1)], 'nextCursor': null});
+    final tous = await SafeboxClient(h).fetchSafeboxFilesUnder(7);
+    expect(tous.map((f) => f.id), [3, 2, 1]);
+    expect(h.demandes, ['/folders/7/all null', '/folders/7/all {cursor: 2}']);
+  });
+
+  test('tout un dossier, ancien serveur : dossier par dossier', () async {
+    final h = _Reponses((path, query) => switch (path) {
+          '/folders/7' => {
+              'folder': {'id': 7}, 'breadcrumbs': [], 'files': [fichier(1)], 'nextCursor': null,
+              'folders': [{'id': 8}],
+            },
+          '/folders/8' => {'folder': {'id': 8}, 'breadcrumbs': [], 'files': [fichier(2)], 'folders': [], 'nextCursor': null},
+          _ => throw SafeboxHttpException('absent', 404),
+        });
+    expect((await SafeboxClient(h).fetchSafeboxFilesUnder(7)).map((f) => f.id), [1, 2]);
+  });
+
+  test('tout un dossier : une coupure n’est pas un ancien serveur', () async {
+    final h = _Reponses((_, _) => throw SafeboxHttpException('coupure', 0));
+    await expectLater(SafeboxClient(h).fetchSafeboxFilesUnder(7), throwsA(isA<SafeboxHttpException>()));
+    expect(h.demandes.length, 1);
   });
 
   test('checkSafeboxBackup rend l’état de chaque empreinte', () async {

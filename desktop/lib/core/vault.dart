@@ -220,21 +220,7 @@ class Vault extends ChangeNotifier {
   Future<SafeboxFolderPage> folder(int id, {int? cursor}) => api.fetchSafeboxFolder(id, cursor: cursor);
 
   /// Tous les fichiers d'un dossier et de ses sous-dossiers (« Tout lire »).
-  Future<List<SafeboxFile>> filesUnder(int id) async {
-    final tous = <SafeboxFile>[];
-    final sous = <int>[];
-    int? suite;
-    do {
-      final p = await folder(id, cursor: suite);
-      tous.addAll(p.files);
-      if (suite == null) sous.addAll(p.folders.map((d) => d.id));
-      suite = p.nextCursor;
-    } while (suite != null);
-    for (final s in sous) {
-      tous.addAll(await filesUnder(s));
-    }
-    return tous;
-  }
+  Future<List<SafeboxFile>> filesUnder(int id) => api.fetchSafeboxFilesUnder(id);
 
   // ── Reçus (28/12/2026) ──
 

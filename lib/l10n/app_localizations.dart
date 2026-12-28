@@ -17596,6 +17596,18 @@ abstract class AppLocalizations {
   /// **'Remis à sa place'**
   String get safeboxMoveUndone;
 
+  /// No description provided for @safeboxMovedPartly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà déplacés vers {place} : {done} sur {total}.'**
+  String safeboxMovedPartly(String place, int done, int total);
+
+  /// No description provided for @safeboxSendLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limite : {max} fichiers par envoi. Le vôtre partira en {count} envois séparés.'**
+  String safeboxSendLimit(int max, int count);
+
   /// No description provided for @safeboxMoveAdvised.
   ///
   /// In fr, this message translates to:

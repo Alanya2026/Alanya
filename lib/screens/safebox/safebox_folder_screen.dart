@@ -729,9 +729,11 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
     // (un serveur sans Reçus ne sait pas les transmettre).
     final origines = <SafeboxFolder?>[];
     final morceaux = <(String?, List<SafeboxFile>)>[];
+    var decoupe = false;
     void ajouter(SafeboxFolder? d, String? nom, List<SafeboxFile> lot) {
       final parts = safeboxShareParts([(nom, lot)]);
       morceaux.addAll(parts);
+      if (parts.length > 1) decoupe = true;
       origines.addAll([for (final _ in parts) _c.hasReceivedRoot ? d : null]);
     }
 
@@ -764,6 +766,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
               asIs: _c.hasReceivedRoot && tous.any((f) => f.folderId != dossiers.single.id),
             )
           : null,
+      parts: decoupe ? morceaux.length : 0,
       unprotected: safeboxUnprotectedNames([for (final f in tous) (name: f.name, family: f.family)]),
       send: (ctx, ids, noSave) async {
         // Une vidéo H.265 qu'un membre ne lirait pas : demandée une par une,

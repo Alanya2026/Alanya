@@ -7,7 +7,8 @@
 //  réseau, l'écran du dossier se relit de là. Les morceaux eux-mêmes sont les
 //  copies habituelles d'un fichier reçu (`shares/…`) ; un morceau déjà dans
 //  Téléchargements n'est pas copié une deuxième fois. Désactiver, ou un envoi
-//  retiré par l'expéditeur, efface ces copies, jamais Téléchargements.
+//  retiré par l'expéditeur, efface ces copies, jamais Téléchargements. Se
+//  déconnecter, ou entrer avec un autre compte, les efface toutes.
 
 import 'dart:async';
 import 'dart:convert';
@@ -219,6 +220,49 @@ class SafeboxOfflineShares extends ChangeNotifier {
       s.presents
         ..clear()
         ..addAll(restent);
+    }
+    _prevenir();
+  }
+
+  /// Efface toutes les copies d'envois reçus : le compte s'en va.
+  Future<void> forget() => _ensuite(_oublier);
+
+  /// Le compte [id] vient de se connecter. Les copies d'un autre, dont la
+  /// session a fini sans déconnexion, s'effacent ; les siennes restent.
+  Future<void> claim(int id) => _ensuite(() async {
+        final f = File('${(await _baseDir()).path}/shares_owner');
+        final avant = await f.exists() ? int.tryParse(await f.readAsString()) : null;
+        if (avant == id) return;
+        if (avant != null) await _oublier();
+        await f.parent.create(recursive: true);
+        await f.writeAsString('$id', flush: true);
+      });
+
+  /// Un changement de compte après l'autre.
+  Future<void> _comptes = Future.value();
+
+  Future<void> _ensuite(Future<void> Function() f) => _comptes = _comptes.then((_) async {
+        try {
+          await f();
+        } catch (e) {
+          debugPrint('[Coffre] copies d\'envois reçus non effacées : $e');
+        }
+      });
+
+  Future<void> _oublier() async {
+    for (final s in _suivis.values) {
+      // Une copie en route s'arrête, et efface le morceau qui arrive.
+      s
+        ..ticket += 1
+        ..actif = false
+        ..enCours = false;
+    }
+    _suivis.clear();
+    _aEffacer.clear();
+    final base = (await _baseDir()).path;
+    for (final nom in const ['offline', 'shares']) {
+      final d = Directory('$base/$nom');
+      if (await d.exists()) await d.delete(recursive: true);
     }
     _prevenir();
   }

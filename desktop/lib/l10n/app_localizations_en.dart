@@ -1777,6 +1777,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get moveUndone => 'Put back';
 
   @override
+  String movedPartly(String place, int done, int total) {
+    return 'Already moved to $place: $done of $total.';
+  }
+
+  @override
   String get moveAdvised => 'Suggested';
 
   @override

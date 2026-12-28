@@ -4184,6 +4184,8 @@
   "safeboxMovedTo": "Moved to {place}",
   "safeboxMoveUndo": "Undo",
   "safeboxMoveUndone": "Put back",
+  "safeboxMovedPartly": "Already moved to {place}: {done} of {total}.",
+  "safeboxSendLimit": "Limit: {max} files per send. Yours will go out as {count} separate sends.",
   "safeboxMoveAdvised": "Suggested",
   "safeboxMoveNotSuitable": "Not suitable",
   "safeboxMoveOnly": "{root, select, photos{Photos only} videos{Videos only} documents{Documents only} other{Audio only}}",

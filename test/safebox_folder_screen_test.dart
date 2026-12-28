@@ -64,7 +64,7 @@ void main() {
         if (req.method == 'DELETE') {
           return http.Response(jsonEncode({'ok': true, 'trashed': 1}), 200, headers: {'content-type': 'application/json'});
         }
-        final sous = RegExp(r'/folders/(\d+)$').firstMatch(req.url.path);
+        final sous = RegExp(r'/folders/(\d+)(/all)?$').firstMatch(req.url.path);
         if (sous != null && sous.group(1) != '30') {
           final corps = {
             'folder': {'id': int.parse(sous.group(1)!), 'parentId': 30, 'root': root, 'name': 'Plage', 'depth': 2},

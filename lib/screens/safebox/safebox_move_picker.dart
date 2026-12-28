@@ -11,6 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/services/safebox/safebox_controller.dart';
+import '../../core/errors/app_error.dart';
+import '../../core/errors/error_presenter.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/common/app_bottom_sheet.dart';
@@ -61,41 +63,61 @@ Future<bool> safeboxMove(
     }
     final arrivee = cible;
     if (arrivee == null) return false;
-    Future<void> vers(int dossier) async {
-      for (final d in folders) {
-        await c.api.updateSafeboxFolder(d.id, parentId: dossier);
-      }
-      for (final f in files) {
-        await c.api.updateSafeboxFile(f.id, folderId: dossier);
+    final lieu = SafeboxController.folderLabel(arrivee, l10n);
+    // Ce qui est vraiment parti : « Annuler » ne ramène que cela, même après
+    // une coupure au milieu.
+    final retours = <Future<void> Function(int dossier)>[];
+    Future<void> annuler() async {
+      try {
+        while (retours.isNotEmpty) {
+          await retours.last(from);
+          retours.removeLast();
+        }
+        messager.showSnackBar(SnackBar(content: Text(l10n.safeboxMoveUndone)));
+      } catch (e) {
+        safeboxSnackActions(messager, presenterErreur(l10n, e, domaine: ErrorDomain.media), [
+          (l10n.safeboxMoveUndo, () => unawaited(annuler())),
+        ]);
       }
       unawaited(c.refreshOverview());
+      onUndone?.call();
     }
 
-    await vers(arrivee.id);
-    safeboxSnackActions(messager, l10n.safeboxMovedTo(SafeboxController.folderLabel(arrivee, l10n)), [
+    try {
+      for (final d in folders) {
+        Future<void> vers(int dossier) => c.api.updateSafeboxFolder(d.id, parentId: dossier);
+        await vers(arrivee.id);
+        retours.add(vers);
+      }
+      for (final f in files) {
+        Future<void> vers(int dossier) => c.api.updateSafeboxFile(f.id, folderId: dossier);
+        await vers(arrivee.id);
+        retours.add(vers);
+      }
+    } catch (e) {
+      if (retours.isEmpty) rethrow;
+      unawaited(c.refreshOverview());
+      safeboxSnackActions(
+        messager,
+        '${l10n.safeboxMovedPartly(lieu, retours.length, folders.length + files.length)}\n'
+        '${presenterErreur(l10n, e, domaine: ErrorDomain.media)}',
+        [(l10n.safeboxMoveUndo, () => unawaited(annuler()))],
+      );
+      return true;
+    }
+    unawaited(c.refreshOverview());
+    safeboxSnackActions(messager, l10n.safeboxMovedTo(lieu), [
       (
         l10n.safeboxOpen,
         () => unawaited(navigateur.push(
               MaterialPageRoute(builder: (_) => SafeboxFolderScreen(folderId: arrivee.id, root: arrivee.root)),
             )),
       ),
-      (
-        l10n.safeboxMoveUndo,
-        () async {
-          try {
-            await vers(from);
-            messager.showSnackBar(SnackBar(content: Text(l10n.safeboxMoveUndone)));
-          } catch (e) {
-            if (navigateur.mounted) safeboxShowError(navigateur.context, e);
-          }
-          onUndone?.call();
-        },
-      ),
+      (l10n.safeboxMoveUndo, () => unawaited(annuler())),
     ]);
     return true;
   } catch (e) {
     if (context.mounted) safeboxShowError(context, e);
-    // Une partie a pu partir : l'écran se relit.
     return true;
   }
 }

@@ -416,6 +416,7 @@
   "movedTo": "Moved to {place}",
   "moveUndo": "Undo",
   "moveUndone": "Put back",
+  "movedPartly": "Already moved to {place}: {done} of {total}.",
   "moveAdvised": "Suggested",
   "moveNotSuitable": "Not suitable",
   "moveOnly": "{root, select, photos{Photos only} videos{Videos only} documents{Documents only} other{Audio only}}",

@@ -2582,6 +2582,12 @@ abstract class AppLocalizations {
   /// **'Remis à sa place'**
   String get moveUndone;
 
+  /// No description provided for @movedPartly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Déjà déplacés vers {place} : {done} sur {total}.'**
+  String movedPartly(String place, int done, int total);
+
   /// No description provided for @moveAdvised.
   ///
   /// In fr, this message translates to:

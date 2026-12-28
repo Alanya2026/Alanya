@@ -84,6 +84,44 @@ mixin SafeboxCalls {
         await _json('GET', '/folders/$folderId', query: cursor == null ? null : {'cursor': '$cursor'}),
       );
 
+  /// Tous les fichiers d'un dossier et de ses sous-dossiers, dans l'ordre où
+  /// on les voit : une demande par tranche de 500. Un serveur d'avant le
+  /// 28/12/2026 ne connaît pas cette route : dossier par dossier.
+  Future<List<SafeboxFile>> fetchSafeboxFilesUnder(int folderId) async {
+    final tous = <int, SafeboxFile>{};
+    int? suite;
+    try {
+      do {
+        final r = await _json('GET', '/folders/$folderId/all', query: suite == null ? null : {'cursor': '$suite'});
+        for (final f in r['files'] as List) {
+          final fichier = SafeboxFile.fromJson(Map<String, dynamic>.from(f as Map));
+          tous[fichier.id] = fichier;
+        }
+        suite = r['nextCursor'] as int?;
+      } while (suite != null);
+      return tous.values.toList();
+    } on SafeboxHttpException catch (e) {
+      if (e.statusCode != 404) rethrow;
+      return _parDossier(folderId);
+    }
+  }
+
+  Future<List<SafeboxFile>> _parDossier(int folderId) async {
+    final tous = <SafeboxFile>[];
+    final sousDossiers = <int>[];
+    int? suite;
+    do {
+      final p = await fetchSafeboxFolder(folderId, cursor: suite);
+      tous.addAll(p.files);
+      if (suite == null) sousDossiers.addAll(p.folders.map((d) => d.id));
+      suite = p.nextCursor;
+    } while (suite != null);
+    for (final id in sousDossiers) {
+      tous.addAll(await _parDossier(id));
+    }
+    return tous;
+  }
+
   /// Les albums de l'accueil en une demande : les derniers remplis.
   Future<List<SafeboxRecentAlbum>> fetchSafeboxRecentAlbums({int limit = 3}) async =>
       SafeboxRecentAlbum.listFromJson(await _json('GET', '/albums/recent', query: {'limit': '$limit'}));

@@ -1628,11 +1628,17 @@ class _AuthWrapperState extends State<AuthWrapper> with WidgetsBindingObserver {
     final privacy = Provider.of<PrivacyPrefsService>(context, listen: false);
     final biometric = Provider.of<BiometricLockService>(context, listen: false);
     final auth = Provider.of<AuthProvider>(context, listen: false);
+    final coffre = Provider.of<SafeboxController>(context, listen: false);
     final userId = auth.currentUser?.alanyaID;
     try {
       await chat.clearLocalSession();
     } catch (e) {
       debugPrint('[AuthWrapper] clearLocalSession chat échoué: $e');
+    }
+    try {
+      await coffre.forgetReceivedCopies();
+    } catch (e) {
+      debugPrint('[AuthWrapper] copies du coffre non effacées: $e');
     }
     try {
       await cache.clearSession();

@@ -19,6 +19,7 @@ import '../../core/utils/conversation_display.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/chat_provider.dart';
 import '../../widgets/common/common.dart';
+import 'safebox_received_list.dart';
 import 'safebox_share_widgets.dart';
 import 'safebox_widgets.dart';
 
@@ -30,7 +31,8 @@ import 'safebox_widgets.dart';
 /// [unprotected] : les noms de ceux qu'« Empêcher l'enregistrement » ne
 /// protège pas (documents, audios). [allowNoSave] faux : pas de case (« Envoyer
 /// ailleurs » garde le choix du premier envoi). [folder] : c'est un dossier
-/// entier qui part, l'écran montre ce qu'il contient.
+/// entier qui part, l'écran montre ce qu'il contient. [parts] : plus de 500
+/// fichiers, l'écran annonce la limite et le nombre d'envois (0 : pas découpé).
 Future<int?> sendSafeboxToConversations(
   BuildContext context, {
   required SafeboxFile file,
@@ -38,6 +40,7 @@ Future<int?> sendSafeboxToConversations(
   List<String> unprotected = const [],
   bool allowNoSave = true,
   SafeboxFolderToSend? folder,
+  int parts = 0,
   required SafeboxConversationsSend send,
 }) async {
   final r = await Navigator.push<(int, List<int>)>(
@@ -49,6 +52,7 @@ Future<int?> sendSafeboxToConversations(
         unprotected: unprotected,
         allowNoSave: allowNoSave,
         folder: folder,
+        parts: parts,
         send: send,
       ),
     ),
@@ -118,6 +122,7 @@ class SafeboxChatPickerScreen extends StatefulWidget {
     this.unprotected = const [],
     this.allowNoSave = true,
     this.folder,
+    this.parts = 0,
     required this.send,
   });
   final SafeboxFile file;
@@ -125,6 +130,7 @@ class SafeboxChatPickerScreen extends StatefulWidget {
   final List<String> unprotected;
   final bool allowNoSave;
   final SafeboxFolderToSend? folder;
+  final int parts;
   final SafeboxConversationsSend send;
 
   @override
@@ -200,6 +206,11 @@ class _SafeboxChatPickerScreenState extends State<SafeboxChatPickerScreen> {
                     : formatBytes(f.plainBytes, l10n),
               ),
             ),
+            if (widget.parts > 1)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
+                child: safeboxShareInfoLine(context, l10n.safeboxSendLimit(kSafeboxShareMaxItems, widget.parts)),
+              ),
             if (widget.allowNoSave)
               SafeboxNoSaveSwitch(
                 value: _sansEnregistrement,

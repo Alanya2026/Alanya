@@ -15,6 +15,7 @@ import 'package:talky_flutter/l10n/app_localizations.dart';
 import 'package:talky_flutter/screens/safebox/safebox_folder_screen.dart';
 import 'package:talky_flutter/screens/safebox/safebox_free_up_screen.dart';
 import 'package:talky_flutter/screens/safebox/safebox_keep_sheet.dart';
+import 'package:talky_flutter/screens/safebox/safebox_move_picker.dart';
 import 'package:talky_flutter/screens/safebox/safebox_music_widgets.dart';
 import 'package:talky_flutter/screens/safebox/safebox_received_widgets.dart';
 import 'package:talky_flutter/screens/safebox/safebox_shared_listen.dart';
@@ -78,6 +79,9 @@ void main() {
         'sender': {'id': 3, 'name': 'Paul'}, 'createdAt': '2026-12-28T13:20:00Z', 'cover': [],
       };
 
+  /// Le dossier que le serveur refuse de déplacer.
+  int? bloque;
+
   /// Où le serveur dit que se trouve le fichier gardé seul (null : ancien serveur).
   String? racineGardee;
 
@@ -115,6 +119,7 @@ void main() {
           });
         }
         if (dossier != null && req.method == 'PATCH') {
+          if ('/folders/$bloque' == chemin) return rendre({'error': 'non', 'code': 'SAFEBOX_NAME_TAKEN'}, 409);
           return rendre({'id': int.parse(dossier[1]!), 'parentId': corps['parentId'], 'root': 'musique', 'name': 'x', 'depth': 1});
         }
         if (dossier != null) {
@@ -314,6 +319,43 @@ void main() {
     expect((demandes.last.$1, demandes.last.$2['parentId']), ('PATCH /folders/40', 18));
     expect(find.text(fr.safeboxMoveUndone), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('déplacement coupé au milieu : dit ce qui est parti, « Annuler » ne ramène que cela', (tester) async {
+    addTearDown(() => bloque = null);
+    bloque = 41;
+    SafeboxFolder d(int id, {SafeboxRoot racine = SafeboxRoot.recus, int? parent = 18}) =>
+        SafeboxFolder(id: id, parentId: parent, root: racine, name: parent == null ? null : 'D$id', depth: 1);
+    var relu = 0;
+    await monter(
+      tester,
+      Scaffold(
+        body: Builder(
+          builder: (ctx) => TextButton(
+            onPressed: () => safeboxMove(ctx,
+                folders: [d(40), d(41), d(42)], from: 18, root: SafeboxRoot.recus,
+                to: d(17, racine: SafeboxRoot.musique, parent: null), onUndone: () => relu += 1),
+            child: const Text('ranger'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('ranger'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(fr.safeboxMovedPartly('Musique', 1, 3)), findsOneWidget);
+    expect(demandes.map((x) => x.$1), ['PATCH /folders/40', 'PATCH /folders/41']);
+    // La remise en place échoue une fois : « Annuler » reste proposé.
+    bloque = 40;
+    await tester.tap(find.text(fr.safeboxMoveUndo));
+    await tester.pumpAndSettle();
+    expect(find.text(fr.safeboxMoveUndone), findsNothing);
+    bloque = null;
+    await tester.tap(find.text(fr.safeboxMoveUndo));
+    await tester.pumpAndSettle();
+    expect((demandes.last.$1, demandes.last.$2['parentId']), ('PATCH /folders/40', 18));
+    expect(demandes.length, 4);
+    expect(find.text(fr.safeboxMoveUndone), findsOneWidget);
+    expect(relu, 2);
   });
 
   testWidgets('« Laisser ici » ne repose pas la question', (tester) async {

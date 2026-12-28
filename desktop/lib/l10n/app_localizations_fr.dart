@@ -1793,6 +1793,11 @@ class AppLocalizationsFr extends AppLocalizations {
   String get moveUndone => 'Remis à sa place';
 
   @override
+  String movedPartly(String place, int done, int total) {
+    return 'Déjà déplacés vers $place : $done sur $total.';
+  }
+
+  @override
   String get moveAdvised => 'Conseillé';
 
   @override

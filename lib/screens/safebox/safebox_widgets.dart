@@ -240,7 +240,7 @@ void safeboxSnackActions(ScaffoldMessengerState messenger, String message, List<
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-                child: Text(message, maxLines: 3, overflow: TextOverflow.ellipsis),
+                child: Text(message, maxLines: 5, overflow: TextOverflow.ellipsis),
               ),
             ),
             for (final (label, action) in actions)
