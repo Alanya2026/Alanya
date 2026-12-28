@@ -6,7 +6,8 @@
 //
 //  21/12/2026 : en tête, comme la maquette de l'écran Réglages, « Mon offre »
 //  (l'abonnement et son renouvellement) et « Ma consommation » (l'espace, et
-//  les téléchargements du mois face à la limite).
+//  les téléchargements du mois face à la limite) ; 29/12/2026 : puis
+//  « Compression C8x ».
 
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
@@ -25,6 +26,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
 import '../profile/connected_devices_screen.dart';
 import 'safebox_backup_screens.dart';
+import 'safebox_c8x_screen.dart';
 import 'safebox_pin_screens.dart';
 import 'safebox_style.dart';
 import 'safebox_usage_screen.dart';
@@ -82,7 +84,7 @@ class _SafeboxSettingsScreenState extends State<SafeboxSettingsScreen> {
               children: [
                 const _EnTeteProfil(),
                 AppSpacing.vGapLg,
-                const SafeboxRowGroup(rows: [_MonOffre(), _MaConsommation()]),
+                const SafeboxRowGroup(rows: [_MonOffre(), _MaConsommation(), SafeboxC8xRow()]),
                 SafeboxRowGroup(
                   title: l10n.safeboxSettingsSecurity,
                   rows: [

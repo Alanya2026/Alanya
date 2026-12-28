@@ -2738,7 +2738,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String compressingVideo(int percent) {
-    return 'Compressing… $percent%';
+    return 'C8x compression… $percent%';
   }
 
   @override
@@ -9446,7 +9446,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safeboxBackupWifiOnly => 'Wi-Fi only';
 
   @override
-  String get safeboxBackupChargingOnly => 'Compress only while charging';
+  String get safeboxBackupChargingOnly => 'C8x compression only while charging';
 
   @override
   String get safeboxBackupRulesNote =>
@@ -10096,8 +10096,8 @@ class AppLocalizationsEn extends AppLocalizations {
       count,
       locale: localeName,
       other:
-          'Couldn\'t compress $count files: they\'re being sent in Original.',
-      one: 'Couldn\'t compress “$name”: it\'s being sent in Original.',
+          'C8x compression failed for $count files: they\'re being sent in Original.',
+      one: 'C8x compression failed for “$name”: it\'s being sent in Original.',
     );
     return '$_temp0';
   }
@@ -10964,7 +10964,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeboxCompressNothingToGain =>
-      'Already light: compressing would save almost nothing.';
+      'Already light: C8x compression would save almost nothing.';
 
   @override
   String get e2eeMessageEnAttente => '🔒 Waiting for this message…';
@@ -11029,7 +11029,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String safeboxCompressing(int percent) {
-    return 'Compressing… $percent% · keep Alanya open';
+    return 'C8x compression… $percent% · keep Alanya open';
   }
 
   @override
@@ -11092,7 +11092,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeboxBackupChargingWhy =>
-      'Compressing uses a lot of battery and makes the phone hot.';
+      'C8x compression uses a lot of battery and makes the phone hot.';
 
   @override
   String get safeboxBackupChargingOff =>
@@ -11598,20 +11598,20 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String safeboxCompressionTimes(int n) {
-    return '$n× lighter thanks to compression';
+    return '$n× lighter thanks to C8x compression';
   }
 
   @override
   String safeboxCompressionPercent(int p) {
-    return '$p% lighter thanks to compression';
+    return '$p% lighter thanks to C8x compression';
   }
 
   @override
-  String get safeboxCompressionTitle => 'What compression saves you';
+  String get safeboxCompressionTitle => 'What C8x compression saves you';
 
   @override
   String get safeboxCompressionIntro =>
-      'When you add photos and videos in HD or Compressed, they take up less space in your SafeBox.';
+      'When you add photos and videos in HD or Compressed, C8x compression makes them lighter, so they take up less space in your SafeBox.';
 
   @override
   String get safeboxCompressionIfOriginal =>
@@ -11636,6 +11636,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get safeboxGotIt => 'Got it';
+
+  @override
+  String get safeboxC8xTitle => 'C8x compression';
+
+  @override
+  String get safeboxC8xRowHint =>
+      'Your photos and videos, 8 to 17 times lighter';
+
+  @override
+  String get safeboxC8xHeading => 'What C8x compression changes for you';
+
+  @override
+  String get safeboxC8xIntro =>
+      'Never run out of space on your phone again. With our *C8x* technology, your photos and videos become *8 to 17 times lighter*, while staying as sharp as the originals.';
+
+  @override
+  String get safeboxC8xExample =>
+      '*A concrete example:* A heavy 170 MB video now takes only 10 MB.';
+
+  @override
+  String get safeboxC8xResult =>
+      '*The result:* Your *25 GB* of secure space is enough to back up as much as *425 GB* of memories.';
+
+  @override
+  String get safeboxC8xHowTitle => 'How can 25 GB hold up to 425 GB?';
+
+  @override
+  String get safeboxC8xHowBody =>
+      'Before being encrypted and stored safely on our servers, your files go through our smart C8x algorithm. It removes all the unnecessary weight from your photos, videos and audio files, with no loss visible to the naked eye. You gain a huge amount of space without sacrificing your memories.';
 
   @override
   String get safeboxDownloadsMonthTitle => 'Downloads this month';

@@ -5041,7 +5041,7 @@ abstract class AppLocalizations {
   /// No description provided for @compressingVideo.
   ///
   /// In fr, this message translates to:
-  /// **'Compression… {percent} %'**
+  /// **'Compression C8x… {percent} %'**
   String compressingVideo(int percent);
 
   /// No description provided for @filesSkippedTooLarge.
@@ -16081,7 +16081,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxBackupChargingOnly.
   ///
   /// In fr, this message translates to:
-  /// **'Compresser seulement pendant la charge'**
+  /// **'Compression C8x seulement pendant la charge'**
   String get safeboxBackupChargingOnly;
 
   /// No description provided for @safeboxBackupRulesNote.
@@ -16921,7 +16921,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxCompressionFailed.
   ///
   /// In fr, this message translates to:
-  /// **'{count, plural, =1{Compression impossible pour « {name} » : il part en Original.} other{Compression impossible pour {count} fichiers : ils partent en Original.}}'**
+  /// **'{count, plural, =1{Compression C8x impossible pour « {name} » : il part en Original.} other{Compression C8x impossible pour {count} fichiers : ils partent en Original.}}'**
   String safeboxCompressionFailed(int count, String name);
 
   /// No description provided for @safeboxTransfers.
@@ -18181,7 +18181,7 @@ abstract class AppLocalizations {
   /// Feuille de compression : le fichier est déjà sous les réglages des discussions (vidéo reçue par WhatsApp, image réduite…).
   ///
   /// In fr, this message translates to:
-  /// **'Déjà léger : la compression n\'y gagnerait presque rien.'**
+  /// **'Déjà léger : la compression C8x n\'y gagnerait presque rien.'**
   String get safeboxCompressNothingToGain;
 
   /// Message chiffré que cet appareil n'a pas (encore) pu déchiffrer.
@@ -18289,7 +18289,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxCompressing.
   ///
   /// In fr, this message translates to:
-  /// **'Compression… {percent} % · gardez Alanya ouvert'**
+  /// **'Compression C8x… {percent} % · gardez Alanya ouvert'**
   String safeboxCompressing(int percent);
 
   /// No description provided for @safeboxAlreadyAdding.
@@ -18355,7 +18355,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxBackupChargingWhy.
   ///
   /// In fr, this message translates to:
-  /// **'Compresser use beaucoup la batterie et fait chauffer le téléphone.'**
+  /// **'La compression C8x use beaucoup la batterie et fait chauffer le téléphone.'**
   String get safeboxBackupChargingWhy;
 
   /// No description provided for @safeboxBackupChargingOff.
@@ -19147,25 +19147,25 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxCompressionTimes.
   ///
   /// In fr, this message translates to:
-  /// **'{n} fois moins lourd grâce à la compression'**
+  /// **'{n} fois moins lourd grâce à la compression C8x'**
   String safeboxCompressionTimes(int n);
 
   /// No description provided for @safeboxCompressionPercent.
   ///
   /// In fr, this message translates to:
-  /// **'{p} % plus léger grâce à la compression'**
+  /// **'{p} % plus léger grâce à la compression C8x'**
   String safeboxCompressionPercent(int p);
 
   /// No description provided for @safeboxCompressionTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Ce que la compression vous fait gagner'**
+  /// **'Ce que la compression C8x vous fait gagner'**
   String get safeboxCompressionTitle;
 
   /// No description provided for @safeboxCompressionIntro.
   ///
   /// In fr, this message translates to:
-  /// **'Quand vous ajoutez des photos et des vidéos en HD ou en Compressé, elles prennent moins de place dans votre coffre.'**
+  /// **'Quand vous ajoutez des photos et des vidéos en HD ou en Compressé, la compression C8x les allège : elles prennent moins de place dans votre coffre.'**
   String get safeboxCompressionIntro;
 
   /// No description provided for @safeboxCompressionIfOriginal.
@@ -19203,6 +19203,54 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'J\'ai compris'**
   String get safeboxGotIt;
+
+  /// No description provided for @safeboxC8xTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compression C8x'**
+  String get safeboxC8xTitle;
+
+  /// No description provided for @safeboxC8xRowHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos photos et vidéos, 8 à 17 fois plus légères'**
+  String get safeboxC8xRowHint;
+
+  /// No description provided for @safeboxC8xHeading.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce que la compression C8x change pour vous'**
+  String get safeboxC8xHeading;
+
+  /// No description provided for @safeboxC8xIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ne manquez plus jamais de place sur votre téléphone. Grâce à notre technologie *C8x*, vos photos et vidéos deviennent *8 à 17 fois plus légères*, tout en restant aussi nettes qu\'à l\'origine.'**
+  String get safeboxC8xIntro;
+
+  /// No description provided for @safeboxC8xExample.
+  ///
+  /// In fr, this message translates to:
+  /// **'*Exemple concret :* Une vidéo lourde de 170 Mo ne pèse plus que 10 Mo.'**
+  String get safeboxC8xExample;
+
+  /// No description provided for @safeboxC8xResult.
+  ///
+  /// In fr, this message translates to:
+  /// **'*Le résultat :* Vos *25 Go* d\'espace sécurisé suffisent pour sauvegarder jusqu\'à *425 Go* de souvenirs.'**
+  String get safeboxC8xResult;
+
+  /// No description provided for @safeboxC8xHowTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment 25 Go peuvent-ils contenir jusqu\'à 425 Go ?'**
+  String get safeboxC8xHowTitle;
+
+  /// No description provided for @safeboxC8xHowBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avant d\'être chiffrés et mis à l\'abri sur nos serveurs, vos fichiers passent par notre algorithme intelligent C8x. Il élimine tout le poids inutile de vos photos, vidéos et audios sans aucune perte visible à l\'œil nu. Vous gagnez un espace immense, sans sacrifier vos souvenirs.'**
+  String get safeboxC8xHowBody;
 
   /// No description provided for @safeboxDownloadsMonthTitle.
   ///

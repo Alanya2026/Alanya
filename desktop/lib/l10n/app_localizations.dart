@@ -1955,13 +1955,13 @@ abstract class AppLocalizations {
   /// No description provided for @compressionTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Ce que la compression vous fait gagner'**
+  /// **'Ce que la compression C8x vous fait gagner'**
   String get compressionTitle;
 
   /// No description provided for @compressionIntro.
   ///
   /// In fr, this message translates to:
-  /// **'Quand vous ajoutez des photos et des vidéos en HD ou en Compressé, elles prennent moins de place dans votre coffre.'**
+  /// **'Quand vous ajoutez des photos et des vidéos en HD ou en Compressé, la compression C8x les allège : elles prennent moins de place dans votre coffre.'**
   String get compressionIntro;
 
   /// No description provided for @compressionIfOriginal.
@@ -1997,13 +1997,13 @@ abstract class AppLocalizations {
   /// No description provided for @compressionTimes.
   ///
   /// In fr, this message translates to:
-  /// **'{n} fois moins lourd grâce à la compression'**
+  /// **'{n} fois moins lourd grâce à la compression C8x'**
   String compressionTimes(int n);
 
   /// No description provided for @compressionPercent.
   ///
   /// In fr, this message translates to:
-  /// **'{p} % plus léger grâce à la compression'**
+  /// **'{p} % plus léger grâce à la compression C8x'**
   String compressionPercent(int p);
 
   /// No description provided for @gotIt.

@@ -19,13 +19,13 @@ void main() {
   final en = lookupAppLocalizations(const Locale('en'));
 
   test('dès 2 fois : « N fois moins lourd », arrondi vers le bas', () {
-    expect(safeboxCompressionLabel(fr, _q(400, 1600)), '4 fois moins lourd grâce à la compression');
-    expect(safeboxCompressionLabel(fr, _q(400, 1000)), '2 fois moins lourd grâce à la compression');
-    expect(safeboxCompressionLabel(en, _q(400, 1600)), '4× lighter thanks to compression');
+    expect(safeboxCompressionLabel(fr, _q(400, 1600)), '4 fois moins lourd grâce à la compression C8x');
+    expect(safeboxCompressionLabel(fr, _q(400, 1000)), '2 fois moins lourd grâce à la compression C8x');
+    expect(safeboxCompressionLabel(en, _q(400, 1600)), '4× lighter thanks to C8x compression');
   });
 
   test('sous 2 fois : en pour cent', () {
-    expect(safeboxCompressionLabel(fr, _q(650, 1000)), '35 % plus léger grâce à la compression');
+    expect(safeboxCompressionLabel(fr, _q(650, 1000)), '35 % plus léger grâce à la compression C8x');
   });
 
   test('rien de visible, ancien serveur ou coffre vide : pas de bouton', () {

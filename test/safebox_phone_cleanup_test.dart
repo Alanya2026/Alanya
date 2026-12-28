@@ -114,6 +114,21 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  testWidgets('réglages : « Compression C8x » sous « Ma consommation », puis son explication', (tester) async {
+    await monter(tester, const SafeboxSettingsScreen());
+    final ligne = find.text(fr.safeboxC8xTitle);
+    expect(tester.getTopLeft(ligne).dy, greaterThan(tester.getTopLeft(find.text(fr.safeboxUsageTitle)).dy));
+    expect(tester.getTopLeft(ligne).dy, lessThan(tester.getTopLeft(find.text(fr.safeboxPinTitle)).dy));
+    await tester.tap(ligne);
+    await tester.pumpAndSettle();
+    expect(find.text('Ce que la compression C8x change pour vous'), findsOneWidget);
+    expect(find.textContaining('8 à 17 fois plus légères', findRichText: true), findsOneWidget);
+    expect(find.text("Comment 25 Go peuvent-ils contenir jusqu'à 425 Go ?"), findsOneWidget);
+    // Les étoiles du gras ne s'affichent pas.
+    expect(find.textContaining('*', findRichText: true), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('réglages : les trois choix expliqués, le choix gardé', (tester) async {
     await monter(tester, const SafeboxSettingsScreen());
     // Refonte du 21/12/2026 : les trois choix sont plus bas, sous le profil

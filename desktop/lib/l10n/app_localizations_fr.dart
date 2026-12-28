@@ -1346,11 +1346,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get compressionTitle => 'Ce que la compression vous fait gagner';
+  String get compressionTitle => 'Ce que la compression C8x vous fait gagner';
 
   @override
   String get compressionIntro =>
-      'Quand vous ajoutez des photos et des vidéos en HD ou en Compressé, elles prennent moins de place dans votre coffre.';
+      'Quand vous ajoutez des photos et des vidéos en HD ou en Compressé, la compression C8x les allège : elles prennent moins de place dans votre coffre.';
 
   @override
   String get compressionIfOriginal => 'Si tout était en qualité originale';
@@ -1374,12 +1374,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String compressionTimes(int n) {
-    return '$n fois moins lourd grâce à la compression';
+    return '$n fois moins lourd grâce à la compression C8x';
   }
 
   @override
   String compressionPercent(int p) {
-    return '$p % plus léger grâce à la compression';
+    return '$p % plus léger grâce à la compression C8x';
   }
 
   @override

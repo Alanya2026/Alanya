@@ -2647,7 +2647,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String compressingVideo(int percent) {
-    return '正在压缩… $percent%';
+    return 'C8x 压缩中… $percent%';
   }
 
   @override
@@ -8984,7 +8984,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxBackupWifiOnly => '仅限 Wi-Fi';
 
   @override
-  String get safeboxBackupChargingOnly => '仅在充电时压缩';
+  String get safeboxBackupChargingOnly => '仅在充电时进行 C8x 压缩';
 
   @override
   String get safeboxBackupRulesNote => '原始质量超过 1 GB 的视频将以 HD 上传。之后更改质量只影响后续文件。';
@@ -9536,7 +9536,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '无法压缩 $count 个文件（如「$name」），将以原始质量发送。',
+      other: '$count 个文件（如「$name」）无法进行 C8x 压缩，将以原始质量发送。',
     );
     return '$_temp0';
   }
@@ -10323,7 +10323,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxVideoUnreadable => '此视频无法在此播放。请尝试“打开方式…”。';
 
   @override
-  String get safeboxCompressNothingToGain => '文件已经很小：压缩几乎没有效果。';
+  String get safeboxCompressNothingToGain => '文件已经很小：C8x 压缩几乎没有效果。';
 
   @override
   String get e2eeMessageEnAttente => '🔒 正在等待此消息…';
@@ -10382,7 +10382,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String safeboxCompressing(int percent) {
-    return '正在压缩… $percent% · 请保持 Alanya 打开';
+    return 'C8x 压缩中… $percent% · 请保持 Alanya 打开';
   }
 
   @override
@@ -10429,7 +10429,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxBackupChargingOnlyAll => '所有内容均为高清或压缩：应用关闭时，备份只在手机充电时进行。';
 
   @override
-  String get safeboxBackupChargingWhy => '压缩非常耗电，并会使手机发热。';
+  String get safeboxBackupChargingWhy => 'C8x 压缩非常耗电，并会使手机发热。';
 
   @override
   String get safeboxBackupChargingOff => '已关闭：高清或压缩的照片和视频随时压缩，即使使用电池。';
@@ -10895,19 +10895,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String safeboxCompressionTimes(int n) {
-    return '压缩后体积仅为原来的 1/$n';
+    return 'C8x 压缩后体积仅为原来的 1/$n';
   }
 
   @override
   String safeboxCompressionPercent(int p) {
-    return '压缩后节省 $p%';
+    return 'C8x 压缩后节省 $p%';
   }
 
   @override
-  String get safeboxCompressionTitle => '压缩为您节省的空间';
+  String get safeboxCompressionTitle => 'C8x 压缩为您节省的空间';
 
   @override
-  String get safeboxCompressionIntro => '以 HD 或压缩画质添加照片和视频时，它们在保险箱中占用的空间更少。';
+  String get safeboxCompressionIntro =>
+      '以 HD 或压缩画质添加照片和视频时，C8x 压缩会减小其体积，它们在保险箱中占用的空间更少。';
 
   @override
   String get safeboxCompressionIfOriginal => '如果全部为原始画质';
@@ -10930,6 +10931,32 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxGotIt => '知道了';
+
+  @override
+  String get safeboxC8xTitle => 'C8x 压缩';
+
+  @override
+  String get safeboxC8xRowHint => '您的照片和视频体积缩小 8 到 17 倍';
+
+  @override
+  String get safeboxC8xHeading => 'C8x 压缩为您带来的改变';
+
+  @override
+  String get safeboxC8xIntro =>
+      '手机空间不再不足。借助我们的 *C8x* 技术，您的照片和视频体积可*缩小 8 到 17 倍*，同时保持与原件一样清晰。';
+
+  @override
+  String get safeboxC8xExample => '*具体示例：*一个 170 MB 的大视频只需 10 MB。';
+
+  @override
+  String get safeboxC8xResult => '*结果：*您的 *25 GB* 安全空间足以保存多达 *425 GB* 的回忆。';
+
+  @override
+  String get safeboxC8xHowTitle => '25 GB 如何容纳多达 425 GB？';
+
+  @override
+  String get safeboxC8xHowBody =>
+      '在加密并安全存放到我们的服务器之前，您的文件会经过我们的智能 C8x 算法。它会去除照片、视频和音频中所有多余的体积，肉眼看不出任何损失。您获得巨大的空间，而无需牺牲回忆。';
 
   @override
   String get safeboxDownloadsMonthTitle => '本月下载';
