@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'desktop_api.dart';
 import 'music_backend.dart';
@@ -45,6 +46,7 @@ class Vault extends ChangeNotifier {
       calls: api,
       albumsRoot: () => _overview?.rootIds[SafeboxRoot.albums],
     );
+    unawaited(_relireVolume());
     _fin = uploads.completed.listen(_arrive);
     _finSauvegarde = uploads.completedJobs.listen((e) {
       final cle = e.job.backupKey;
@@ -233,14 +235,48 @@ class Vault extends ChangeNotifier {
     return tous;
   }
 
-  /// Le lecteur de musique (lot 4) : chaque morceau se lit en continu depuis
-  /// le coffre, comme dans la visionneuse.
+  /// Au-delà, un audio (un long enregistrement) se lit en continu, sans
+  /// attendre tout le fichier. En deçà, il est gardé sur l'ordinateur : pas de
+  /// coupure sur une ligne lente, et le réécouter ne compte pas dans la limite
+  /// du mois (28/12/2026).
+  static const int kMusicKeptMaxBytes = 32 << 20;
+
+  Future<String> _adresseMusique(SafeboxFile f) async {
+    final garde = await downloads.cached(f);
+    if (garde != null) return garde.path;
+    if (f.plainBytes > kMusicKeptMaxBytes) return (await streams.open(f)).toString();
+    return (await downloads.fetch(f)).path;
+  }
+
+  static const _cleVolume = 'coffre_music_volume';
+
+  Future<void> setMusicVolume(double v) async {
+    await music.setVolume(v);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble(_cleVolume, music.volume);
+  }
+
+  Future<void> _relireVolume() async {
+    try {
+      final v = (await SharedPreferences.getInstance()).getDouble(_cleVolume);
+      // Muet au dernier arrêt : on ne repart pas sans son.
+      if (v != null && v > 0 && !_magasin.closed) await music.setVolume(v);
+    } catch (e) {
+      debugPrint('[Coffre] volume non relu : $e');
+    }
+  }
+
+  /// Le lecteur de musique (lot 4).
   final SafeboxAudioBackend Function() _moteurAudio;
 
   late final SafeboxMusicPlayer music = SafeboxMusicPlayer(
-    source: (f) async => (await streams.open(f)).toString(),
-    release: (a) => streams.release(Uri.parse(a)),
-    prefetch: false,
+    source: _adresseMusique,
+    release: (a) {
+      if (a.startsWith('http://127.0.0.1')) streams.release(Uri.parse(a));
+    },
+    prepare: (f) async {
+      if (f.plainBytes <= kMusicKeptMaxBytes) await downloads.fetch(f);
+    },
     backend: _moteurAudio,
   );
 
@@ -333,6 +369,8 @@ class Vault extends ChangeNotifier {
 
   /// « Vider » : les copies en clair partent ; elles se retéléchargent au besoin.
   Future<void> clearKept() async {
+    // Un morceau ouvert ne s'efface pas sous Windows.
+    if (music.active) await music.stop();
     final base = await _baseDir();
     for (final d in _gardes(base)) {
       if (await d.exists()) await d.delete(recursive: true);

@@ -88,6 +88,37 @@ class AppLocalizationsFr extends AppLocalizations {
   String get musicError => 'Ce morceau ne peut pas être lu.';
 
   @override
+  String musicPreparingPercent(int percent) {
+    return 'Préparation du morceau… $percent %';
+  }
+
+  @override
+  String get musicErrorNetwork =>
+      'Connexion perdue. Appuyez sur Lecture pour réessayer.';
+
+  @override
+  String get musicErrorLimit =>
+      'Limite de téléchargement atteinte. Réessayez plus tard.';
+
+  @override
+  String get musicErrorOther =>
+      'Lecture impossible pour le moment. Appuyez sur Lecture pour réessayer.';
+
+  @override
+  String musicSkipped(String name) {
+    return '« $name » n\'a pas pu être lu';
+  }
+
+  @override
+  String get musicVolume => 'Volume';
+
+  @override
+  String get musicMute => 'Couper le son';
+
+  @override
+  String get musicUnmute => 'Remettre le son';
+
+  @override
   String get musicPosition => 'Position dans le morceau';
 
   @override

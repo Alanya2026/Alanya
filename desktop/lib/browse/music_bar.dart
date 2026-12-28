@@ -3,8 +3,11 @@
 // file est en cours, et l'en-tête d'un dossier Musique (Tout lire,
 // Aléatoire, la phrase et « Ajouter des chansons »).
 
+import 'dart:async';
+
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../ui/common.dart';
 import '../ui/style.dart';
@@ -12,21 +15,82 @@ import '../ui/style.dart';
 String _horloge(Duration d) => '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
 
 /// La barre de lecture, sous le contenu de la fenêtre.
-class MusicBar extends StatelessWidget {
+class MusicBar extends StatefulWidget {
   const MusicBar({super.key});
+
+  @override
+  State<MusicBar> createState() => _MusicBarState();
+}
+
+class _MusicBarState extends State<MusicBar> {
+  /// Le volume d'avant « Couper le son ».
+  double _avantMuet = 1;
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_touche);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_touche);
+    super.dispose();
+  }
+
+  /// La barre d'espace : lecture ou pause, sauf quand on écrit, qu'un bouton
+  /// est choisi au clavier, ou qu'une fenêtre est ouverte par-dessus.
+  bool _touche(KeyEvent e) {
+    if (e is! KeyDownEvent || e.logicalKey != LogicalKeyboardKey.space || !mounted) return false;
+    final lecteur = context.vault.music;
+    if (!lecteur.active || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
+    final ici = FocusManager.instance.primaryFocus?.context;
+    if (ici != null &&
+        (ici.widget is EditableText ||
+            ici.findAncestorWidgetOfExactType<EditableText>() != null ||
+            Actions.maybeFind<ActivateIntent>(ici) != null)) {
+      return false;
+    }
+    unawaited(lecteur.togglePlay());
+    return true;
+  }
+
+  void _muet() {
+    final vault = context.vault;
+    final v = vault.music.volume;
+    if (v > 0) _avantMuet = v;
+    unawaited(vault.setMusicVolume(v > 0 ? 0 : _avantMuet));
+  }
+
+  /// Sous le titre : ce qui se passe, sinon l'artiste.
+  String _sousTitre(SafeboxMusicPlayer lecteur, SafeboxFile f) {
+    final l = context.l;
+    if (lecteur.loading) {
+      final p = context.vault.downloads.progressOf(f.id);
+      return p == null ? l.musicPreparing : l.musicPreparingPercent((p * 100).floor().clamp(0, 100));
+    }
+    final saute = lecteur.skipped;
+    return switch (lecteur.failure) {
+      SafeboxPlayFailure.network => l.musicErrorNetwork,
+      SafeboxPlayFailure.limit => l.musicErrorLimit,
+      SafeboxPlayFailure.track => l.musicError,
+      SafeboxPlayFailure.other => l.musicErrorOther,
+      null when saute != null => l.musicSkipped(safeboxTrackTitle(saute)),
+      null => safeboxTrackArtist(f) ?? lecteur.queueTitle ?? l.rootMusic,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
     final lecteur = context.vault.music;
     return ListenableBuilder(
-      listenable: lecteur,
+      listenable: Listenable.merge([lecteur, context.vault.downloads]),
       builder: (context, _) {
         final f = lecteur.current;
         if (f == null) return const SizedBox.shrink();
         final l = context.l;
         final duree = lecteur.duration ?? Duration.zero;
         final position = duree > Duration.zero && lecteur.position > duree ? duree : lecteur.position;
-        final artiste = safeboxTrackArtist(f);
         const blanc = Colors.white;
         Widget bouton(String aide, IconData icone, VoidCallback? appui, {bool actif = false, double taille = 22}) => IconButton(
               tooltip: aide,
@@ -39,7 +103,7 @@ class MusicBar extends StatelessWidget {
           color: const Color(0xFF1A237E),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 10, 16, 10),
-            child: Row(children: [
+            child: LayoutBuilder(builder: (context, place) => Row(children: [
               Container(
                 width: 48,
                 height: 48,
@@ -48,17 +112,13 @@ class MusicBar extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               SizedBox(
-                width: 240,
+                width: place.maxWidth < 860 ? 130 : 240,
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                   Text(safeboxTrackTitle(f),
                       maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500, color: blanc)),
                   Text(
-                    lecteur.loading
-                        ? l.musicPreparing
-                        : lecteur.error != null
-                            ? l.musicError
-                            : artiste ?? (lecteur.queueTitle ?? l.rootMusic),
-                    maxLines: 1,
+                    _sousTitre(lecteur, f),
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 13, color: kHeroMuted),
                   ),
@@ -99,8 +159,34 @@ class MusicBar extends StatelessWidget {
               ),
               Text(_horloge(duree), style: const TextStyle(fontSize: 12, color: kHeroMuted)),
               const SizedBox(width: 8),
+              bouton(
+                lecteur.volume > 0 ? l.musicMute : l.musicUnmute,
+                lecteur.volume > 0 ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                _muet,
+              ),
+              // Fenêtre étroite : le bouton seul, la position garde sa place.
+              if (place.maxWidth >= 1000)
+                SizedBox(
+                  width: 110,
+                  child: Semantics(
+                    label: l.musicVolume,
+                    child: SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        activeTrackColor: blanc,
+                        inactiveTrackColor: Palette.brand,
+                        thumbColor: blanc,
+                        overlayColor: blanc.withValues(alpha: 0.12),
+                      ),
+                      child: Slider(
+                        value: lecteur.volume,
+                        onChanged: lecteur.setVolume,
+                        onChangeEnd: context.vault.setMusicVolume,
+                      ),
+                    ),
+                  ),
+                ),
               bouton(l.musicStop, Icons.close_rounded, lecteur.stop),
-            ]),
+            ])),
           ),
         );
       },

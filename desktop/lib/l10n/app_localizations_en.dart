@@ -88,6 +88,35 @@ class AppLocalizationsEn extends AppLocalizations {
   String get musicError => 'This song can\'t be played.';
 
   @override
+  String musicPreparingPercent(int percent) {
+    return 'Getting the song ready… $percent%';
+  }
+
+  @override
+  String get musicErrorNetwork => 'Connection lost. Press Play to try again.';
+
+  @override
+  String get musicErrorLimit => 'Download limit reached. Try again later.';
+
+  @override
+  String get musicErrorOther =>
+      'Can\'t play right now. Press Play to try again.';
+
+  @override
+  String musicSkipped(String name) {
+    return '“$name” couldn\'t be played';
+  }
+
+  @override
+  String get musicVolume => 'Volume';
+
+  @override
+  String get musicMute => 'Mute';
+
+  @override
+  String get musicUnmute => 'Unmute';
+
+  @override
   String get musicPosition => 'Position in the song';
 
   @override

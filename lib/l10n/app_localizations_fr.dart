@@ -10463,6 +10463,23 @@ class AppLocalizationsFr extends AppLocalizations {
   String get safeboxMusicError => 'Ce morceau ne peut pas être lu.';
 
   @override
+  String get safeboxMusicErrorNetwork =>
+      'Connexion perdue. Appuyez sur Lecture pour réessayer.';
+
+  @override
+  String get safeboxMusicErrorLimit =>
+      'Limite de téléchargement atteinte. Réessayez plus tard.';
+
+  @override
+  String get safeboxMusicErrorOther =>
+      'Lecture impossible pour le moment. Appuyez sur Lecture pour réessayer.';
+
+  @override
+  String safeboxMusicSkipped(String name) {
+    return '« $name » n\'a pas pu être lu';
+  }
+
+  @override
   String get safeboxMusicNoSongs => 'Aucune chanson ici pour l\'instant.';
 
   @override

@@ -9766,6 +9766,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxMusicError => '无法播放这首歌曲。';
 
   @override
+  String get safeboxMusicErrorNetwork => '连接已断开。点按播放重试。';
+
+  @override
+  String get safeboxMusicErrorLimit => '已达到下载上限，请稍后再试。';
+
+  @override
+  String get safeboxMusicErrorOther => '暂时无法播放。点按播放重试。';
+
+  @override
+  String safeboxMusicSkipped(String name) {
+    return '无法播放“$name”';
+  }
+
+  @override
   String get safeboxMusicNoSongs => '这里还没有歌曲。';
 
   @override

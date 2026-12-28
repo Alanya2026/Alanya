@@ -59,6 +59,10 @@ class _Muet implements SafeboxAudioBackend {
   @override
   Stream<Duration> get positions => const Stream.empty();
   @override
+  Stream<Duration> get durations => const Stream.empty();
+  @override
+  Future<void> setVolume(double volume) async {}
+  @override
   Stream<void> get completed => const Stream.empty();
   @override
   Future<void> dispose() async {}
@@ -235,14 +239,39 @@ void main() {
       'storedBytes': 1016, 'quality': 'original', 'cipherFormat': 'E2C1', 'createdAt': '2026-12-22T10:00:00Z',
       'alsoIn': [], 'meta': {'title': 'Lumière du matin', 'artist': 'Chœur Elikia'},
     });
-    // La lecture en continu passe par le serveur local du coffre : ici, une
-    // adresse quelconque suffit au moteur muet.
+    // Sa copie est déjà sur l'ordinateur : rien à télécharger.
+    File('${tmp.path}/files/9/Lumiere.mp3')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync(Uint8List(1000));
     await tester.runAsync(() => vault.music.playQueue([morceau], title: 'Gospel'));
+    expect(vault.music.error, isNull);
     await tester.pump();
     expect(find.text('Lumière du matin'), findsOneWidget);
     expect(find.byTooltip(fr.musicShuffle), findsOneWidget);
     expect(find.byTooltip(fr.musicRepeat), findsOneWidget);
     expect(find.byTooltip(fr.musicStop), findsOneWidget);
+    // La barre d'espace : pause, puis lecture.
+    expect(vault.music.playing, isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(vault.music.playing, isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    expect(vault.music.playing, isTrue);
+    // Couper le son, puis le remettre au même niveau.
+    await tester.runAsync(() => vault.setMusicVolume(0.4));
+    await tester.pump();
+    await tester.tap(find.byTooltip(fr.musicMute));
+    await tester.pump();
+    expect(vault.music.volume, 0);
+    await tester.tap(find.byTooltip(fr.musicUnmute));
+    await tester.pump();
+    expect(vault.music.volume, 0.4);
+    // Petite fenêtre : la barre tient, sans le réglage du volume.
+    expect(find.byType(Slider), findsNWidgets(2));
+    tester.view.physicalSize = const Size(720, 700);
+    await tester.pump();
+    expect(find.byType(Slider), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.byTooltip(fr.musicStop));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));

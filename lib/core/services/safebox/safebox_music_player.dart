@@ -29,6 +29,10 @@ class JustAudioBackend implements SafeboxAudioBackend {
   @override
   Stream<Duration> get positions => _p.positionStream;
   @override
+  Stream<Duration> get durations => _p.durationStream.where((d) => d != null).map((d) => d!);
+  @override
+  Future<void> setVolume(double volume) => _p.setVolume(volume);
+  @override
   Stream<void> get completed =>
       _p.processingStateStream.where((s) => s == ProcessingState.completed).map((_) {});
   @override

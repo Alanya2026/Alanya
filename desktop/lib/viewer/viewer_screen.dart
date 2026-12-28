@@ -17,6 +17,7 @@ import 'package:intl/intl.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../core/music_backend.dart';
 import '../core/vault.dart';
 import '../ui/common.dart';
 import '../ui/system.dart';
@@ -458,6 +459,7 @@ class _LecteurState extends State<_Lecteur> {
       _erreurs = _lecteur.stream.error.listen((e) {
         if (mounted) setState(() => _erreur = e);
       });
+      await beStreamPatient(_lecteur);
       await _lecteur.open(Media(adresse.toString()));
       if (mounted) setState(() {});
     } catch (e) {

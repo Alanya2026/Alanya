@@ -7,17 +7,71 @@ import 'dart:async';
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:media_kit/media_kit.dart';
 
+/// Le lecteur abandonnait après 5 secondes sans données (réglage de
+/// media_kit), sans un mot : sur une ligne lente, le premier bloc de 8 Mio du
+/// serveur local met plus longtemps (28/12/2026).
+const Duration kStreamPatience = Duration(seconds: 90);
+
+Future<void> beStreamPatient(Player p) async {
+  final natif = p.platform;
+  if (natif is NativePlayer) await natif.setProperty('network-timeout', '${kStreamPatience.inSeconds}');
+}
+
+/// Le moteur a refusé ce fichier (format inconnu, fichier abîmé).
+class UnplayableException implements Exception {
+  UnplayableException(this.message);
+  final String message;
+  @override
+  String toString() => 'UnplayableException: $message';
+}
+
 class MediaKitBackend implements SafeboxAudioBackend {
+  /// [options] : réglages de libmpv en plus (les tests coupent la sortie audio).
+  MediaKitBackend({this.options = const {}});
+
+  final Map<String, String> options;
   final Player _p = Player();
+  Future<void>? _regle;
+
+  Future<void> _regler() async {
+    await beStreamPatient(_p);
+    final natif = _p.platform;
+    if (natif is NativePlayer) {
+      for (final o in options.entries) {
+        await natif.setProperty(o.key, o.value);
+      }
+    }
+  }
 
   @override
   Future<Duration?> open(String source) async {
-    await _p.open(Media(source), play: false);
-    // media_kit annonce la durée un peu après l'ouverture.
+    await (_regle ??= _regler());
+    final enContinu = source.startsWith('http');
+    final issue = Completer<Duration?>();
+    // À l'écoute avant d'ouvrir : media_kit annonce la durée, ou l'échec, à
+    // son rythme, et ne lève jamais d'erreur.
+    final duree = _p.stream.duration.listen((d) {
+      if (d > Duration.zero && !issue.isCompleted) issue.complete(d);
+    });
+    final erreurs = _p.stream.error.listen((e) async {
+      // Certaines erreurs n'empêchent pas de lire (une pochette abîmée) : la
+      // durée arrive alors aussitôt.
+      await Future<void>.delayed(const Duration(milliseconds: 800));
+      if (!issue.isCompleted) issue.completeError(UnplayableException(e));
+    });
+    // Sans durée ni erreur : un fichier local se lit quand même ; en continu,
+    // rien n'est arrivé.
+    final limite = Timer(enContinu ? kStreamPatience + const Duration(seconds: 5) : const Duration(seconds: 5), () {
+      if (issue.isCompleted) return;
+      enContinu ? issue.completeError(TimeoutException('rien reçu', kStreamPatience)) : issue.complete(null);
+    });
     try {
-      return await _p.stream.duration.firstWhere((d) => d > Duration.zero).timeout(const Duration(seconds: 5));
-    } catch (_) {
-      return null;
+      await Future.wait([_p.open(Media(source), play: false), issue.future], eagerError: true);
+      return await issue.future;
+    } finally {
+      limite.cancel();
+      await duree.cancel();
+      await erreurs.cancel();
     }
   }
 
@@ -31,6 +85,10 @@ class MediaKitBackend implements SafeboxAudioBackend {
   Future<void> stop() => _p.stop();
   @override
   Stream<Duration> get positions => _p.stream.position;
+  @override
+  Stream<Duration> get durations => _p.stream.duration;
+  @override
+  Future<void> setVolume(double volume) => _p.setVolume(volume * 100);
   @override
   Stream<void> get completed => _p.stream.completed.where((c) => c).map((_) {});
   @override

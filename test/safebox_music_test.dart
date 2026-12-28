@@ -17,6 +17,8 @@ import 'package:talky_flutter/talky_api_client.dart';
 /// Un moteur audio sans son : il note ce qu'on lui demande.
 class _Moteur implements SafeboxAudioBackend {
   final ouverts = <String>[];
+  final illisibles = <String>{};
+  double volume = 1;
   bool joue = false;
   Duration pos = Duration.zero;
   final _positions = StreamController<Duration>.broadcast();
@@ -27,6 +29,7 @@ class _Moteur implements SafeboxAudioBackend {
   @override
   Future<Duration?> open(String path) async {
     ouverts.add(path);
+    if (illisibles.contains(path)) throw const FormatException('format inconnu');
     return const Duration(minutes: 4);
   }
 
@@ -40,6 +43,11 @@ class _Moteur implements SafeboxAudioBackend {
   Future<void> stop() async => joue = false;
   @override
   Stream<Duration> get positions => _positions.stream;
+  final durees = StreamController<Duration>.broadcast();
+  @override
+  Stream<Duration> get durations => durees.stream;
+  @override
+  Future<void> setVolume(double v) async => volume = v;
   @override
   Stream<void> get completed => _fins.stream;
   @override
@@ -152,6 +160,77 @@ void main() {
     p.toggleShuffle();
     expect(p.shuffle, isFalse);
     expect(p.current!.id, actuel, reason: 'le morceau en cours ne change pas');
+  });
+
+  test('un morceau illisible est passé, et dit ; tout illisible : un seul tour', () async {
+    final p = lecteur();
+    moteur.illisibles.add('/coffre/1');
+    await p.playQueue(album);
+    expect(p.current!.id, 2);
+    expect(p.playing, isTrue);
+    expect(p.error, isNull);
+    expect(p.skipped!.id, 1);
+    moteur._positions.add(const Duration(seconds: 7));
+    await Future<void>.delayed(Duration.zero);
+    expect(p.skipped, isNull, reason: 'dit pendant les premières secondes seulement');
+
+    moteur.illisibles.addAll(['/coffre/2', '/coffre/4']);
+    moteur.ouverts.clear();
+    p.toggleRepeat();
+    await p.playQueue(album);
+    expect(moteur.ouverts.length, 3);
+    expect(p.playing, isFalse);
+    expect(p.failure, SafeboxPlayFailure.track);
+  });
+
+  test('sans réseau ou à la limite : la liste ne défile pas, « Lecture » réessaie', () async {
+    Object? panne = SafeboxHttpException('coupure', 0);
+    final m = _Moteur();
+    final p = SafeboxMusicPlayer(
+      source: (f) async => panne != null ? throw panne : '/coffre/${f.id}',
+      backend: () => m,
+    );
+    await p.playQueue(album);
+    expect(p.current!.id, 1);
+    expect(p.playing, isFalse);
+    expect(p.failure, SafeboxPlayFailure.network);
+    panne = SafeboxHttpException('limite', 429, code: 'SAFEBOX_PERSONAL_EGRESS_LIMIT');
+    await p.togglePlay();
+    expect(p.failure, SafeboxPlayFailure.limit);
+    panne = null;
+    await p.togglePlay();
+    expect(p.playing, isTrue);
+    expect(p.error, isNull);
+    expect(p.current!.id, 1);
+  });
+
+  test('pendant la préparation : l\'ancien se tait, une pause est retenue ; durée tardive', () async {
+    final m = _Moteur();
+    final attente = Completer<String>();
+    final p = SafeboxMusicPlayer(
+      source: (f) => f.id == 2 ? attente.future : Future.value('/coffre/${f.id}'),
+      prepare: (_) async {},
+      backend: () => m,
+    );
+    await p.playQueue(album);
+    m.durees.add(const Duration(minutes: 5));
+    await Future<void>.delayed(Duration.zero);
+    expect(p.duration, const Duration(minutes: 5));
+    final suite = p.next();
+    await Future<void>.delayed(Duration.zero);
+    expect(m.joue, isFalse);
+    expect(p.loading, isTrue);
+    m.finir(); // une fin tardive de l'ancien ne saute pas le nouveau
+    await Future<void>.delayed(Duration.zero);
+    expect(p.current!.id, 2);
+    await p.pause();
+    attente.complete('/coffre/2');
+    await suite;
+    expect(p.loading, isFalse);
+    expect(p.playing, isFalse);
+    expect(m.joue, isFalse);
+    await p.resume();
+    expect(p.playing, isTrue);
   });
 
   test('arrêter vide la file', () async {

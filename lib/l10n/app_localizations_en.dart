@@ -10349,6 +10349,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safeboxMusicError => 'This song can\'t be played.';
 
   @override
+  String get safeboxMusicErrorNetwork =>
+      'Connection lost. Press Play to try again.';
+
+  @override
+  String get safeboxMusicErrorLimit =>
+      'Download limit reached. Try again later.';
+
+  @override
+  String get safeboxMusicErrorOther =>
+      'Can\'t play right now. Press Play to try again.';
+
+  @override
+  String safeboxMusicSkipped(String name) {
+    return '“$name” couldn\'t be played';
+  }
+
+  @override
   String get safeboxMusicNoSongs => 'No songs here yet.';
 
   @override

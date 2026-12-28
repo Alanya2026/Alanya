@@ -12,6 +12,7 @@ import '../../core/services/safebox/safebox_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
+import '../../l10n/app_localizations.dart';
 import 'safebox_style.dart';
 
 /// « 1:38 ».
@@ -191,6 +192,20 @@ class SafeboxNewPlaylistCard extends StatelessWidget {
       );
 }
 
+/// Ce qui se passe dans le lecteur (préparation, échec, morceau passé), ou null.
+String? safeboxMusicStatus(AppLocalizations l10n, SafeboxMusicPlayer lecteur) {
+  if (lecteur.loading) return l10n.safeboxMusicPreparing;
+  final saute = lecteur.skipped;
+  return switch (lecteur.failure) {
+    SafeboxPlayFailure.network => l10n.safeboxMusicErrorNetwork,
+    SafeboxPlayFailure.limit => l10n.safeboxMusicErrorLimit,
+    SafeboxPlayFailure.track => l10n.safeboxMusicError,
+    SafeboxPlayFailure.other => l10n.safeboxMusicErrorOther,
+    null when saute != null => l10n.safeboxMusicSkipped(safeboxTrackTitle(saute)),
+    null => null,
+  };
+}
+
 /// Le mini-lecteur, en bas des écrans du coffre tant qu'une file est en
 /// cours : pochette, titre, artiste, pause et suivant ; un appui ouvre le
 /// lecteur.
@@ -210,7 +225,7 @@ class SafeboxMiniPlayer extends StatelessWidget {
         final avance = duree == null || duree.inMilliseconds == 0
             ? 0.0
             : (lecteur.position.inMilliseconds / duree.inMilliseconds).clamp(0.0, 1.0);
-        final artiste = safeboxTrackArtist(f);
+        final sousTitre = safeboxMusicStatus(l10n, lecteur) ?? safeboxTrackArtist(f);
         return Material(
           color: const Color(0xFF1A237E),
           child: SafeArea(
@@ -245,9 +260,9 @@ class SafeboxMiniPlayer extends StatelessWidget {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: context.text.titleSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w500)),
-                              if (artiste != null || lecteur.loading)
-                                Text(lecteur.loading ? l10n.safeboxMusicPreparing : artiste!,
-                                    maxLines: 1,
+                              if (sousTitre != null)
+                                Text(sousTitre,
+                                    maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: context.text.bodySmall?.copyWith(color: kSafeboxHeroMuted)),
                             ],
@@ -435,12 +450,12 @@ class SafeboxMusicPlayerScreen extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(lecteur.error != null ? Icons.error_outline : Icons.smartphone_rounded,
+                          Icon(lecteur.error != null || lecteur.skipped != null ? Icons.error_outline : Icons.smartphone_rounded,
                               size: 18, color: kSafeboxHeroMuted),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              lecteur.error != null ? l10n.safeboxMusicError : l10n.safeboxMusicKeptOnPhone,
+                              (lecteur.loading ? null : safeboxMusicStatus(l10n, lecteur)) ?? l10n.safeboxMusicKeptOnPhone,
                               style: context.text.bodySmall?.copyWith(color: kSafeboxHeroMuted, height: 1.4),
                             ),
                           ),

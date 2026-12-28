@@ -248,6 +248,54 @@ abstract class AppLocalizations {
   /// **'Ce morceau ne peut pas être lu.'**
   String get musicError;
 
+  /// No description provided for @musicPreparingPercent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Préparation du morceau… {percent} %'**
+  String musicPreparingPercent(int percent);
+
+  /// No description provided for @musicErrorNetwork.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion perdue. Appuyez sur Lecture pour réessayer.'**
+  String get musicErrorNetwork;
+
+  /// No description provided for @musicErrorLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limite de téléchargement atteinte. Réessayez plus tard.'**
+  String get musicErrorLimit;
+
+  /// No description provided for @musicErrorOther.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture impossible pour le moment. Appuyez sur Lecture pour réessayer.'**
+  String get musicErrorOther;
+
+  /// No description provided for @musicSkipped.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » n\'a pas pu être lu'**
+  String musicSkipped(String name);
+
+  /// No description provided for @musicVolume.
+  ///
+  /// In fr, this message translates to:
+  /// **'Volume'**
+  String get musicVolume;
+
+  /// No description provided for @musicMute.
+  ///
+  /// In fr, this message translates to:
+  /// **'Couper le son'**
+  String get musicMute;
+
+  /// No description provided for @musicUnmute.
+  ///
+  /// In fr, this message translates to:
+  /// **'Remettre le son'**
+  String get musicUnmute;
+
   /// No description provided for @musicPosition.
   ///
   /// In fr, this message translates to:

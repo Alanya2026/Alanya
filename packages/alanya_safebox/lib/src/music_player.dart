@@ -3,21 +3,27 @@
 //  la suite ; aléatoire, répéter la liste, précédent, suivant.
 //
 //  Commun au téléphone et à l'ordinateur : le moteur audio est fourni par
-//  chacun (just_audio, media_kit), comme l'adresse d'un morceau : sur le
-//  téléphone, sa copie en clair (gardée jusqu'à « Libérer » : la réécouter ne
-//  compte pas dans la limite du mois), préparée pendant le morceau d'avant ;
-//  sur l'ordinateur, une adresse de lecture en continu.
+//  chacun (just_audio, media_kit), comme l'adresse d'un morceau : sa copie en
+//  clair sur l'appareil (la réécouter ne compte pas dans la limite du mois),
+//  préparée pendant le morceau d'avant ; sur l'ordinateur, une adresse de
+//  lecture en continu pour les très gros fichiers.
+//
+//  Un morceau illisible est passé (28/12/2026) ; sans réseau, ou à la limite
+//  de téléchargement, la lecture s'arrête et « Lecture » réessaie.
 
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import 'http.dart';
 import 'models.dart';
 
 /// Ce que le lecteur demande au moteur audio : de quoi le tester sans son.
 abstract class SafeboxAudioBackend {
-  /// Ouvre un morceau (chemin d'un fichier ou adresse) ; rend sa durée.
+  /// Ouvre un morceau (chemin d'un fichier ou adresse) ; rend sa durée, ou
+  /// null si elle n'est pas encore connue. Lève une erreur s'il est illisible.
   Future<Duration?> open(String source);
   Future<void> play();
   Future<void> pause();
@@ -25,9 +31,41 @@ abstract class SafeboxAudioBackend {
   Future<void> stop();
   Stream<Duration> get positions;
 
+  /// La durée, quand elle n'est connue ou précisée qu'après l'ouverture.
+  Stream<Duration> get durations;
+
+  /// De 0 à 1.
+  Future<void> setVolume(double volume);
+
   /// Un morceau arrivé à sa fin.
   Stream<void> get completed;
   Future<void> dispose();
+}
+
+/// Pourquoi un morceau n'a pas pu être lu.
+enum SafeboxPlayFailure {
+  /// Pas de connexion, ou serveur momentanément en panne : à réessayer.
+  network,
+
+  /// La limite de téléchargement est atteinte.
+  limit,
+
+  /// Ce morceau seulement (abîmé, format inconnu, supprimé) : on le passe.
+  track,
+
+  /// Autre chose (disque plein, session finie) : le suivant échouerait aussi.
+  other;
+
+  static SafeboxPlayFailure of(Object e) {
+    if (e is SafeboxHttpException) {
+      if (e.code == 'SAFEBOX_BLOCK_SIZE') return track;
+      if (safeboxTransient(e)) return network;
+      return switch (e.statusCode) { 429 => limit, 404 || 410 => track, _ => other };
+    }
+    if (e is TimeoutException || e is SocketException || e is HttpException) return network;
+    if (e is FileSystemException) return other;
+    return track;
+  }
 }
 
 /// Le titre d'un morceau : celui de ses détails, sinon son nom sans extension.
@@ -49,7 +87,7 @@ class SafeboxMusicPlayer extends ChangeNotifier {
     required this.source,
     required SafeboxAudioBackend Function() backend,
     this.release,
-    this.prefetch = true,
+    this.prepare,
     Random? random,
   })  : _creerMoteur = backend,
         _hasard = random ?? Random();
@@ -61,14 +99,16 @@ class SafeboxMusicPlayer extends ChangeNotifier {
   /// Libère l'adresse d'un morceau qui ne joue plus (lecture en continu).
   final void Function(String address)? release;
 
-  /// Prépare le morceau suivant pendant que l'autre joue (téléphone).
-  final bool prefetch;
+  /// Prépare le morceau suivant pendant que l'autre joue ; sans elle, par
+  /// [source].
+  final Future<void> Function(SafeboxFile file)? prepare;
   String? _adresse;
   final SafeboxAudioBackend Function() _creerMoteur;
   final Random _hasard;
 
   SafeboxAudioBackend? _moteur;
   StreamSubscription<Duration>? _ecoutePosition;
+  StreamSubscription<Duration>? _ecouteDuree;
   StreamSubscription<void>? _ecouteFin;
 
   List<SafeboxFile> _morceaux = const [];
@@ -83,6 +123,14 @@ class SafeboxMusicPlayer extends ChangeNotifier {
   bool _aleatoire = false;
   bool _repeter = false;
   Object? _erreur;
+  double _volume = 1;
+
+  /// Une pause demandée pendant que le morceau se prépare (un appel qui arrive).
+  bool _pauseVoulue = false;
+
+  /// Le dernier morceau passé parce qu'illisible, et combien de suite.
+  SafeboxFile? _saute;
+  int _sautes = 0;
   Duration _position = Duration.zero;
   Duration? _duree;
 
@@ -100,6 +148,12 @@ class SafeboxMusicPlayer extends ChangeNotifier {
   bool get shuffle => _aleatoire;
   bool get repeat => _repeter;
   Object? get error => _erreur;
+  SafeboxPlayFailure? get failure => _erreur == null ? null : SafeboxPlayFailure.of(_erreur!);
+
+  /// Le morceau illisible que l'on vient de passer : dit pendant les
+  /// premières secondes du suivant.
+  SafeboxFile? get skipped => _position < const Duration(seconds: 6) ? _saute : null;
+  double get volume => _volume;
   Duration get position => _position;
   Duration? get duration => _duree;
 
@@ -130,7 +184,9 @@ class SafeboxMusicPlayer extends ChangeNotifier {
 
   Future<void> togglePlay() async {
     final m = _moteur;
-    if (!active || m == null) return;
+    if (!active || m == null || _charge) return;
+    // Après un échec, « Lecture » réessaie le morceau.
+    if (_erreur != null) return _jouerRang();
     if (_joue) {
       await m.pause();
       _joue = false;
@@ -143,6 +199,7 @@ class SafeboxMusicPlayer extends ChangeNotifier {
 
   /// Pause (un appel qui commence, la notification).
   Future<void> pause() async {
+    if (_charge) _pauseVoulue = true;
     if (!_joue) return;
     await _moteur?.pause();
     _joue = false;
@@ -151,7 +208,9 @@ class SafeboxMusicPlayer extends ChangeNotifier {
 
   /// Reprise (la notification, l'écran verrouillé).
   Future<void> resume() async {
+    if (_charge) _pauseVoulue = false;
     if (_joue || !active || _charge || _moteur == null) return;
+    if (_erreur != null) return _jouerRang();
     await _moteur!.play();
     _joue = true;
     notifyListeners();
@@ -192,6 +251,13 @@ class SafeboxMusicPlayer extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Le volume, de 0 à 1.
+  Future<void> setVolume(double v) async {
+    _volume = v.clamp(0.0, 1.0);
+    notifyListeners();
+    await _moteur?.setVolume(_volume);
+  }
+
   /// Aléatoire : le morceau en cours reste, les suivants se mélangent.
   void toggleShuffle() {
     if (!active) {
@@ -225,6 +291,8 @@ class SafeboxMusicPlayer extends ChangeNotifier {
     _rang = 0;
     _joue = false;
     _charge = false;
+    _erreur = null;
+    _saute = null;
     _position = Duration.zero;
     _duree = null;
     notifyListeners();
@@ -245,24 +313,43 @@ class SafeboxMusicPlayer extends ChangeNotifier {
     final deja = _moteur;
     if (deja != null) return deja;
     final m = _creerMoteur();
+    if (_volume != 1) unawaited(m.setVolume(_volume));
+    // Pendant qu'un morceau se prépare, ce que dit le moteur concerne encore
+    // celui d'avant.
     _ecoutePosition = m.positions.listen((p) {
+      if (_charge) return;
       _position = p;
       notifyListeners();
     });
-    _ecouteFin = m.completed.listen((_) => unawaited(next()));
+    _ecouteDuree = m.durations.listen((d) {
+      if (_charge || d <= Duration.zero || d == _duree) return;
+      _duree = d;
+      notifyListeners();
+    });
+    _ecouteFin = m.completed.listen((_) {
+      if (!_charge) unawaited(next());
+    });
     return _moteur = m;
   }
 
-  Future<void> _jouerRang() async {
+  /// Joue le morceau du rang ; [apresEchec] : celui d'avant était illisible.
+  Future<void> _jouerRang({bool apresEchec = false}) async {
     final ticket = ++_ticket;
     final f = current!;
     final m = _demarrerMoteur();
+    if (!apresEchec) {
+      _saute = null;
+      _sautes = 0;
+    }
     _charge = true;
     _erreur = null;
+    _pauseVoulue = false;
     _position = Duration.zero;
     _duree = f.meta?.durationMs == null ? null : Duration(milliseconds: f.meta!.durationMs!);
     notifyListeners();
     try {
+      // L'ancien morceau se tait pendant que le nouveau se prépare.
+      await m.pause();
       final adresse = await source(f);
       if (ticket != _ticket) {
         release?.call(adresse);
@@ -270,15 +357,29 @@ class SafeboxMusicPlayer extends ChangeNotifier {
       }
       final ancienne = _adresse;
       _adresse = adresse;
-      final d = await m.open(adresse);
-      if (ancienne != null && ancienne != adresse) release?.call(ancienne);
+      final Duration? d;
+      try {
+        d = await m.open(adresse);
+      } finally {
+        if (ancienne != null && ancienne != adresse) release?.call(ancienne);
+      }
       if (ticket != _ticket) return;
       _duree = d ?? _duree;
-      await m.play();
-      _joue = true;
+      if (!_pauseVoulue) await m.play();
+      if (ticket != _ticket) return;
+      _joue = !_pauseVoulue;
+      _sautes = 0;
     } catch (e) {
       if (ticket != _ticket) return;
       debugPrint('[Coffre] lecture de ${f.name} impossible : $e');
+      final suivant = _rang + 1 < _ordre.length ? _rang + 1 : (_repeter ? 0 : null);
+      // Jamais plus d'un tour de liste : tout peut être illisible.
+      if (SafeboxPlayFailure.of(e) == SafeboxPlayFailure.track && suivant != null && _sautes + 1 < _ordre.length) {
+        _saute = f;
+        _sautes += 1;
+        _rang = suivant;
+        return _jouerRang(apresEchec: true);
+      }
       _erreur = e;
       _joue = false;
     } finally {
@@ -292,11 +393,10 @@ class SafeboxMusicPlayer extends ChangeNotifier {
 
   /// Met le morceau suivant en clair à l'avance : pas d'attente entre deux.
   Future<void> _preparerSuivant() async {
-    if (!prefetch) return;
     final suivant = _rang + 1 < _ordre.length ? _morceaux[_ordre[_rang + 1]] : null;
     if (suivant == null) return;
     try {
-      await source(suivant);
+      await (prepare ?? source)(suivant);
     } catch (_) {
       // Il sera retenté à son tour.
     }
@@ -305,6 +405,7 @@ class SafeboxMusicPlayer extends ChangeNotifier {
   @override
   void dispose() {
     _ecoutePosition?.cancel();
+    _ecouteDuree?.cancel();
     _ecouteFin?.cancel();
     unawaited(_moteur?.dispose());
     super.dispose();

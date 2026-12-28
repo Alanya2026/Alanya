@@ -17320,6 +17320,30 @@ abstract class AppLocalizations {
   /// **'Ce morceau ne peut pas être lu.'**
   String get safeboxMusicError;
 
+  /// No description provided for @safeboxMusicErrorNetwork.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion perdue. Appuyez sur Lecture pour réessayer.'**
+  String get safeboxMusicErrorNetwork;
+
+  /// No description provided for @safeboxMusicErrorLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limite de téléchargement atteinte. Réessayez plus tard.'**
+  String get safeboxMusicErrorLimit;
+
+  /// No description provided for @safeboxMusicErrorOther.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lecture impossible pour le moment. Appuyez sur Lecture pour réessayer.'**
+  String get safeboxMusicErrorOther;
+
+  /// No description provided for @safeboxMusicSkipped.
+  ///
+  /// In fr, this message translates to:
+  /// **'« {name} » n\'a pas pu être lu'**
+  String safeboxMusicSkipped(String name);
+
   /// No description provided for @safeboxMusicNoSongs.
   ///
   /// In fr, this message translates to:
