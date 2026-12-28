@@ -108,6 +108,10 @@ object MessageNotificationHelper {
         // réaffiche le nom via Person : re-préfixer donnait « Nom: Nom: Nom: ».
         val displayBody = when {
             texteDechiffre != null -> texteDechiffre
+            // Chiffré mais pas ouvert à temps : jamais le libellé neutre du
+            // serveur (« 🔒 Message chiffré »). `remplacerTexte` posera le
+            // vrai texte s'il arrive plus tard.
+            data["enc"] == "1" -> context.getString(R.string.notif_e2ee_nouveau_message)
             isGroup -> stripLeadingSenderPrefix(senderName, rawBody)
             else -> rawBody
         }
@@ -202,7 +206,8 @@ object MessageNotificationHelper {
      * - Ligne absente : soit `showMessage` n'est pas encore passé (le
      *   déchiffrement l'a devancé), soit la conversation a été lue. Dans les
      *   deux cas on ne poste rien ; le texte attend en mémoire, et ne servira
-     *   que si `showMessage` arrive pour ce message.
+     *   que si `showMessage` arrive pour ce message. Un affichage retenu par
+     *   [AttenteTexteE2ee] part alors aussitôt, avec ce texte.
      *
      * Rend `true` si la notification a été réécrite.
      */
@@ -214,6 +219,10 @@ object MessageNotificationHelper {
             if (idx < 0) {
                 textesEnAttente[msgID] = texte to System.currentTimeMillis()
                 Log.d(TAG_E2EE, "texte en attente msgID=$msgID conv=$convId")
+                // L'affichage de ce message attendait peut-être ce texte : il
+                // part maintenant, avec lui, sur le fil d'AttenteTexteE2ee
+                // (qui reprendra ce verrou une fois rendu).
+                AttenteTexteE2ee.instance.signaler(msgID)
                 return false
             }
             if (list[idx].body == texte) return false
@@ -249,6 +258,14 @@ object MessageNotificationHelper {
             )
             Log.i(TAG_E2EE, "texte posé msgID=$msgID conv=$convId")
             return true
+        }
+    }
+
+    /** Un texte déchiffré valable attend déjà ce message (sans le prendre). */
+    fun texteDechiffrePret(msgID: Int): Boolean {
+        synchronized(bufferLock) {
+            val (_, le) = textesEnAttente[msgID] ?: return false
+            return System.currentTimeMillis() - le <= VALIDITE_TEXTE_MS
         }
     }
 
@@ -307,6 +324,9 @@ object MessageNotificationHelper {
     }
 
     fun cancelConversation(context: Context, conversationId: Int) {
+        // Un message chiffré de cette conversation attendait son texte : lu
+        // entre-temps, il ne doit plus s'afficher.
+        AttenteTexteE2ee.instance.annulerConversation(conversationId)
         val tag = "conv_$conversationId"
         val notifId = notificationIdForConversation(conversationId)
         NotificationManagerCompat.from(context).cancel(tag, notifId)
