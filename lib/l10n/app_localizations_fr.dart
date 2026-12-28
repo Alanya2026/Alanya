@@ -10510,6 +10510,64 @@ class AppLocalizationsFr extends AppLocalizations {
   String get safeboxMusicPosition => 'Position dans le morceau';
 
   @override
+  String get safeboxShareListen => 'Écouter';
+
+  @override
+  String get safeboxOfflineTitle => 'Écouter sans connexion';
+
+  @override
+  String safeboxOfflineToCopy(String size) {
+    return '$size à copier sur ce téléphone.';
+  }
+
+  @override
+  String safeboxOfflineToCopyWifi(String size) {
+    return '$size à copier sur ce téléphone, Wi-Fi conseillé.';
+  }
+
+  @override
+  String safeboxOfflineCopying(int done, int total) {
+    return 'Copie en cours : $done sur $total';
+  }
+
+  @override
+  String safeboxOfflineDone(String size) {
+    return 'Copié sur ce téléphone ($size)';
+  }
+
+  @override
+  String safeboxOfflinePaused(int done, int total) {
+    return '$done sur $total copiés. Appuyez ici pour continuer.';
+  }
+
+  @override
+  String safeboxOfflinePausedNetwork(int done, int total) {
+    return 'Connexion perdue : $done sur $total copiés. Appuyez ici pour continuer.';
+  }
+
+  @override
+  String safeboxOfflinePausedLimit(int done, int total) {
+    return 'Limite de téléchargement atteinte : $done sur $total copiés. Appuyez ici plus tard pour continuer.';
+  }
+
+  @override
+  String get safeboxOfflineNothing =>
+      'Rien à copier : les morceaux sont déjà sur ce téléphone.';
+
+  @override
+  String get safeboxOfflineErased => 'Copies effacées de ce téléphone';
+
+  @override
+  String get safeboxOfflineMode =>
+      'Pas de connexion. Voici les morceaux copiés sur ce téléphone.';
+
+  @override
+  String get safeboxSeeInChat => 'Voir dans la discussion';
+
+  @override
+  String get safeboxTrackDetails => 'Fiche du morceau';
+
+  @override
   String get safeboxSubscriptionTitle => 'Mon abonnement';
 
   @override

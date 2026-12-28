@@ -30,14 +30,14 @@ class SafeboxMusicHeader extends StatelessWidget {
     super.key,
     required this.onPlayAll,
     required this.onShuffle,
-    required this.onAdd,
+    this.onAdd,
     this.showHint = true,
     this.busy = false,
   });
 
   final VoidCallback onPlayAll;
   final VoidCallback onShuffle;
-  final VoidCallback onAdd;
+  final VoidCallback? onAdd;
   final bool showHint;
   final bool busy;
 
@@ -515,7 +515,15 @@ class SafeboxBottomBar extends StatelessWidget {
       listenable: lecteur,
       builder: (context, _) {
         if (!lecteur.active) return other ?? const SizedBox.shrink();
-        return Column(mainAxisSize: MainAxisSize.min, children: [const SafeboxMiniPlayer(), ?other]);
+        if (other == null) return const SafeboxMiniPlayer();
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // La marge du bas de l'écran revient à [other].
+            MediaQuery.removePadding(context: context, removeBottom: true, child: const SafeboxMiniPlayer()),
+            other!,
+          ],
+        );
       },
     );
   }

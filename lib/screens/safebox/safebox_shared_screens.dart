@@ -21,7 +21,9 @@ import '../../talky_api_client.dart';
 import '../../widgets/common/app_avatar.dart';
 import 'safebox_download_sheet.dart';
 import 'safebox_grid.dart';
+import 'safebox_music_widgets.dart';
 import 'safebox_share_widgets.dart';
+import 'safebox_shared_listen.dart';
 import 'safebox_viewer_screen.dart';
 import 'safebox_widgets.dart';
 
@@ -374,11 +376,25 @@ class _SafeboxSharedFileScreenState extends State<SafeboxSharedFileScreen> {
 
 // ── Un lot ───────────────────────────────────────────────────────────────────
 
-/// Un album ou une sélection reçus en une seule carte.
+/// Un album ou une sélection reçus en une seule carte. Dès deux morceaux de
+/// musique, il s'écoute comme une liste de lecture, sans rien garder
+/// (28/12/2026).
 class SafeboxSharedAlbumScreen extends StatefulWidget {
-  const SafeboxSharedAlbumScreen({super.key, required this.shareId, this.title});
+  const SafeboxSharedAlbumScreen({
+    super.key,
+    required this.shareId,
+    this.title,
+    this.fromChat = false,
+    this.autoplay = false,
+  });
   final int shareId;
   final String? title;
+
+  /// Ouvert depuis la carte de la discussion.
+  final bool fromChat;
+
+  /// « Écouter » sur la carte : la lecture commence dès que la liste est là.
+  final bool autoplay;
 
   @override
   State<SafeboxSharedAlbumScreen> createState() => _SafeboxSharedAlbumScreenState();
@@ -390,6 +406,10 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
   Object? _erreur;
   SafeboxFamily? _filtre;
   bool _occupe = false;
+
+  /// Sans réseau : seulement les morceaux copiés sur le téléphone.
+  bool _horsLigne = false;
+  late bool _aLancer = widget.autoplay;
 
   SafeboxController get _c => context.read<SafeboxController>();
 
@@ -409,11 +429,58 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
         _info = info;
         _elements = elements;
         _erreur = null;
+        _horsLigne = false;
       });
+      if (info != null && info.available) unawaited(_c.offline.scan(info, _audios));
+      _lancer();
     } catch (e) {
-      if (mounted) setState(() => _erreur = e);
+      // Sans réseau, ce qui a été copié sur le téléphone s'écoute quand même.
+      final copie = _elements == null && SafeboxPlayFailure.of(e) == SafeboxPlayFailure.network
+          ? await _c.offlineShare(widget.shareId)
+          : null;
+      if (!mounted) return;
+      setState(() {
+        _erreur = e;
+        if (copie == null) return;
+        _info = copie.info;
+        _elements = copie.items;
+        _horsLigne = true;
+      });
+      if (copie != null) _lancer();
     }
   }
+
+  /// Le réseau est peut-être revenu ; sinon la copie reste affichée.
+  Future<void> _reessayer() async {
+    setState(() {
+      _elements = null;
+      _erreur = null;
+    });
+    await _charger();
+  }
+
+  void _lancer() {
+    if (!_aLancer) return;
+    _aLancer = false;
+    if (_audios.isNotEmpty) _ecouter();
+  }
+
+  /// Les morceaux que l'on peut jouer.
+  List<SafeboxShareItem> get _audios => [
+        for (final e in _disponibles)
+          if (e.family == SafeboxFamily.audios) e,
+      ];
+
+  /// Une liste de lecture à partir de deux morceaux ; sans réseau, dès le
+  /// premier : il n'y a rien d'autre à montrer.
+  bool get _ecoutable => _audios.length >= 2 || _horsLigne;
+
+  void _ecouter({SafeboxShareItem? start, bool shuffle = false}) => unawaited(_c.music.playQueue(
+        [for (final e in _audios) e.asFile()],
+        start: start?.asFile(),
+        shuffle: shuffle,
+        title: _info?.name ?? widget.title,
+      ));
 
   List<SafeboxShareItem> get _disponibles => (_elements ?? const []).where((e) => e.available && !e.lost).toList();
 
@@ -496,11 +563,13 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
       }));
       return;
     }
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => SafeboxSharedFileScreen(shareId: widget.shareId, item: e)),
-    );
+    _ouvrirFiche(e);
   }
+
+  void _ouvrirFiche(SafeboxShareItem e) => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => SafeboxSharedFileScreen(shareId: widget.shareId, item: e)),
+      );
 
   Widget? _filtres(AppLocalizations l10n, List<SafeboxShareItem> elements) {
     final parType = <SafeboxFamily, int>{};
@@ -539,6 +608,14 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
         (info.savedCount ?? 0) >= info.availableCount!;
     final tailleDispo = disponibles.fold<int>(0, (s, e) => s + e.plainBytes);
     final filtres = elements == null ? null : _filtres(l10n, elements);
+    // La musique en liste ; le reste (ou un morceau isolé) dans la grille.
+    final ecoutable = info != null && info.available && _ecoutable;
+    final morceaux = [
+      if (ecoutable)
+        for (final e in visibles)
+          if (e.family == SafeboxFamily.audios) e,
+    ];
+    final enGrille = ecoutable ? [for (final e in visibles) if (e.family != SafeboxFamily.audios) e] : visibles;
 
     return Scaffold(
       appBar: AppBar(
@@ -558,8 +635,10 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
           ],
         ),
       ),
-      // Sans enregistrement : ni « Garder », ni « Tout télécharger ».
-      bottomNavigationBar: info == null || !info.available || disponibles.isEmpty || info.savingBlocked
+      // Le mini-lecteur, au-dessus des boutons. Sans enregistrement, ou sans
+      // réseau : ni « Garder », ni « Tout télécharger ».
+      bottomNavigationBar: SafeboxBottomBar(
+        other: info == null || !info.available || disponibles.isEmpty || info.savingBlocked || _horsLigne
           ? null
           : SafeArea(
               child: Material(
@@ -614,6 +693,7 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
                 ),
               ),
             ),
+      ),
       body: _erreur != null && elements == null
           ? Center(child: TextButton(onPressed: _charger, child: Text(l10n.safeboxRetry)))
           : elements == null
@@ -623,6 +703,33 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
                   : CustomScrollView(
                       slivers: [
                         SliverToBoxAdapter(child: _Rappel(sender: expediteur)),
+                        if (_horsLigne)
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(AppSpacing.md, AppSpacing.md, AppSpacing.md, 0),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.wifi_off_rounded, size: 18, color: context.colors.onSurfaceVariant),
+                                  AppSpacing.hGapSm,
+                                  Expanded(child: Text(l10n.safeboxOfflineMode, style: context.text.bodyMedium)),
+                                  TextButton(onPressed: _reessayer, child: Text(l10n.safeboxRetry)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        if (ecoutable)
+                          SliverToBoxAdapter(
+                            child: SafeboxMusicHeader(
+                              showHint: false,
+                              onPlayAll: _ecouter,
+                              onShuffle: () => _ecouter(shuffle: true),
+                            ),
+                          )
+                        else
+                          const SliverToBoxAdapter(child: AppSpacing.vGapMd),
+                        if (ecoutable && !_horsLigne)
+                          SliverToBoxAdapter(child: SafeboxOfflineCard(info: info, tracks: _audios)),
+                        SliverToBoxAdapter(child: SafeboxSeeInChat(info: info, fromChat: widget.fromChat)),
                         if (!info.available)
                           SliverToBoxAdapter(
                             child: Padding(
@@ -634,6 +741,14 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
                             ),
                           ),
                         if (filtres != null) SliverToBoxAdapter(child: filtres),
+                        SliverList.builder(
+                          itemCount: morceaux.length,
+                          itemBuilder: (_, i) => SafeboxSharedTrackTile(
+                            item: morceaux[i],
+                            onPlay: () => _ecouter(start: morceaux[i]),
+                            onDetails: _horsLigne ? null : () => _ouvrirFiche(morceaux[i]),
+                          ),
+                        ),
                         SliverPadding(
                           padding: const EdgeInsets.all(AppSpacing.sm),
                           sliver: SliverGrid.builder(
@@ -642,9 +757,9 @@ class _SafeboxSharedAlbumScreenState extends State<SafeboxSharedAlbumScreen> {
                               mainAxisSpacing: AppSpacing.xs,
                               crossAxisSpacing: AppSpacing.xs,
                             ),
-                            itemCount: visibles.length,
+                            itemCount: enGrille.length,
                             itemBuilder: (_, i) {
-                              final e = visibles[i];
+                              final e = enGrille[i];
                               final tuile = SafeboxGridTile(
                                 file: e.asFile(),
                                 selecting: false,

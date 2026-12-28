@@ -7,6 +7,7 @@ import '../services/chat/message_search.dart';
 import '../services/translation/translation_state.dart';
 import '../utils/call_log_preview.dart';
 import '../utils/media_album.dart';
+import '../utils/safebox_share_payload.dart';
 import '../utils/sticker_payload.dart';
 import '../utils/system_event_payload.dart';
 import 'app_database.dart';
@@ -192,6 +193,22 @@ class ChatDao {
           ])
           ..limit(1))
         .getSingleOrNull();
+  }
+
+  /// Le message qui porte le partage [shareId] du coffre-fort, s'il est encore
+  /// dans cette discussion (« Voir dans la discussion », 28/12/2026).
+  Future<LocalMessage?> safeboxShareMessage(int conversationID, int shareId, {int myId = 0}) async {
+    final rows = await (db.select(db.localMessages)
+          ..where((m) =>
+              m.conversationID.equals(conversationID) &
+              m.type.equals(kSafeboxShareMessageType) &
+              m.msgID.isBiggerThanValue(0) &
+              m.isDeleted.equals(false) &
+              (m.deletedForID.isNull() | m.deletedForID.equals(myId).not()) &
+              m.content.like('%"share":$shareId%')))
+        .get();
+    // « 12 » se trouve aussi dans « 123 » : le contenu décodé tranche.
+    return rows.where((m) => SafeboxSharePayload.tryParse(m.content)?.share == shareId).firstOrNull;
   }
 
   /// Total non lus toutes conversations (badge launcher).

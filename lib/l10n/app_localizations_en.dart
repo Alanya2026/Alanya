@@ -10396,6 +10396,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safeboxMusicPosition => 'Position in the song';
 
   @override
+  String get safeboxShareListen => 'Listen';
+
+  @override
+  String get safeboxOfflineTitle => 'Listen offline';
+
+  @override
+  String safeboxOfflineToCopy(String size) {
+    return '$size to copy to this phone.';
+  }
+
+  @override
+  String safeboxOfflineToCopyWifi(String size) {
+    return '$size to copy to this phone, Wi-Fi recommended.';
+  }
+
+  @override
+  String safeboxOfflineCopying(int done, int total) {
+    return 'Copying: $done of $total';
+  }
+
+  @override
+  String safeboxOfflineDone(String size) {
+    return 'Copied to this phone ($size)';
+  }
+
+  @override
+  String safeboxOfflinePaused(int done, int total) {
+    return '$done of $total copied. Tap here to continue.';
+  }
+
+  @override
+  String safeboxOfflinePausedNetwork(int done, int total) {
+    return 'Connection lost: $done of $total copied. Tap here to continue.';
+  }
+
+  @override
+  String safeboxOfflinePausedLimit(int done, int total) {
+    return 'Download limit reached: $done of $total copied. Tap here later to continue.';
+  }
+
+  @override
+  String get safeboxOfflineNothing =>
+      'Nothing to copy: the songs are already on this phone.';
+
+  @override
+  String get safeboxOfflineErased => 'Copies removed from this phone';
+
+  @override
+  String get safeboxOfflineMode =>
+      'No connection. Here are the songs copied to this phone.';
+
+  @override
+  String get safeboxSeeInChat => 'View in chat';
+
+  @override
+  String get safeboxTrackDetails => 'Song details';
+
+  @override
   String get safeboxSubscriptionTitle => 'My subscription';
 
   @override

@@ -17404,6 +17404,90 @@ abstract class AppLocalizations {
   /// **'Position dans le morceau'**
   String get safeboxMusicPosition;
 
+  /// No description provided for @safeboxShareListen.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écouter'**
+  String get safeboxShareListen;
+
+  /// No description provided for @safeboxOfflineTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Écouter sans connexion'**
+  String get safeboxOfflineTitle;
+
+  /// No description provided for @safeboxOfflineToCopy.
+  ///
+  /// In fr, this message translates to:
+  /// **'{size} à copier sur ce téléphone.'**
+  String safeboxOfflineToCopy(String size);
+
+  /// No description provided for @safeboxOfflineToCopyWifi.
+  ///
+  /// In fr, this message translates to:
+  /// **'{size} à copier sur ce téléphone, Wi-Fi conseillé.'**
+  String safeboxOfflineToCopyWifi(String size);
+
+  /// No description provided for @safeboxOfflineCopying.
+  ///
+  /// In fr, this message translates to:
+  /// **'Copie en cours : {done} sur {total}'**
+  String safeboxOfflineCopying(int done, int total);
+
+  /// No description provided for @safeboxOfflineDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Copié sur ce téléphone ({size})'**
+  String safeboxOfflineDone(String size);
+
+  /// No description provided for @safeboxOfflinePaused.
+  ///
+  /// In fr, this message translates to:
+  /// **'{done} sur {total} copiés. Appuyez ici pour continuer.'**
+  String safeboxOfflinePaused(int done, int total);
+
+  /// No description provided for @safeboxOfflinePausedNetwork.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connexion perdue : {done} sur {total} copiés. Appuyez ici pour continuer.'**
+  String safeboxOfflinePausedNetwork(int done, int total);
+
+  /// No description provided for @safeboxOfflinePausedLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Limite de téléchargement atteinte : {done} sur {total} copiés. Appuyez ici plus tard pour continuer.'**
+  String safeboxOfflinePausedLimit(int done, int total);
+
+  /// No description provided for @safeboxOfflineNothing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rien à copier : les morceaux sont déjà sur ce téléphone.'**
+  String get safeboxOfflineNothing;
+
+  /// No description provided for @safeboxOfflineErased.
+  ///
+  /// In fr, this message translates to:
+  /// **'Copies effacées de ce téléphone'**
+  String get safeboxOfflineErased;
+
+  /// No description provided for @safeboxOfflineMode.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas de connexion. Voici les morceaux copiés sur ce téléphone.'**
+  String get safeboxOfflineMode;
+
+  /// No description provided for @safeboxSeeInChat.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir dans la discussion'**
+  String get safeboxSeeInChat;
+
+  /// No description provided for @safeboxTrackDetails.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fiche du morceau'**
+  String get safeboxTrackDetails;
+
   /// No description provided for @safeboxSubscriptionTitle.
   ///
   /// In fr, this message translates to:

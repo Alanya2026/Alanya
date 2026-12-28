@@ -131,11 +131,19 @@ class SafeboxReceivedFiles {
     return await f.exists() ? f : null;
   }
 
-  /// Efface les copies de [readable] (en quittant la visionneuse).
-  Future<void> releaseReadableCopies() async {
+  /// Efface les copies de [readable] (en quittant la visionneuse), sauf celles
+  /// des partages [except], que le lecteur de musique lit encore.
+  Future<void> releaseReadableCopies({Set<int> except = const {}}) async {
     try {
       final d = await _cacheDir();
-      if (await d.exists()) await d.delete(recursive: true);
+      if (!await d.exists()) return;
+      if (except.isEmpty) {
+        await d.delete(recursive: true);
+        return;
+      }
+      await for (final e in d.list()) {
+        if (!except.contains(int.tryParse(p.basename(e.path)))) await e.delete(recursive: true);
+      }
     } catch (_) {}
   }
 

@@ -35,6 +35,7 @@ import 'safebox_media_prep.dart';
 import 'safebox_received_files.dart';
 import 'safebox_music_notification.dart';
 import 'safebox_music_player.dart';
+import 'safebox_offline_shares.dart';
 
 export 'safebox_music_player.dart';
 
@@ -171,7 +172,8 @@ class SafeboxController extends ChangeNotifier {
         downloads = SafeboxDownloadManager(transport: ApiSafeboxDownloadTransport(api)),
         previews = SafeboxPreviewCache(transport: ApiSafeboxDownloadTransport(api)) {
     music = (musicPlayer ?? (source) => SafeboxMusicPlayer(source: source, backend: JustAudioBackend.new))(
-        (f) async => (await downloads.fetch(f)).path);
+        (f) async => (await _fichierLocal(f)).path);
+    music.addListener(_suivreLeMorceau);
     // Écran éteint : notification et écran verrouillé (Android seulement ;
     // pas dans les tests, où le lecteur est fourni).
     _notificationMusique = musicPlayer != null
@@ -187,7 +189,7 @@ class SafeboxController extends ChangeNotifier {
             },
           );
     exports = SafeboxExporter(
-      fetch: _pourExport,
+      fetch: _fichierLocal,
       cached: downloads.cached,
       evict: downloads.evict,
       progressOf: downloads.progressOf,
@@ -1588,10 +1590,14 @@ class SafeboxController extends ChangeNotifier {
       try {
         final info = await _api.fetchSafeboxShare(shareId);
         _cartes[shareId] = info;
+        if (!info.available) unawaited(offline.drop(shareId));
         notifyListeners();
         return info;
       } on TalkyException catch (e) {
-        if (e.statusCode == 404) return null;
+        if (e.statusCode == 404) {
+          unawaited(offline.drop(shareId));
+          return null;
+        }
         rethrow;
       } finally {
         _cartesEnCours.remove(shareId);
@@ -1617,10 +1623,29 @@ class SafeboxController extends ChangeNotifier {
     return out;
   }
 
-  /// Le téléchargement groupé (galerie, ZIP) prend aussi les éléments reçus.
-  Future<File> _pourExport(SafeboxFile f) {
+  /// Un fichier à lire ou à copier sur le téléphone : le mien, ou un élément
+  /// reçu. Pour le lecteur de musique et le téléchargement groupé.
+  Future<File> _fichierLocal(SafeboxFile f) {
     final element = f.id < 0 ? _elementsRecus[f.id] : null;
     return element != null ? openReceivedItem(element) : downloads.fetch(f);
+  }
+
+  /// « Écouter sans connexion » : les morceaux d'un envoi copiés ici.
+  late final SafeboxOfflineShares offline = SafeboxOfflineShares(
+    present: hasReceivedItem,
+    fetch: downloads.fetchShareItem,
+    evict: downloads.evict,
+  );
+
+  void _suivreLeMorceau() => offline.nowPlaying(music.current?.id);
+
+  /// Un envoi copié ici, relu sans réseau ; ses morceaux peuvent se jouer.
+  Future<SafeboxOfflineShare?> offlineShare(int shareId) async {
+    final garde = await offline.read(shareId);
+    for (final i in garde?.items ?? const <SafeboxShareItem>[]) {
+      _elementsRecus[i.localId] = i;
+    }
+    return garde;
   }
 
   /// Un élément reçu à lire dans l'application : la copie privée, sinon celle
@@ -1633,8 +1658,14 @@ class SafeboxController extends ChangeNotifier {
     return local ?? await downloads.fetchShareItem(item);
   }
 
-  /// En quittant la visionneuse : les copies faites depuis Téléchargements.
-  Future<void> releaseReceivedCopies() => received.releaseReadableCopies();
+  /// En quittant la visionneuse : les copies faites depuis Téléchargements,
+  /// sauf les morceaux en cours de lecture (28/12/2026).
+  Future<void> releaseReceivedCopies() => received.releaseReadableCopies(
+        except: {
+          for (final f in [?music.current, ...music.upNext.take(1)])
+            if (f.id < 0) -f.id,
+        },
+      );
 
   /// Télécharge un fichier reçu (compte un téléchargement), puis relit la carte.
   Future<File> downloadShare(SafeboxShareInfo info) => _telechargerElement(info.asItem());
@@ -1769,7 +1800,9 @@ class SafeboxController extends ChangeNotifier {
     exports.removeListener(notifyListeners);
     exports.dispose();
     _notificationMusique?.dispose();
+    music.removeListener(_suivreLeMorceau);
     music.dispose();
+    offline.dispose();
     uploads.dispose();
     downloads.dispose();
     super.dispose();

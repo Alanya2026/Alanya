@@ -64,10 +64,13 @@ NotificationAction? decodeNotificationPayload(String? payload) {
 class NotificationNavigation {
   NotificationNavigation._();
 
+  ///
+  /// [focusMessageId] : le message à montrer en arrivant.
   static Future<void> openConversation(
     BuildContext context,
-    Map<String, String> data,
-  ) async {
+    Map<String, String> data, {
+    int? focusMessageId,
+  }) async {
     final conversationId = int.tryParse(data['conversationId'] ?? '') ?? 0;
     if (conversationId == 0) return;
 
@@ -94,6 +97,7 @@ class NotificationNavigation {
             conversationId: conversationId,
             userId: fallbackUserId,
             isGroup: isGroupFromPayload,
+            focusMessageId: focusMessageId,
           ),
         ),
       );
@@ -113,6 +117,7 @@ class NotificationNavigation {
           userId: counterpartId ?? fallbackUserId,
           isGroup: conv.isGroup,
           avatarUrl: conversationDisplayAvatar(conv, myId),
+          focusMessageId: focusMessageId,
         ),
       ),
     );

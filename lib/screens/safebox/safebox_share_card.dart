@@ -19,6 +19,7 @@ import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
 import '../../core/utils/safebox_share_payload.dart';
+import '../../l10n/app_localizations.dart';
 import 'safebox_share_tracking_screen.dart';
 import 'safebox_share_widgets.dart';
 import 'safebox_shared_screens.dart';
@@ -72,12 +73,13 @@ class _SafeboxShareCardState extends State<SafeboxShareCard> {
 
   /// Le bouton de la carte : l'écran du fichier ou de l'album, ou le suivi
   /// chez l'expéditeur. La carte se relit au retour (téléchargé, gardé…).
-  Future<void> _ouvrir() async {
+  /// [ecouter] : la musique commence dès l'ouverture.
+  Future<void> _ouvrir({bool ecouter = false}) async {
     final p = widget.payload;
     final Widget ecran = widget.isMe
         ? SafeboxShareTrackingScreen(shareId: p.share, title: p.name)
         : p.isBatch
-            ? SafeboxSharedAlbumScreen(shareId: p.share, title: p.name)
+            ? SafeboxSharedAlbumScreen(shareId: p.share, title: p.name, fromChat: true, autoplay: ecouter)
             : SafeboxSharedFileScreen(shareId: p.share, title: p.name, blur: p.blur);
     await Navigator.push(context, MaterialPageRoute(builder: (_) => ecran));
     if (mounted) await _charger(refresh: true);
@@ -204,6 +206,37 @@ class _SafeboxShareCardState extends State<SafeboxShareCard> {
     );
   }
 
+  /// Surtout de la musique : « Écouter » passe devant « Voir l'album ».
+  bool get _musique =>
+      widget.payload.isBatch &&
+      widget.payload.family == SafeboxFamily.audios &&
+      (widget.payload.families[SafeboxFamily.audios] ?? 0) >= 2;
+
+  Widget _boutonsMusique(AppLocalizations l10n) {
+    final style = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(0, 44)),
+      padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: AppSpacing.sm)),
+      shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: AppRadius.brSm)),
+    );
+    Text texte(String t) => Text(t, maxLines: 1, overflow: TextOverflow.ellipsis);
+    return Row(
+      children: [
+        Expanded(
+          child: FilledButton.icon(
+            style: style,
+            onPressed: () => _ouvrir(ecouter: true),
+            icon: const Icon(Icons.play_arrow_rounded, size: 18),
+            label: texte(l10n.safeboxShareListen),
+          ),
+        ),
+        AppSpacing.hGapSm,
+        Expanded(
+          child: OutlinedButton(style: style, onPressed: _ouvrir, child: texte(l10n.safeboxShareSeeAlbum)),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -241,6 +274,8 @@ class _SafeboxShareCardState extends State<SafeboxShareCard> {
           ),
         if (widget.isMe)
           _bouton(Icons.people_outline, l10n.safeboxShareSeeTracking)
+        else if (_musique)
+          _boutonsMusique(l10n)
         else if (p.isBatch)
           _bouton(Icons.grid_view_rounded, l10n.safeboxShareSeeAlbum)
         else

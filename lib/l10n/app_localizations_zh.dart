@@ -9810,6 +9810,62 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxMusicPosition => '播放进度';
 
   @override
+  String get safeboxShareListen => '收听';
+
+  @override
+  String get safeboxOfflineTitle => '离线收听';
+
+  @override
+  String safeboxOfflineToCopy(String size) {
+    return '需复制 $size 到此手机。';
+  }
+
+  @override
+  String safeboxOfflineToCopyWifi(String size) {
+    return '需复制 $size 到此手机，建议使用 Wi-Fi。';
+  }
+
+  @override
+  String safeboxOfflineCopying(int done, int total) {
+    return '正在复制：$done/$total';
+  }
+
+  @override
+  String safeboxOfflineDone(String size) {
+    return '已复制到此手机（$size）';
+  }
+
+  @override
+  String safeboxOfflinePaused(int done, int total) {
+    return '已复制 $done/$total。点按此处继续。';
+  }
+
+  @override
+  String safeboxOfflinePausedNetwork(int done, int total) {
+    return '连接已断开：已复制 $done/$total。点按此处继续。';
+  }
+
+  @override
+  String safeboxOfflinePausedLimit(int done, int total) {
+    return '已达下载上限：已复制 $done/$total。请稍后点按此处继续。';
+  }
+
+  @override
+  String get safeboxOfflineNothing => '无需复制：歌曲已在此手机上。';
+
+  @override
+  String get safeboxOfflineErased => '已从此手机删除副本';
+
+  @override
+  String get safeboxOfflineMode => '无网络连接。以下是已复制到此手机的歌曲。';
+
+  @override
+  String get safeboxSeeInChat => '在聊天中查看';
+
+  @override
+  String get safeboxTrackDetails => '歌曲详情';
+
+  @override
   String get safeboxSubscriptionTitle => '我的订阅';
 
   @override
