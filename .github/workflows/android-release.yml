@@ -169,13 +169,15 @@ jobs:
 
       # Les APK sur le site : alanya237.com/android, une page (servie par le
       # serveur d'après android.json, voir Alanya-backend src/utils/androidApk.js).
+      # Serveur : private.alanya.cloud depuis la bascule du 27/12/2026 (secrets
+      # ALANYA_*) ; www.alanya237.com y est relayé, on vérifie donc les deux.
       # Bouton principal : l'APK arm64, bien plus léger ; secours : l'universel,
       # pour un téléphone qui refuse le premier (Android 32 bits).
       # Même dépôt que le coffre de bureau (coffre-bureau.yml) : les APK d'abord,
       # android.json en dernier, pour ne jamais annoncer un fichier pas arrivé.
       # Seulement pour un push sur main : un lancement à la main (depuis une
       # branche d'essai) ne touche jamais au site.
-      - name: Dépôt sur alanya237.com
+      - name: Dépôt sur le serveur (alanya237.com/android)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
           VPS_HOST: ${{ secrets.ALANYA_HOST }}
@@ -224,14 +226,16 @@ jobs:
           $SSH "$VPS_USER@$VPS_HOST" "cd ~/$DOSSIER && mv android.json.nouveau android.json && ls -t AlanyaBox-*.apk | tail -n +5 | xargs -r rm --"
           rm -f ~/.ssh/cle
           sleep 5
-          for apk in "$BASE-arm64.apk" "$BASE.apk"; do
-            ATTENDU=$(stat -c %s "site/$apk")
-            RECU=$(curl -fsSI "https://www.alanya237.com/android/fichiers/$apk" | tr -d '\r' | sed -n 's/^[Cc]ontent-[Ll]ength: //p')
-            echo "$apk : $RECU octets servis (attendu $ATTENDU)"
-            [ "$RECU" = "$ATTENDU" ] || { echo "::error::le site ne sert pas $apk"; exit 1; }
+          for SITE in https://private.alanya.cloud https://www.alanya237.com; do
+            for apk in "$BASE-arm64.apk" "$BASE.apk"; do
+              ATTENDU=$(stat -c %s "site/$apk")
+              RECU=$(curl -fsSI "$SITE/android/fichiers/$apk" | tr -d '\r' | sed -n 's/^[Cc]ontent-[Ll]ength: //p')
+              echo "$SITE : $apk, $RECU octets servis (attendu $ATTENDU)"
+              [ "$RECU" = "$ATTENDU" ] || { echo "::error::$SITE ne sert pas $apk"; exit 1; }
+            done
+            curl -fsS "$SITE/android" | grep -q "$BASE-arm64.apk" \
+              || { echo "::error::la page $SITE/android ne propose pas le nouvel APK"; exit 1; }
           done
-          curl -fsS https://www.alanya237.com/android | grep -q "$BASE-arm64.apk" \
-            || { echo "::error::la page /android ne propose pas le nouvel APK"; exit 1; }
 
       - name: Nettoyage des clés
         if: always()
