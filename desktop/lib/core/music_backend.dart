@@ -43,6 +43,19 @@ class MediaKitBackend implements SafeboxAudioBackend {
     }
   }
 
+  /// Vrai si le moteur a tiré du son du fichier ouvert. Les anciens libmpv
+  /// (0.34, Ubuntu 22.04) ne signalent pas un fichier abîmé : sans cette
+  /// question, le morceau resterait figé au lieu d'être passé (28/12/2026).
+  Future<bool> _sonDecode() async {
+    final natif = _p.platform;
+    if (natif is! NativePlayer) return true;
+    try {
+      return (await natif.getProperty('audio-params/samplerate')).isNotEmpty;
+    } catch (_) {
+      return false; // lecteur fermé entre-temps
+    }
+  }
+
   @override
   Future<Duration?> open(String source) async {
     await (_regle ??= _regler());
@@ -59,11 +72,17 @@ class MediaKitBackend implements SafeboxAudioBackend {
       await Future<void>.delayed(const Duration(milliseconds: 800));
       if (!issue.isCompleted) issue.completeError(UnplayableException(e));
     });
-    // Sans durée ni erreur : un fichier local se lit quand même ; en continu,
-    // rien n'est arrivé.
-    final limite = Timer(enContinu ? kStreamPatience + const Duration(seconds: 5) : const Duration(seconds: 5), () {
+    // Sans durée ni erreur : un fichier local se lit quand même si du son en
+    // sort ; en continu, rien n'est arrivé.
+    final limite = Timer(enContinu ? kStreamPatience + const Duration(seconds: 5) : const Duration(seconds: 5), () async {
       if (issue.isCompleted) return;
-      enContinu ? issue.completeError(TimeoutException('rien reçu', kStreamPatience)) : issue.complete(null);
+      if (enContinu) {
+        issue.completeError(TimeoutException('rien reçu', kStreamPatience));
+        return;
+      }
+      final duSon = await _sonDecode();
+      if (issue.isCompleted) return;
+      duSon ? issue.complete(null) : issue.completeError(UnplayableException('aucun son dans ce fichier'));
     });
     try {
       await Future.wait([_p.open(Media(source), play: false), issue.future], eagerError: true);
