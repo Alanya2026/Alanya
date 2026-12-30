@@ -152,7 +152,7 @@ class AudioHelper {
   }
 
   static const _callAudioChannel =
-      MethodChannel('com.alanya237.alanya/call_audio');
+      MethodChannel('com.alanyabox.com/call_audio');
 
   static bool get _isAndroid =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;

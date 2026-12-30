@@ -57,7 +57,7 @@ class SecureStorageGuard {
   SecureStorageGuard._();
 
   static const MethodChannel _channel =
-      MethodChannel('com.alanya237.alanya/secure_storage_repair');
+      MethodChannel('com.alanyabox.com/secure_storage_repair');
 
   /// Sentinelle renvoyée par le plugin Android quand `resetOnError` a purgé.
   static const String resetSentinel = 'Data has been reset';

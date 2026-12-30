@@ -245,7 +245,7 @@ Future<Directory> e2eeDirectory() async {
   if (!await dir.exists()) await dir.create(recursive: true);
   if (!kIsWeb && Platform.isIOS) {
     try {
-      await const MethodChannel('com.alanya237.alanya/backup_exclusion')
+      await const MethodChannel('com.alanyabox.com/backup_exclusion')
           .invokeMethod<bool>('exclude', {'path': dir.path});
     } catch (e) {
       debugPrint('[E2EE] exclusion de la sauvegarde iCloud impossible : $e');

@@ -84,7 +84,7 @@ bool estFichierChiffre(String chemin) {
 /// format). L'AES-GCM en Dart plafonne à quelques Mo/s — des dizaines de
 /// secondes pour une vidéo ; le natif utilise les instructions AES du
 /// processeur. Le Dart reste le repli : tests, iOS, canal absent.
-const MethodChannel _canal = MethodChannel('com.alanya237.alanya/e2ee_fichier');
+const MethodChannel _canal = MethodChannel('com.alanyabox.com/e2ee_fichier');
 
 /// Faux tant que le natif a répondu « absent » : on ne le redemande plus.
 bool _natifAbsent = false;

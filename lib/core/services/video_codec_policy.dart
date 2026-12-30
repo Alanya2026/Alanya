@@ -28,7 +28,7 @@ class VideoCodecSupport {
         return const VideoCodecSupport(hevcEncoder: false, hevcDecoder: true);
       }
       if (!Platform.isAndroid) return none;
-      final raw = await const MethodChannel('com.alanya237.alanya/video_transcode')
+      final raw = await const MethodChannel('com.alanyabox.com/video_transcode')
           .invokeMethod<Map<dynamic, dynamic>>('capabilities');
       return VideoCodecSupport(
         hevcEncoder: raw?['hevcEncoder'] == true,

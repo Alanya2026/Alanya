@@ -82,10 +82,10 @@ class CallSessionGuard with WidgetsBindingObserver {
   static final CallSessionGuard instance = CallSessionGuard._();
 
   static const _callMediaChannel = MethodChannel(
-    'com.alanya237.alanya/call_media',
+    'com.alanyabox.com/call_media',
   );
   static const _proximityChannel = MethodChannel(
-    'com.alanya237.alanya/proximity',
+    'com.alanyabox.com/proximity',
   );
 
   int _refCount = 0;

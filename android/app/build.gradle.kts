@@ -44,7 +44,7 @@ gradle.taskGraph.whenReady {
 }
 
 android {
-    namespace = "com.alanya237.alanya"
+    namespace = "com.alanyabox.com"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -58,7 +58,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.alanya237.alanya"
+        applicationId = "com.alanyabox.com"
         // Android 7.0 (API 24) au moins : exigé par pro_video_editor (retouche
         // des vidéos avant envoi, Media3 Transformer). Firebase Messaging et
         // flutter_callkit_incoming en demandaient 23.

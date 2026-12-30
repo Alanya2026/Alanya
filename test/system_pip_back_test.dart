@@ -13,7 +13,7 @@ import 'package:talky_flutter/core/services/call/system_pip.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const channel = MethodChannel('com.alanya237.alanya/pip');
+  const channel = MethodChannel('com.alanyabox.com/pip');
   late List<String> appels;
   late bool entreeAcceptee;
 

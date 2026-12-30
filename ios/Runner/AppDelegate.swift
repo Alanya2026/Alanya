@@ -260,7 +260,7 @@ private enum VoipCallHandler {
   }
 
   /// Exclusion d'un dossier de la sauvegarde iCloud / iTunes.
-  /// Canal : `com.alanya237.alanya/backup_exclusion` (exclude { path }).
+  /// Canal : `com.alanyabox.com/backup_exclusion` (exclude { path }).
   ///
   /// Sert l'état Signal du chiffrement de bout en bout (`<Application
   /// Support>/e2ee/`). Restauré depuis une sauvegarde, il ramènerait des
@@ -275,7 +275,7 @@ private enum VoipCallHandler {
     }
 
     let channel = FlutterMethodChannel(
-      name: "com.alanya237.alanya/backup_exclusion",
+      name: "com.alanyabox.com/backup_exclusion",
       binaryMessenger: controller.binaryMessenger
     )
 
@@ -300,7 +300,7 @@ private enum VoipCallHandler {
   }
 
   /// Extinction de l'écran à l'approche du visage, pendant un appel.
-  /// Canal : `com.alanya237.alanya/proximity` (enable / disable).
+  /// Canal : `com.alanyabox.com/proximity` (enable / disable).
   ///
   /// iOS fait tout à partir d'un seul drapeau : activé, le système éteint
   /// l'écran quand le capteur est couvert et le rallume quand il se dégage.
@@ -314,7 +314,7 @@ private enum VoipCallHandler {
     }
 
     let channel = FlutterMethodChannel(
-      name: "com.alanya237.alanya/proximity",
+      name: "com.alanyabox.com/proximity",
       binaryMessenger: controller.binaryMessenger
     )
 

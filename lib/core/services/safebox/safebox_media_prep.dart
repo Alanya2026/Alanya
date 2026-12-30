@@ -55,7 +55,7 @@ class SafeboxMediaPrep {
   /// Dossier des copies de travail (compression, aperçus chiffrés).
   final Directory workDir;
 
-  static const _video = MethodChannel('com.alanya237.alanya/video_transcode');
+  static const _video = MethodChannel('com.alanyabox.com/video_transcode');
 
   /// Avancement des conversions en cours (0 à 1), par identifiant : le pont
   /// natif l'envoie toutes les secondes environ (« progress »).

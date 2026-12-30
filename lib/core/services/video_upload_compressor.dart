@@ -312,7 +312,7 @@ class _Media3VideoCompressionEngine implements VideoCompressionEngine {
   final VideoBitrateCalibration _calibration = const VideoBitrateCalibration();
 
   static const _channel =
-      MethodChannel('com.alanya237.alanya/video_transcode');
+      MethodChannel('com.alanyabox.com/video_transcode');
   static final Map<String, void Function(double)> _listeners = {};
   static bool _handlerSet = false;
   static int _seq = 0;

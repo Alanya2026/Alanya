@@ -37,7 +37,7 @@ class TripSessionGuard with WidgetsBindingObserver {
   TripSessionGuard._();
   static final TripSessionGuard instance = TripSessionGuard._();
 
-  static const _canal = MethodChannel('com.alanya237.alanya/trip_location');
+  static const _canal = MethodChannel('com.alanyabox.com/trip_location');
 
   /// Dernier état de cycle de vie reçu — voir `isBackgroundDeparture`.
   AppLifecycleState? _dernierEtatCycleDeVie;

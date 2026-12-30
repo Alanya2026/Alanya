@@ -9,7 +9,7 @@ void main() {
   const storageChannel =
       MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
   const repairChannel =
-      MethodChannel('com.alanya237.alanya/secure_storage_repair');
+      MethodChannel('com.alanyabox.com/secure_storage_repair');
 
   const storage = FlutterSecureStorage(aOptions: kSecureStorageAndroidOptions);
 

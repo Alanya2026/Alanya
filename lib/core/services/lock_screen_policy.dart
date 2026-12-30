@@ -39,7 +39,7 @@ bool appelVisibleSurLeVerrou(CallStatus status) {
 class LockScreenPolicy {
   LockScreenPolicy._();
 
-  static const _channel = MethodChannel('com.alanya237.alanya/lock_screen');
+  static const _channel = MethodChannel('com.alanyabox.com/lock_screen');
 
   static bool _callActive = false;
   static bool _sessionHeld = false;

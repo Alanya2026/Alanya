@@ -19,7 +19,7 @@ class SystemPip extends ChangeNotifier with WidgetsBindingObserver {
   SystemPip._();
   static final SystemPip instance = SystemPip._();
 
-  static const _channel = MethodChannel('com.alanya237.alanya/pip');
+  static const _channel = MethodChannel('com.alanyabox.com/pip');
 
   bool _isInPipMode = false;
   bool _eligible = false;

@@ -12,7 +12,7 @@ import 'package:talky_flutter/core/services/call/call_audio_routes.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const canal = MethodChannel('com.alanya237.alanya/call_audio');
+  const canal = MethodChannel('com.alanyabox.com/call_audio');
   final appels = <MethodCall>[];
   Map<String, dynamic>? reponse;
 

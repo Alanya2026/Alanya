@@ -63,7 +63,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '205366376782',
     projectId: 'alanya-9233f',
     storageBucket: 'alanya-9233f.firebasestorage.app',
-    iosBundleId: 'com.alanya237.alanya',
+    iosBundleId: 'com.alanyabox.com',
   );
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyCPmNTuwiiblUc8H8klDDcT90KKQG4-m5k',
@@ -71,7 +71,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '205366376782',
     projectId: 'alanya-9233f',
     storageBucket: 'alanya-9233f.firebasestorage.app',
-    iosBundleId: 'com.alanya237.alanya',
+    iosBundleId: 'com.alanyabox.com',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(

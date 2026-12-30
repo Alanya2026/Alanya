@@ -636,7 +636,7 @@ Trois exigences suffisent, et aucune n'est coûteuse~:
 
 \begin{note}[Et cela se teste, sans attendre six heures]
 \begin{lstlisting}[style=Alanya, language={}]
-adb shell am compat enable FGS_INTRODUCE_TIME_LIMITS com.alanya237.alanya
+adb shell am compat enable FGS_INTRODUCE_TIME_LIMITS com.alanyabox.com
 adb shell device_config put activity_manager data_sync_fgs_timeout_duration 30000
 \end{lstlisting}
 Le délai tombe à trente secondes. Le comportement d'expiration devient un test, au lieu d'un
