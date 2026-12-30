@@ -112,6 +112,19 @@
 					<string>alanya</string>
 				</array>
 			</dict>
+			<!-- Retour de la connexion Google (sauvegarde Drive) : schéma
+			     REVERSED_CLIENT_ID du client OAuth iOS de com.alanyabox.com. -->
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>com.googleusercontent.apps.205366376782-8q4ncnjugsdod9oc17s9kfk00kv4mldk</string>
+				</array>
+			</dict>
 		</array>
+		<!-- Client OAuth iOS (projet alanya-9233f) lu par google_sign_in. -->
+		<key>GIDClientID</key>
+		<string>205366376782-8q4ncnjugsdod9oc17s9kfk00kv4mldk.apps.googleusercontent.com</string>
 	</dict>
 </plist>
