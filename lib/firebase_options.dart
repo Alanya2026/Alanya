@@ -52,14 +52,14 @@ class DefaultFirebaseOptions {
 
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAJehfBBKxyKxWoX4161gAAR5I-jJPj3Uw',
-    appId: '1:205366376782:android:35a2f010a750c4ade1461f',
+    appId: '1:205366376782:android:a85981cc059c3ccbe1461f',
     messagingSenderId: '205366376782',
     projectId: 'alanya-9233f',
     storageBucket: 'alanya-9233f.firebasestorage.app',
   );
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCPmNTuwiiblUc8H8klDDcT90KKQG4-m5k',
-    appId: '1:205366376782:ios:4e3d62dc4c777eb1e1461f',
+    appId: '1:205366376782:ios:2efd42e8ae309837e1461f',
     messagingSenderId: '205366376782',
     projectId: 'alanya-9233f',
     storageBucket: 'alanya-9233f.firebasestorage.app',
@@ -67,7 +67,7 @@ class DefaultFirebaseOptions {
   );
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyCPmNTuwiiblUc8H8klDDcT90KKQG4-m5k',
-    appId: '1:205366376782:ios:4e3d62dc4c777eb1e1461f',
+    appId: '1:205366376782:ios:2efd42e8ae309837e1461f',
     messagingSenderId: '205366376782',
     projectId: 'alanya-9233f',
     storageBucket: 'alanya-9233f.firebasestorage.app',
