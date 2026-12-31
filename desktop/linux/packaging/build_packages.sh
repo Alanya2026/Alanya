@@ -47,12 +47,12 @@ Priority: optional
 Architecture: amd64
 Installed-Size: $TAILLE_KO
 Depends: libgtk-3-0t64 | libgtk-3-0, libsecret-1-0, libayatana-appindicator3-1 | libappindicator3-1, libmpv2 | libmpv1, libc6, libstdc++6
-Maintainer: Alanya <alanyapro64@gmail.com>
+Maintainer: AlanyaBox <alanyapro64@gmail.com>
 Homepage: https://www.alanya237.com/coffre
-Description: Alanya Coffre-fort
- Le coffre-fort Alanya sur l'ordinateur : parcourir, regarder, ajouter,
+Description: AlanyaBox Coffre-fort
+ Le coffre-fort AlanyaBox sur l'ordinateur : parcourir, regarder, ajouter,
  télécharger et ranger ses fichiers, et sauvegarder des dossiers du PC.
- Connexion par QR code avec l'application Alanya du téléphone.
+ Connexion par QR code avec l'application AlanyaBox du téléphone.
 CONTROL
 # Les droits attendus par dpkg, quel que soit le umask de la machine.
 find "$RACINE" -type d -exec chmod 755 {} +

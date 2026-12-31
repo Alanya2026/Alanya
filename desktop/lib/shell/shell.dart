@@ -263,7 +263,7 @@ class _Barre extends StatelessWidget {
             const SizedBox(width: 10),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(l.safeboxName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-              const Text('Alanya', style: TextStyle(fontSize: 12, color: Palette.muted)),
+              const Text('AlanyaBox', style: TextStyle(fontSize: 12, color: Palette.muted)),
             ]),
           ]),
         ),

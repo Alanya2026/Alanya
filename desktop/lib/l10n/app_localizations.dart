@@ -455,7 +455,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginStep1.
   ///
   /// In fr, this message translates to:
-  /// **'Ouvrez Alanya sur votre téléphone.'**
+  /// **'Ouvrez AlanyaBox sur votre téléphone.'**
   String get loginStep1;
 
   /// No description provided for @loginStep2.
@@ -575,7 +575,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsVersion.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya Coffre-fort {version}'**
+  /// **'AlanyaBox Coffre-fort {version}'**
   String settingsVersion(String version);
 
   /// No description provided for @logout.
@@ -1571,7 +1571,7 @@ abstract class AppLocalizations {
   /// No description provided for @updateAvailable.
   ///
   /// In fr, this message translates to:
-  /// **'La version {version} d\'Alanya Coffre-fort est disponible.'**
+  /// **'La version {version} d\'AlanyaBox Coffre-fort est disponible.'**
   String updateAvailable(String version);
 
   /// No description provided for @updateDownload.
@@ -1739,7 +1739,7 @@ abstract class AppLocalizations {
   /// No description provided for @trayOpen.
   ///
   /// In fr, this message translates to:
-  /// **'Ouvrir Alanya Coffre-fort'**
+  /// **'Ouvrir AlanyaBox Coffre-fort'**
   String get trayOpen;
 
   /// No description provided for @trayBackupNow.
@@ -1763,7 +1763,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsKeepRunningHint.
   ///
   /// In fr, this message translates to:
-  /// **'La sauvegarde du PC et les envois continuent. Pour quitter vraiment : icône Alanya près de l\'horloge › Quitter.'**
+  /// **'La sauvegarde du PC et les envois continuent. Pour quitter vraiment : icône AlanyaBox près de l\'horloge › Quitter.'**
   String get settingsKeepRunningHint;
 
   /// No description provided for @settingsAutostart.
@@ -1775,7 +1775,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAutostartHint.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya Coffre-fort s\'ouvre caché près de l\'horloge à l\'ouverture de votre session : la sauvegarde du PC tourne sans y penser.'**
+  /// **'AlanyaBox Coffre-fort s\'ouvre caché près de l\'horloge à l\'ouverture de votre session : la sauvegarde du PC tourne sans y penser.'**
   String get settingsAutostartHint;
 
   /// No description provided for @settingsTrayUnavailable.
@@ -1931,7 +1931,7 @@ abstract class AppLocalizations {
   /// No description provided for @planPlus.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya Plus · {size}'**
+  /// **'AlanyaBox Plus · {size}'**
   String planPlus(String size);
 
   /// No description provided for @planFree.
@@ -2075,7 +2075,7 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionTeamName.
   ///
   /// In fr, this message translates to:
-  /// **'Équipe Alanya'**
+  /// **'Équipe AlanyaBox'**
   String get subscriptionTeamName;
 
   /// No description provided for @subscriptionSpace.
@@ -2309,7 +2309,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPlanFreeHint.
   ///
   /// In fr, this message translates to:
-  /// **'Votre espace : {size}. Alanya Plus en donne davantage.'**
+  /// **'Votre espace : {size}. AlanyaBox Plus en donne davantage.'**
   String settingsPlanFreeHint(String size);
 
   /// No description provided for @settingsUsageHint.

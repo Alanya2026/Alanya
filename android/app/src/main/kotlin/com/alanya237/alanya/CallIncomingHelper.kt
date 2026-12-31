@@ -363,7 +363,7 @@ object CallIncomingHelper {
     ): android.os.Bundle {
         val callId = (data["callId"] ?: data["roomId"] ?: "").trim()
         val callerId = data["callerId"] ?: ""
-        val callerName = data["callerName"] ?: data["title"] ?: "Alanya"
+        val callerName = data["callerName"] ?: data["title"] ?: "AlanyaBox"
         val isVideo = data["isVideo"] == "true"
         val sessionId = (data["sessionId"] ?: "").trim()
         val roomId = (data["roomId"] ?: sessionId).ifBlank {
@@ -390,7 +390,7 @@ object CallIncomingHelper {
         val args = hashMapOf<String, Any?>(
             "id" to callId,
             "nameCaller" to callerName,
-            "appName" to "Alanya",
+            "appName" to "AlanyaBox",
             "handle" to callerId,
             "avatar" to photo,
             "type" to if (isVideo) 1 else 0,

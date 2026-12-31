@@ -91,7 +91,7 @@ class SettingsView extends StatelessWidget {
                   : l.settingsPlanFreeHint(formatBytes(context, quota.quotaBytes)),
           trailing: RowValue(context.vault.plans != null
               ? currentPlanName(l, context.vault.plans!.current)
-              : (quota?.plus ?? false ? 'Alanya Plus' : l.settingsPlanFree)),
+              : (quota?.plus ?? false ? 'AlanyaBox Plus' : l.settingsPlanFree)),
           onTap: ShellNav.maybeOf(context)?.openSubscription,
         ),
         InfoRow(

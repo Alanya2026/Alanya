@@ -128,7 +128,7 @@
   "dateYesterday": "Hier",
   "dateUnknown": "Date inconnue",
   "loginTitle": "Connectez votre coffre-fort à cet ordinateur",
-  "loginStep1": "Ouvrez Alanya sur votre téléphone.",
+  "loginStep1": "Ouvrez AlanyaBox sur votre téléphone.",
   "loginStep2": "Allez dans Compte et sécurité › Lier un nouvel appareil.",
   "loginStep3": "Scannez ce code, puis confirmez sur le téléphone.",
   "loginSharedComputer": "Sur un ordinateur partagé, déconnectez-vous en partant (Réglages › Se déconnecter). Vous pouvez aussi retirer cet ordinateur à distance depuis « Appareils connectés » sur votre téléphone.",
@@ -155,7 +155,7 @@
   },
   "settingsLanguage": "Langue",
   "settingsLanguageSystem": "Celle du système",
-  "settingsVersion": "Alanya Coffre-fort {version}",
+  "settingsVersion": "AlanyaBox Coffre-fort {version}",
   "@settingsVersion": {
     "placeholders": {
       "version": {
@@ -711,7 +711,7 @@
   "pcBackupEstimateHint": "Ce qui est déjà dans le coffre (sauvegardé depuis le téléphone, par exemple) ne repartira pas : l'envoi réel peut être plus léger. Les plus récents partent d'abord ; si la place manque, les plus anciens attendent.",
   "pcBackupStart": "Sauvegarder",
   "pcBackupHome": "Sauvegarde du PC",
-  "updateAvailable": "La version {version} d'Alanya Coffre-fort est disponible.",
+  "updateAvailable": "La version {version} d'AlanyaBox Coffre-fort est disponible.",
   "@updateAvailable": {
     "placeholders": {
       "version": {
@@ -797,13 +797,13 @@
       }
     }
   },
-  "trayOpen": "Ouvrir Alanya Coffre-fort",
+  "trayOpen": "Ouvrir AlanyaBox Coffre-fort",
   "trayBackupNow": "Sauvegarder maintenant",
   "trayQuit": "Quitter",
   "settingsKeepRunning": "Continuer près de l'horloge quand la fenêtre est fermée",
-  "settingsKeepRunningHint": "La sauvegarde du PC et les envois continuent. Pour quitter vraiment : icône Alanya près de l'horloge › Quitter.",
+  "settingsKeepRunningHint": "La sauvegarde du PC et les envois continuent. Pour quitter vraiment : icône AlanyaBox près de l'horloge › Quitter.",
   "settingsAutostart": "Lancer au démarrage de l'ordinateur",
-  "settingsAutostartHint": "Alanya Coffre-fort s'ouvre caché près de l'horloge à l'ouverture de votre session : la sauvegarde du PC tourne sans y penser.",
+  "settingsAutostartHint": "AlanyaBox Coffre-fort s'ouvre caché près de l'horloge à l'ouverture de votre session : la sauvegarde du PC tourne sans y penser.",
   "settingsTrayUnavailable": "L'icône près de l'horloge n'est pas disponible sur ce système : fermer la fenêtre quitte l'application.",
   "cancelAll": "Tout annuler",
   "cancelAllConfirm": "{n, plural, =1{Annuler l'envoi en cours ?} other{Annuler les {n} envois en cours ?}} Ce qui est déjà parti sera perdu.",
@@ -832,7 +832,7 @@
   "transfersNoUploads": "Aucun envoi en cours.",
   "transfersNoDownloads": "Rien n'est en cours d'enregistrement sur l'ordinateur.",
   "navUsage": "Ma consommation",
-  "planPlus": "Alanya Plus · {size}",
+  "planPlus": "AlanyaBox Plus · {size}",
   "@planPlus": {"placeholders": {"size": {"type": "String"}}},
   "planFree": "Gratuit · {size}",
   "@planFree": {"placeholders": {"size": {"type": "String"}}},
@@ -865,7 +865,7 @@
   "subscriptionYourPlan": "Votre offre",
   "subscriptionFreeName": "Découverte",
   "subscriptionFreePrice": "Gratuit",
-  "subscriptionTeamName": "Équipe Alanya",
+  "subscriptionTeamName": "Équipe AlanyaBox",
   "subscriptionSpace": "{size} d'espace",
   "@subscriptionSpace": {"placeholders": {"size": {"type": "String"}}},
   "subscriptionMaxFile": "Fichiers jusqu'à {size}",
@@ -922,7 +922,7 @@
   "usageRuleOwn": "Si la limite est atteinte, vos propres fichiers restent toujours disponibles.",
   "settingsMyPlan": "Mon offre",
   "settingsPlanFree": "Gratuit",
-  "settingsPlanFreeHint": "Votre espace : {size}. Alanya Plus en donne davantage.",
+  "settingsPlanFreeHint": "Votre espace : {size}. AlanyaBox Plus en donne davantage.",
   "@settingsPlanFreeHint": {"placeholders": {"size": {"type": "String"}}},
   "settingsUsageHint": "Téléchargé ce mois-ci : {used} sur {total}",
   "@settingsUsageHint": {"placeholders": {"used": {"type": "String"}, "total": {"type": "String"}}},
