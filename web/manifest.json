@@ -1,11 +1,11 @@
 {
-    "name": "Alanya",
-    "short_name": "Alanya",
+    "name": "AlanyaBox",
+    "short_name": "AlanyaBox",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#FFFFFF",
     "theme_color": "#1F4A7A",
-    "description": "Messagerie, appels et meetings — Alanya.",
+    "description": "Messagerie, appels et meetings — AlanyaBox.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

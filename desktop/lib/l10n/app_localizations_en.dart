@@ -221,7 +221,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loginTitle => 'Connect your SafeBox to this computer';
 
   @override
-  String get loginStep1 => 'Open Alanya on your phone.';
+  String get loginStep1 => 'Open AlanyaBox on your phone.';
 
   @override
   String get loginStep2 => 'Go to Account & security › Link a new device.';
@@ -287,7 +287,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsVersion(String version) {
-    return 'Alanya SafeBox $version';
+    return 'AlanyaBox SafeBox $version';
   }
 
   @override
@@ -1050,7 +1050,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String updateAvailable(String version) {
-    return 'Version $version of Alanya SafeBox is available.';
+    return 'Version $version of AlanyaBox SafeBox is available.';
   }
 
   @override
@@ -1194,7 +1194,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get trayOpen => 'Open Alanya SafeBox';
+  String get trayOpen => 'Open AlanyaBox SafeBox';
 
   @override
   String get trayBackupNow => 'Back up now';
@@ -1208,14 +1208,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsKeepRunningHint =>
-      'The PC backup and uploads carry on. To really quit: Alanya icon near the clock › Quit.';
+      'The PC backup and uploads carry on. To really quit: AlanyaBox icon near the clock › Quit.';
 
   @override
   String get settingsAutostart => 'Start when the computer starts';
 
   @override
   String get settingsAutostartHint =>
-      'Alanya SafeBox opens hidden near the clock when you sign in to the computer, so the PC backup runs without you thinking about it.';
+      'AlanyaBox SafeBox opens hidden near the clock when you sign in to the computer, so the PC backup runs without you thinking about it.';
 
   @override
   String get settingsTrayUnavailable =>
@@ -1317,7 +1317,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String planPlus(String size) {
-    return 'Alanya Plus · $size';
+    return 'AlanyaBox Plus · $size';
   }
 
   @override
@@ -1409,7 +1409,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionFreePrice => 'Free';
 
   @override
-  String get subscriptionTeamName => 'Alanya team';
+  String get subscriptionTeamName => 'AlanyaBox team';
 
   @override
   String subscriptionSpace(String size) {
@@ -1574,7 +1574,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsPlanFreeHint(String size) {
-    return 'Your space: $size. Alanya Plus gives you more.';
+    return 'Your space: $size. AlanyaBox Plus gives you more.';
   }
 
   @override

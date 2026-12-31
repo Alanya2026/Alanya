@@ -211,7 +211,7 @@ private enum VoipCallHandler {
       handle: callerId.isEmpty ? "unknown" : callerId,
       type: isVideo(dict) ? 1 : 0
     )
-    data.appName = "Alanya"
+    data.appName = "AlanyaBox"
     if !photo.isEmpty {
       data.avatar = photo
     }

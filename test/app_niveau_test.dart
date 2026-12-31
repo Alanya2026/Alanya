@@ -112,11 +112,11 @@ void main() {
     testWidgets('caché tant que rien n’est refusé, puis recouvre tout', (tester) async {
       await tester.pumpWidget(app());
       expect(find.text('accueil'), findsOneWidget);
-      expect(find.text('Mettez à jour Alanya'), findsNothing);
+      expect(find.text('Mettez à jour AlanyaBox'), findsNothing);
 
       MiseAJourRequise.signaler(null);
       await tester.pump();
-      expect(find.text('Mettez à jour Alanya'), findsOneWidget);
+      expect(find.text('Mettez à jour AlanyaBox'), findsOneWidget);
       expect(find.text('Télécharger la mise à jour'), findsOneWidget);
       // L'application reste montée dessous, mais rien n'y est accessible.
       expect(find.text('accueil'), findsOneWidget);
