@@ -99,7 +99,7 @@ object MessageNotificationHelper {
         // En groupe, `title` est le nom du groupe : ne pas s'en servir comme
         // Person MessagingStyle, sinon chaque ligne s'affiche « Groupe: … ».
         val senderName = data["senderName"]?.takeIf { it.isNotBlank() }
-            ?: if (isGroup) "Alanya" else (data["title"] ?: "Alanya")
+            ?: if (isGroup) "AlanyaBox" else (data["title"] ?: "AlanyaBox")
         val rawBody = data["body"] ?: ""
         // Message chiffré déjà ouvert par l'app ou l'isolate des notifications :
         // son vrai texte attend ici, il remplace le libellé neutre du serveur.
@@ -586,7 +586,7 @@ object MessageNotificationHelper {
             "Messages",
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "Messages Alanya"
+            description = "Messages AlanyaBox"
             enableVibration(true)
             // Son de notification par défaut du téléphone (canal notification).
             val attrs = AudioAttributes.Builder()

@@ -270,7 +270,7 @@ class _MonOffre extends StatelessWidget {
       icon: Icons.workspace_premium_outlined,
       title: l10n.safeboxSubscriptionTitle,
       subtitle: detail,
-      value: offre != null ? safeboxCurrentPlanName(l10n, offre) : (plus ? 'Alanya Plus' : l10n.safeboxPlanFreeName),
+      value: offre != null ? safeboxCurrentPlanName(l10n, offre) : (plus ? l10n.plusBrand : l10n.safeboxPlanFreeName),
       onTap: () => showSafeboxSubscription(context),
     );
   }

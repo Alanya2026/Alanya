@@ -41,7 +41,7 @@ class WelcomeDeliveryService {
           Navigator.of(context).push(
             MaterialPageRoute(
               builder: (_) => ChatDetailScreen(
-                userName: result.senderName ?? 'Alanya',
+                userName: result.senderName ?? 'AlanyaBox',
                 conversationId: result.conversationId,
                 userId: result.senderId,
                 avatarUrl: result.senderAvatar,
