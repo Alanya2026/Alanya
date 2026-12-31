@@ -161,9 +161,9 @@ jobs:
           Pour les mises à jour, reprenez toujours le même fichier : un téléphone
           passé à une APK légère refuse ensuite alanya.apk tant qu'on ne désinstalle pas."
           if gh release view apk >/dev/null 2>&1; then
-            gh release edit apk --title "Alanya — dernière version" --notes "$notes" --latest
+            gh release edit apk --title "AlanyaBox — dernière version" --notes "$notes" --latest
           else
-            gh release create apk --title "Alanya — dernière version" --notes "$notes" --latest
+            gh release create apk --title "AlanyaBox — dernière version" --notes "$notes" --latest
           fi
           gh release upload apk dist/* --clobber
 
