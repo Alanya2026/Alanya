@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../core/config/legal_urls.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
@@ -1484,8 +1485,8 @@ class _MediaCardState extends State<_MediaCard> {
 /// drapeau le jour où ce compte est créé suffira.
 const bool kSupportAccountEnabled = false;
 
-/// Page d'aide publique. À faire pointer vers l'URL réelle du site.
-const String kHelpUrl = 'https://www.alanya237.com/aide';
+/// Page d'aide publique : le centre d'aide du site.
+const String kHelpUrl = LegalUrls.helpCenter;
 
 class _OfficialActionsCard extends StatelessWidget {
   const _OfficialActionsCard();

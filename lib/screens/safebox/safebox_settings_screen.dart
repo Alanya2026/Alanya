@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/config/legal_urls.dart';
 import '../../core/services/billing/entitlement_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../talky_models.dart' show User;
@@ -124,7 +125,7 @@ class _SafeboxSettingsScreenState extends State<SafeboxSettingsScreen> {
                       title: l10n.safeboxDesktopTitle,
                       subtitle: l10n.safeboxDesktopHint,
                       trailingIcon: Icons.open_in_new,
-                      onTap: () => launchUrl(Uri.parse('https://www.alanya237.com/coffre'), mode: LaunchMode.externalApplication),
+                      onTap: () => launchUrl(Uri.parse(LegalUrls.desktopVault), mode: LaunchMode.externalApplication),
                     ),
                   ],
                 ),

@@ -681,7 +681,7 @@ void main() {
         await t.tap(find.byIcon(Icons.ios_share));
         await settle(t);
         expect(api.calls, contains('share:41'));
-        expect(shared, contains('https://www.alanya237.com/s/$kToken'));
+        expect(shared, contains('https://alanyabox.com/s/$kToken'));
         expect(shared, contains('Code : $kToken'));
         expect(shared, contains('« Mes stickers »'));
       },

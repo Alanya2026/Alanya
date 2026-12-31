@@ -33,7 +33,7 @@ class QrDeepLinkService {
       StreamController<String>.broadcast();
 
   /// Jetons de packs de stickers partagés (`alanya://sticker/<jeton>` ou
-  /// `https://www.alanya237.com/s/<jeton>`, V1b), envoyés à l'aperçu du pack.
+  /// `https://alanyabox.com/s/<jeton>`, V1b), envoyés à l'aperçu du pack.
   /// Même régime que [identityTokens] : rien n'est résolu ici, c'est l'app
   /// connectée qui appelle `GET /stickers/share/:token`.
   Stream<String> get stickerShareTokens => _stickerTokens.stream;
@@ -44,7 +44,7 @@ class QrDeepLinkService {
       StreamController<String>.broadcast();
 
   /// Jetons de liens d'invitation de groupe (`alanya://group/<jeton>` ou
-  /// `https://www.alanya237.com/g/<jeton>`), envoyés à l'aperçu du groupe.
+  /// `https://alanyabox.com/g/<jeton>`), envoyés à l'aperçu du groupe.
   /// Même régime que [stickerShareTokens] : rien n'est résolu ici, et rien
   /// n'entre dans un groupe sans un appui sur « Rejoindre ».
   Stream<String> get groupInviteTokens => _groupTokens.stream;

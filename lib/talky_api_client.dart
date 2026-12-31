@@ -56,9 +56,10 @@ part 'api/documents_sensibles_api.dart';
 
 class TalkyApiClient with SafeboxCalls {
   // Backend de production : serveur private.alanya.cloud depuis la bascule du
-  // 27/12/2026. www.alanya237.com reste l'hôte public des liens (App Links
-  // /g/, /s/, /q/, médias générés avec BASE_URL, page /android) et relaie
-  // encore l'API pour les versions antérieures de l'app.
+  // 27/12/2026. Les liens publics (App Links /g/, /s/, /q/, pages légales,
+  // /android) sont sur alanyabox.com depuis le lot 7 (LegalUrls) ;
+  // www.alanya237.com garde les médias générés avec BASE_URL, redirige les
+  // anciens liens et relaie encore l'API pour les versions antérieures.
   static const String baseUrl   = 'https://private.alanya.cloud/api';
   static const String socketUrl = 'https://private.alanya.cloud/';
 

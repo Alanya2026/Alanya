@@ -1,5 +1,5 @@
-// Lien de partage d'un pack (V1b) : fabrication `https://www.alanya237.com/s/…`
-// et lecture stricte (https + hôte de LegalUrls, ou alanya://sticker/…).
+// Lien de partage d'un pack (V1b) : fabrication `https://alanyabox.com/s/…`
+// et lecture stricte (https + hôtes de LegalUrls, ou alanya://sticker/…).
 import 'package:flutter_test/flutter_test.dart';
 import 'package:talky_flutter/core/config/legal_urls.dart';
 import 'package:talky_flutter/core/services/qr_deep_link_service.dart';
@@ -14,8 +14,8 @@ void main() {
   });
 
   group('fabrication', () {
-    test('build : https://www.alanya237.com/s/<jeton> (hôte de LegalUrls)', () {
-      expect(StickerShareLink.build(kToken), 'https://www.alanya237.com/s/$kToken');
+    test('build : https://alanyabox.com/s/<jeton> (hôte de LegalUrls)', () {
+      expect(StickerShareLink.build(kToken), 'https://alanyabox.com/s/$kToken');
       expect(StickerShareLink.build(kToken), startsWith('${LegalUrls.baseHost}/s/'));
     });
 
@@ -42,6 +42,12 @@ void main() {
       expect(StickerShareLink.parse('HTTPS://WWW.ALANYA237.COM/s/$kToken?utm=x#a'), kToken);
       expect(StickerShareLink.parse('https://www.alanya237.com/s/$kToken/'), kToken);
       expect(StickerShareLink.parse('https://www.alanya237.com:443/s/$kToken'), kToken);
+    });
+
+    test('lien https alanyabox.com/s/<jeton> (lot 7)', () {
+      expect(StickerShareLink.parse('https://alanyabox.com/s/$kToken'), kToken);
+      expect(StickerShareLink.parse('HTTPS://ALANYABOX.COM/s/$kToken/'), kToken);
+      expect(StickerShareLink.parse('Mon pack : https://alanyabox.com/s/$kToken.'), kToken);
     });
 
     test('lien alanya://sticker/<jeton>', () {
@@ -81,6 +87,11 @@ void main() {
     test('autre hôte', () {
       expect(p('https://example.com/s/$kToken'), isNull);
       expect(p('https://alanya237.com/s/$kToken'), isNull);
+      expect(p('https://www.alanyabox.com/s/$kToken'), isNull);
+      expect(p('https://alanyabox.com.evil.example/s/$kToken'), isNull);
+      expect(p('http://alanyabox.com/s/$kToken'), isNull);
+      expect(p('https://user@alanyabox.com/s/$kToken'), isNull);
+      expect(p('https://alanyabox.com:8443/s/$kToken'), isNull);
       expect(p('https://www.alanya237.com.evil.example/s/$kToken'), isNull);
       expect(p('https://evil-www.alanya237.com/s/$kToken'), isNull);
       expect(StickerShareLink.parse('https://example.com/s/$kToken'), isNull);

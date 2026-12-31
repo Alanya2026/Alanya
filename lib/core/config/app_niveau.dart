@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import 'legal_urls.dart';
+
 /// Niveau de cette version de l'application.
 ///
 /// Un entier, distinct du numéro de version (figé à `1.0.0+1` dans le
@@ -32,9 +34,10 @@ const String kEnTeteNiveauApp = 'X-Alanya-Niveau';
 const String kCodeMiseAJourRequise = 'APP_MISE_A_JOUR_REQUISE';
 
 /// Lien proposé quand le serveur n'en donne pas : la page de téléchargement du
-/// site, que `android-release.yml` met à jour à chaque push sur main. Pas la
-/// release GitHub : le dépôt est privé, personne d'autre ne pourrait l'ouvrir.
-const String kLienApkParDefaut = 'https://www.alanya237.com/android';
+/// site (alanyabox.com/android), qui annonce l'APK que `android-release.yml`
+/// publie à chaque push sur main. Pas la release GitHub : le dépôt est privé,
+/// personne d'autre ne pourrait l'ouvrir.
+const String kLienApkParDefaut = LegalUrls.androidDownload;
 
 /// Signal global « cette version est trop ancienne ».
 ///

@@ -23,5 +23,19 @@
 	     fait, cette clé est inerte — elle ne casse rien, elle attend. -->
 	<key>com.apple.developer.avfoundation.multitasking-camera-access</key>
 	<true/>
+	<!-- Liens universels (lot 7) : un lien https partagé (/g/, /s/, /q/c/, /q/u/)
+	     ouvre l'app directement. alanyabox.com pour les nouveaux liens,
+	     www.alanya237.com pour ceux déjà partagés.
+
+	     ⚠ Il faut aussi la capacité « Associated Domains » sur l'App ID et un
+	     profil de provisionnement qui la porte (sinon la signature échoue), et
+	     QR_IOS_TEAM_ID dans le .env du backend pour que
+	     /.well-known/apple-app-site-association soit servi (404 sinon : le
+	     lien ouvre la page web, qui garde le bouton alanya://). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:alanyabox.com</string>
+		<string>applinks:www.alanya237.com</string>
+	</array>
 </dict>
 </plist>

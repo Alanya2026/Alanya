@@ -102,7 +102,7 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
 
-            <!-- Schéma applicatif : bouton « Ouvrir dans Alanya » de la page
+            <!-- Schéma applicatif : bouton « Ouvrir dans AlanyaBox » de la page
                  d'accueil d'un code QR. Fonctionne sans aucun certificat, donc
                  c'est le chemin garanti tant que l'association ci-dessous
                  n'est pas vérifiée. -->
@@ -118,11 +118,23 @@
                  servi avec l'empreinte SHA-256 de la clé qui signe l'APK
                  installé. Après publication sur le Play Store, c'est
                  l'empreinte du Play App Signing qu'il faut y ajouter, sinon
-                 le lien retombe sur le navigateur (dégradation, pas panne). -->
+                 le lien retombe sur le navigateur (dégradation, pas panne).
+                 Deux hôtes (lot 7) : alanyabox.com, où vont les nouveaux liens,
+                 et www.alanya237.com pour les liens et QR déjà partagés. Chacun
+                 doit servir assetlinks.json : sur Android 11 et avant, un seul
+                 hôte non vérifié fait échouer la vérification de tous. Pas de
+                 www.alanyabox.com : il redirige, et Android refuse alors le
+                 fichier. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"
+                      android:host="alanyabox.com"
+                      android:pathPrefix="/q/u/"/>
+                <data android:scheme="https"
+                      android:host="alanyabox.com"
+                      android:pathPrefix="/q/c/"/>
                 <data android:scheme="https"
                       android:host="www.alanya237.com"
                       android:pathPrefix="/q/u/"/>
@@ -131,15 +143,22 @@
                       android:pathPrefix="/q/c/"/>
             </intent-filter>
 
-            <!-- App Link d'un pack de stickers partagé : https://www.alanya237.com/s/<jeton>.
-                 Même hôte, donc même /.well-known/assetlinks.json que les liens
-                 /q/ ci-dessus (aucune nouvelle empreinte). Sans vérification
-                 réussie, le lien s'ouvre dans le navigateur ; le code collé et
+            <!-- App Links d'un pack de stickers (https://alanyabox.com/s/<jeton>)
+                 et d'une invitation de groupe (/g/<jeton>). Mêmes hôtes, donc
+                 même /.well-known/assetlinks.json que les liens /q/ ci-dessus
+                 (aucune nouvelle empreinte). Sans vérification réussie, le
+                 lien s'ouvre dans le navigateur ; le code collé et
                  alanya://sticker/<jeton> restent des chemins garantis. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https"
+                      android:host="alanyabox.com"
+                      android:pathPrefix="/s/"/>
+                <data android:scheme="https"
+                      android:host="alanyabox.com"
+                      android:pathPrefix="/g/"/>
                 <data android:scheme="https"
                       android:host="www.alanya237.com"
                       android:pathPrefix="/s/"/>
