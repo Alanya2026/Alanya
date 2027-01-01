@@ -102,10 +102,15 @@ jobs:
               echo "::error::le bundle déclare encore $p"; exit 1
             fi
           done
+          # Identifiant publicitaire : la Play Console reçoit « Non ».
+          if grep -q 'com.google.android.gms.permission.AD_ID"' "$RUNNER_TEMP/manifest.xml"; then
+            echo "::error::le bundle déclare l'identifiant publicitaire (AD_ID)"; exit 1
+          fi
           grep -q 'android:usesCleartextTraffic="false"' "$RUNNER_TEMP/manifest.xml" \
             || { echo "::error::le bundle autorise le trafic en clair"; exit 1; }
           echo "Autorisations déclarées :"
-          grep -oE 'android.permission.[A-Z_]+' "$RUNNER_TEMP/manifest.xml" | sort -u
+          grep -oE '<uses-permission[^>]*android:name="[^"]+"' "$RUNNER_TEMP/manifest.xml" \
+            | sed -E 's/.*android:name="([^"]+)"/\1/' | sort -u
           found=$(keytool -printcert -jarfile "$aab" | grep -m1 -oE 'SHA256: [0-9A-F:]+' | cut -d' ' -f2 | tr -d ':')
           [[ "$found" == "$EXPECTED_CERT_SHA256" ]] || { echo "::error::l'AAB n'est pas signé avec la clé d'envoi ($found)"; exit 1; }
           (cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS)
