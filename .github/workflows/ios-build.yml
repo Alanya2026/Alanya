@@ -8,8 +8,12 @@ name: iOS (sans signature)
 #
 # Sur iOS, l'app se sait toujours « version App Store » (CanalApp) : ni prix,
 # ni achat, ni code.
+# BRANCHE D'ESSAI, À NE JAMAIS FUSIONNER : un push sur essai/stores compile
+# l'app iOS, le workflow n'étant pas encore sur main.
 on:
   workflow_dispatch:
+  push:
+    branches: [essai/stores]
 
 permissions:
   contents: read

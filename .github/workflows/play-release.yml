@@ -16,8 +16,12 @@ name: Google Play
 # Avant d'envoyer, le bundle est vérifié : identifiant com.alanyabox.com, pas
 # d'autorisation que Google Play refuse à une messagerie, pas de trafic en
 # clair.
+# BRANCHE D'ESSAI, À NE JAMAIS FUSIONNER : un push sur essai/stores construit
+# l'AAB (artefact seulement), le workflow n'étant pas encore sur main.
 on:
   workflow_dispatch:
+  push:
+    branches: [essai/stores]
 
 permissions:
   contents: read
