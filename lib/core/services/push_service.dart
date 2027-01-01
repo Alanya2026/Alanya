@@ -10,6 +10,7 @@ import 'package:flutter_callkit_incoming/flutter_callkit_incoming.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../config/canal_app.dart';
 import '../../firebase_options.dart';
 import '../../models/qr_models.dart';
 import '../../talky_api_client.dart';
@@ -502,8 +503,12 @@ class PushService {
   /// Demande l'exemption d'optimisation batterie sur Android (nécessaire pour
   /// réveiller CallKit via FCM quand l'app est tuée). Clé v2 : une nouvelle
   /// proposition après le fix (l'ancien flag marquait aussi les refus).
+  ///
+  /// Pas dans la version Google Play : elle ne déclare pas l'autorisation,
+  /// que Google réserve aux applications privées de Firebase Cloud Messaging
+  /// (android/app/src/play/AndroidManifest.xml).
   Future<void> _maybeRequestBatteryOptimizationExemption() async {
-    if (kIsWeb || !Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid || CanalApp.canal == Canal.play) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool('asked_battery_opt_v2') == true) return;

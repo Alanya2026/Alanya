@@ -1,0 +1,120 @@
+name: Google Play
+
+# La version Google Play (variante « play », identifiant com.alanyabox.com,
+# voir android/app/build.gradle.kts) : un Android App Bundle (AAB), signé avec
+# la clé d'envoi, à déposer dans la Play Console. Lancé à la main seulement :
+#   gh workflow run play-release.yml --ref main
+# L'AAB et le fichier de désobscurcissement (mapping.txt) restent 30 jours dans
+# les artefacts de l'exécution ; rien n'est publié nulle part.
+#
+# Signature : Google signe l'application distribuée (signature d'application
+# Play, clé gérée par Google). Nous signons seulement l'envoi, avec la clé
+# commune d'Alanya (alanya-release.jks), déclarée comme clé d'envoi au premier
+# dépôt.
+#
+# Avant d'envoyer, le bundle est vérifié : identifiant com.alanyabox.com, pas
+# d'autorisation que Google Play refuse à une messagerie, pas de trafic en
+# clair.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: play-aab
+  cancel-in-progress: true
+
+jobs:
+  aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Clé commune d'Alanya : la clé d'envoi de la version Google Play.
+      EXPECTED_CERT_SHA256: 4F07EBA9AE15A3707B7DA87AF69142327D44787BF5E2706C91A805F517CD3A6C
+      BUNDLETOOL_VERSION: 1.17.2
+    steps:
+      - uses: actions/checkout@v4
+
+      # Même nom de version que l'APK ; le versionCode suit les exécutions de
+      # ce workflow (Google Play exige qu'il augmente à chaque envoi).
+      - name: Version
+        id: version
+        run: |
+          echo "name=$(grep -E '^version:' pubspec.yaml | sed -E 's/version: *([^+]+).*/\1/')" >> "$GITHUB_OUTPUT"
+          echo "code=$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.0'
+          channel: stable
+          cache: true
+
+      # La clé commune, comme pour l'APK (android-release.yml), vérifiée avant
+      # usage.
+      - name: Clé d'envoi
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEY_PROPERTIES: ${{ secrets.KEY_PROPERTIES }}
+        run: |
+          [[ -n "$KEYSTORE_BASE64" && -n "$KEY_PROPERTIES" ]] || { echo "::error::Secrets KEYSTORE_BASE64 / KEY_PROPERTIES manquants"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/alanya-release.jks
+          printf '%s\n' "$KEY_PROPERTIES" | tr -d '\r' | grep -v '^storeFile=' > android/key.properties
+          echo 'storeFile=alanya-release.jks' >> android/key.properties
+          prop() { grep -m1 "^$1=" android/key.properties | cut -d= -f2-; }
+          alias=$(prop keyAlias); sp=$(prop storePassword); kp=$(prop keyPassword)
+          echo "::add-mask::$sp"; echo "::add-mask::$kp"
+          found=$(keytool -list -v -keystore android/app/alanya-release.jks -storepass "$sp" -alias "$alias" \
+            | grep -oE 'SHA256: [0-9A-F:]+' | cut -d' ' -f2 | tr -d ':')
+          [[ "$found" == "$EXPECTED_CERT_SHA256" ]] || { echo "::error::Le secret KEYSTORE_BASE64 ne contient pas la clé commune attendue"; exit 1; }
+
+      - run: flutter pub get
+
+      # La variante « play » : Dart la lit (appFlavor) et masque prix et achat.
+      - name: Build AAB
+        run: |
+          flutter build appbundle --release --flavor play \
+            --build-name=${{ steps.version.outputs.name }} --build-number=${{ steps.version.outputs.code }}
+          mkdir -p dist
+          cp build/app/outputs/bundle/playRelease/app-play-release.aab "dist/alanyabox-play-${{ steps.version.outputs.code }}.aab"
+          mapping=build/app/outputs/mapping/playRelease/mapping.txt
+          if [ -f "$mapping" ]; then cp "$mapping" dist/mapping.txt; fi
+          ls -lh dist
+
+      - name: Vérification du bundle
+        run: |
+          aab=$(ls dist/*.aab)
+          curl -fsSL -o "$RUNNER_TEMP/bundletool.jar" \
+            "https://github.com/google/bundletool/releases/download/$BUNDLETOOL_VERSION/bundletool-all-$BUNDLETOOL_VERSION.jar"
+          java -jar "$RUNNER_TEMP/bundletool.jar" dump manifest --bundle "$aab" > "$RUNNER_TEMP/manifest.xml"
+          grep -q 'package="com.alanyabox.com"' "$RUNNER_TEMP/manifest.xml" \
+            || { echo "::error::le bundle n'a pas l'identifiant com.alanyabox.com"; exit 1; }
+          for p in READ_MEDIA_IMAGES READ_MEDIA_VIDEO READ_MEDIA_VISUAL_USER_SELECTED MANAGE_MEDIA \
+                   REQUEST_IGNORE_BATTERY_OPTIMIZATIONS READ_CONTACTS; do
+            if grep -q "android.permission.$p\"" "$RUNNER_TEMP/manifest.xml"; then
+              echo "::error::le bundle déclare encore $p"; exit 1
+            fi
+          done
+          grep -q 'android:usesCleartextTraffic="false"' "$RUNNER_TEMP/manifest.xml" \
+            || { echo "::error::le bundle autorise le trafic en clair"; exit 1; }
+          echo "Autorisations déclarées :"
+          grep -oE 'android.permission.[A-Z_]+' "$RUNNER_TEMP/manifest.xml" | sort -u
+          found=$(keytool -printcert -jarfile "$aab" | grep -m1 -oE 'SHA256: [0-9A-F:]+' | cut -d' ' -f2 | tr -d ':')
+          [[ "$found" == "$EXPECTED_CERT_SHA256" ]] || { echo "::error::l'AAB n'est pas signé avec la clé d'envoi ($found)"; exit 1; }
+          (cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: alanyabox-play-${{ steps.version.outputs.code }}
+          path: dist/
+          retention-days: 30
+
+      - name: Nettoyage des clés
+        if: always()
+        run: rm -f android/app/alanya-release.jks android/key.properties

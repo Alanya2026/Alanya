@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show appFlavor;
 
 /// D'où vient cette version de l'application.
 enum Canal {
@@ -14,10 +15,11 @@ enum Canal {
 
 /// Le canal de cette version : l'APK du site, Google Play ou l'App Store.
 ///
-/// Fixé à la compilation (`--dart-define=CANAL=play`), `apk` par défaut. Une
-/// version iOS est toujours celle de l'App Store : on n'installe rien d'autre
-/// sur un iPhone, et rien ne doit y mener à un paiement, même compilée sans
-/// l'option.
+/// Fixé à la compilation : la variante Android (`flutter build appbundle
+/// --flavor play`, voir android/app/build.gradle.kts), ou
+/// `--dart-define=CANAL=…`, qui l'emporte ; `apk` par défaut. Une version iOS
+/// est toujours celle de l'App Store : on n'installe rien d'autre sur un
+/// iPhone, et rien ne doit y mener à un paiement, même compilée sans option.
 ///
 /// Les versions des stores ne montrent ni prix, ni bouton d'achat, ni lien vers
 /// un paiement : Google Play (règles sur les paiements) et Apple (3.1.1,
@@ -30,8 +32,12 @@ enum Canal {
 /// socket) : il marque le compte (`users.app_store`), et le serveur n'envoie
 /// plus à ces comptes de message qui mène au paiement.
 abstract final class CanalApp {
-  /// La valeur passée à la compilation.
-  static const String defini = String.fromEnvironment('CANAL', defaultValue: 'apk');
+  /// La valeur passée à la compilation : `--dart-define=CANAL=…`, sinon la
+  /// variante Android (`--flavor`), sinon rien.
+  static String get defini {
+    const canal = String.fromEnvironment('CANAL');
+    return canal.isNotEmpty ? canal : (appFlavor ?? '');
+  }
 
   /// Paquet de la version Google Play, pour le lien de mise à jour.
   static const String paquetPlay =

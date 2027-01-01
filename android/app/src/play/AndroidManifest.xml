@@ -1,0 +1,25 @@
+<!-- Version Google Play (variante « play », android/app/build.gradle.kts).
+     Ce manifeste s'ajoute à celui de src/main ; il retire ce que Google Play
+     n'accorde pas à une messagerie :
+     - l'accès à toutes les photos et vidéos (règle sur les autorisations
+       photos et vidéos) et la gestion des médias : pas de sauvegarde
+       automatique des photos dans le coffre ni de retrait du téléphone
+       (CanalApp.sauvegardeAutoPermise) ; un fichier ajouté au coffre est
+       copié depuis le sélecteur d'Android ;
+     - l'exemption d'optimisation de la batterie (réservée aux applications
+       qui ne peuvent pas compter sur Firebase Cloud Messaging) ;
+     - le trafic en clair : tout passe par https. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" tools:node="remove" />
+    <uses-permission android:name="android.permission.MANAGE_MEDIA" tools:node="remove" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" tools:node="remove" />
+
+    <application
+        android:usesCleartextTraffic="false"
+        tools:replace="android:usesCleartextTraffic" />
+</manifest>

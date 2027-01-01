@@ -1,6 +1,10 @@
 name: APK Android
 
-# Chaque push sur main reconstruit l'APK et remplace celle de la release « apk ».
+# Chaque push sur main reconstruit l'APK du site (variante « apk ») et remplace
+# celle de la release « apk ». Lancé à la main depuis une autre branche
+# (gh workflow run android-release.yml --ref <branche>), il publie la
+# pré-version « apk-essai » et ne touche ni à la release publique ni au site.
+# La version Google Play (variante « play ») : play-release.yml.
 # Les liens de téléchargement restent les mêmes d'un build à l'autre :
 #   https://github.com/<dépôt>/releases/download/apk/alanya.apk (universelle)
 #   https://github.com/<dépôt>/releases/download/apk/alanya-arm64.apk
@@ -99,14 +103,14 @@ jobs:
       # Gradle signe avec la clé commune (android/key.properties).
       - name: Build APK
         run: |
-          args="--release --build-name=${{ steps.version.outputs.name }} --build-number=${{ steps.version.outputs.code }}"
+          args="--release --flavor apk --build-name=${{ steps.version.outputs.name }} --build-number=${{ steps.version.outputs.code }}"
           mkdir -p dist
           flutter build apk $args
-          cp build/app/outputs/flutter-apk/app-release.apk dist/alanya.apk
+          cp build/app/outputs/flutter-apk/app-apk-release.apk dist/alanya.apk
           flutter build apk $args --split-per-abi
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk dist/alanya-arm64.apk
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk dist/alanya-armv7.apk
-          cp build/app/outputs/flutter-apk/app-x86_64-release.apk dist/alanya-x86_64.apk
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-apk-release.apk dist/alanya-arm64.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-apk-release.apk dist/alanya-armv7.apk
+          cp build/app/outputs/flutter-apk/app-x86_64-apk-release.apk dist/alanya-x86_64.apk
 
       # Rotation de clé : chaque APK est re-signée avec l'ancienne clé puis la
       # clé commune et la preuve qui les relie. Android 9+ (API 28) retient la
@@ -140,14 +144,18 @@ jobs:
           done
 
       # Le tag « apk » est déplacé sur le commit construit ; la release qui le
-      # porte garde le même nom, donc les mêmes liens.
+      # porte garde le même nom, donc les mêmes liens. Hors d'un push sur main :
+      # la pré-version « apk-essai », jamais la release publique.
       - name: Publication
         env:
           GH_TOKEN: ${{ github.token }}
           COMMIT_MSG: ${{ github.event.head_commit.message }}
+          PUBLIQUE: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         run: |
-          git tag -f apk
-          git push -f origin apk
+          if [ "$PUBLIQUE" = "true" ]; then tag=apk; else tag=apk-essai; fi
+          git tag -f "$tag"
+          git push -f origin "$tag"
+          [ -n "$COMMIT_MSG" ] || COMMIT_MSG=$(git log -1 --format=%s)
           first_line=${COMMIT_MSG%%$'\n'*}
           notes="Build n°${{ steps.version.outputs.code }} — version ${{ steps.version.outputs.name }} — commit ${GITHUB_SHA::7} du $(date -u '+%d/%m/%Y %H:%M') UTC
 
@@ -160,12 +168,21 @@ jobs:
 
           Pour les mises à jour, reprenez toujours le même fichier : un téléphone
           passé à une APK légère refuse ensuite alanya.apk tant qu'on ne désinstalle pas."
-          if gh release view apk >/dev/null 2>&1; then
-            gh release edit apk --title "AlanyaBox — dernière version" --notes "$notes" --latest
+          if [ "$tag" = "apk" ]; then
+            if gh release view apk >/dev/null 2>&1; then
+              gh release edit apk --title "AlanyaBox — dernière version" --notes "$notes" --latest
+            else
+              gh release create apk --title "AlanyaBox — dernière version" --notes "$notes" --latest
+            fi
           else
-            gh release create apk --title "AlanyaBox — dernière version" --notes "$notes" --latest
+            notes="ESSAI (branche ${GITHUB_REF_NAME}) — ne pas distribuer. $notes"
+            if gh release view apk-essai >/dev/null 2>&1; then
+              gh release edit apk-essai --title "AlanyaBox — essai" --notes "$notes" --prerelease --latest=false
+            else
+              gh release create apk-essai --title "AlanyaBox — essai" --notes "$notes" --prerelease --latest=false
+            fi
           fi
-          gh release upload apk dist/* --clobber
+          gh release upload "$tag" dist/* --clobber
 
       # Les APK sur le site : alanya237.com/android, une page (servie par le
       # serveur d'après android.json, voir Alanya-backend src/utils/androidApk.js).

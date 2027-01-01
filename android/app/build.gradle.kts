@@ -72,6 +72,30 @@ android {
         manifestPlaceholders["talkyFlutterFcmEnabled"] = "false"
     }
 
+    // Deux variantes (01/01/2027), à nommer à chaque build :
+    //   flutter build apk --flavor apk           l'APK du site (alanyabox.com/android)
+    //   flutter build appbundle --flavor play    la version Google Play
+    // (`flutter run --flavor apk` en développement). Dart lit la variante
+    // (appFlavor, lib/core/config/canal_app.dart) : la version Play ne montre
+    // ni prix ni achat. Son manifeste (src/play/) retire l'accès à toute la
+    // galerie, la gestion des médias et l'exemption d'optimisation de la
+    // batterie, que Google Play n'accorde pas à une messagerie.
+    flavorDimensions += "canal"
+    productFlavors {
+        create("apk") {
+            dimension = "canal"
+            // L'APK du site garde son identifiant : ceux qui l'ont installée
+            // n'ont rien à réinstaller.
+            applicationId = "com.alanya237.alanya"
+        }
+        create("play") {
+            dimension = "canal"
+            // Une autre application sur le téléphone, et une autre app
+            // Firebase (google-services.json, lib/firebase_options.dart).
+            applicationId = "com.alanyabox.com"
+        }
+    }
+
     testOptions {
         // Les stubs android.jar lèvent « not mocked » : neutralisés pour les
         // tests JVM purs (file d'actions, politique HTTP), qui n'utilisent de

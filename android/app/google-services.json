@@ -26,6 +26,44 @@
     },
     {
       "client_info": {
+        "mobilesdk_app_id": "1:205366376782:android:82b110a36ef0e154e1461f",
+        "android_client_info": {
+          "package_name": "com.alanya237.work"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAJehfBBKxyKxWoX4161gAAR5I-jJPj3Uw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:205366376782:android:a85981cc059c3ccbe1461f",
+        "android_client_info": {
+          "package_name": "com.alanyabox.com"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAJehfBBKxyKxWoX4161gAAR5I-jJPj3Uw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
         "mobilesdk_app_id": "1:205366376782:android:38f15b542150056be1461f",
         "android_client_info": {
           "package_name": "com.example.talky_flutter"

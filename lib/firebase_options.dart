@@ -4,6 +4,8 @@ import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart'
     show defaultTargetPlatform, kIsWeb, TargetPlatform;
 
+import 'core/config/canal_app.dart';
+
 /// Default [FirebaseOptions] for use with your Firebase apps.
 ///
 /// Example:
@@ -21,7 +23,9 @@ class DefaultFirebaseOptions {
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
-        return android;
+        // La version Google Play (com.alanyabox.com) est une autre app
+        // Firebase que l'APK du site (com.alanya237.alanya).
+        return CanalApp.canal == Canal.play ? androidPlay : android;
       case TargetPlatform.iOS:
         return ios;
       case TargetPlatform.macOS:
@@ -53,6 +57,15 @@ class DefaultFirebaseOptions {
   static const FirebaseOptions android = FirebaseOptions(
     apiKey: 'AIzaSyAJehfBBKxyKxWoX4161gAAR5I-jJPj3Uw',
     appId: '1:205366376782:android:35a2f010a750c4ade1461f',
+    messagingSenderId: '205366376782',
+    projectId: 'alanya-9233f',
+    storageBucket: 'alanya-9233f.firebasestorage.app',
+  );
+
+  /// Version Google Play : com.alanyabox.com (android/app/google-services.json).
+  static const FirebaseOptions androidPlay = FirebaseOptions(
+    apiKey: 'AIzaSyAJehfBBKxyKxWoX4161gAAR5I-jJPj3Uw',
+    appId: '1:205366376782:android:a85981cc059c3ccbe1461f',
     messagingSenderId: '205366376782',
     projectId: 'alanya-9233f',
     storageBucket: 'alanya-9233f.firebasestorage.app',
