@@ -130,15 +130,18 @@ class SafeboxNoteResult {
 }
 
 /// La feuille remonte au-dessus du clavier et défile : on voit toujours ce
-/// qu'on écrit.
-Future<SafeboxNoteResult?> showSafeboxNoteEditor(BuildContext context, SafeboxFile file) =>
-    showAppBottomSheet<SafeboxNoteResult>(
-      context: context,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
-        child: SingleChildScrollView(child: _EditeurCommentaire(file: file)),
-      ),
-    );
+/// qu'on écrit. Coffre en lecture seule : un commentaire existant s'ouvre
+/// encore (pour l'effacer), pas un nouveau.
+Future<SafeboxNoteResult?> showSafeboxNoteEditor(BuildContext context, SafeboxFile file) async {
+  if (file.note == null && !safeboxPeutAjouter(context)) return null;
+  return showAppBottomSheet<SafeboxNoteResult>(
+    context: context,
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
+      child: SingleChildScrollView(child: _EditeurCommentaire(file: file)),
+    ),
+  );
+}
 
 class _EditeurCommentaire extends StatefulWidget {
   const _EditeurCommentaire({required this.file});
@@ -241,6 +244,9 @@ class _EditeurCommentaireState extends State<_EditeurCommentaire> {
       safeboxSnack(context, l10n.safeboxNoteTooLong, error: true);
       return;
     }
+    // Lecture seule : effacer le texte ou l'audio passe, écrire non.
+    final ecrit = _nouveau != null || (texte.isNotEmpty && texte != (widget.file.note?.text ?? ''));
+    if (ecrit && !safeboxPeutAjouter(context)) return;
     setState(() => _occupe = true);
     try {
       var note = widget.file.note;

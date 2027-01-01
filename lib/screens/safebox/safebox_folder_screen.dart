@@ -350,6 +350,7 @@ class _SafeboxFolderScreenState extends State<SafeboxFolderScreen> with SingleTi
     final l10n = context.l10n;
     final page = _page;
     if (page == null) return;
+    if (!safeboxPeutAjouter(context)) return;
     // Albums et Partager acceptent tous les types.
     final type = switch (widget.root) {
       SafeboxRoot.photos => FileType.image,

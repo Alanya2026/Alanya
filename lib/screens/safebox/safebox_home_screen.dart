@@ -18,11 +18,13 @@ import '../../core/config/textes_canal.dart';
 import '../../core/errors/app_error.dart';
 import '../../core/errors/error_presenter.dart';
 import '../../core/services/billing/entitlement_service.dart';
+import '../../core/services/billing/entitlements.dart';
 import '../../core/services/safebox/safebox_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
+import '../../widgets/billing/paywall_sheet.dart';
 import '../../widgets/common/app_bottom_sheet.dart';
 import 'safebox_music_widgets.dart';
 import 'safebox_backup_screens.dart';
@@ -210,7 +212,7 @@ class _Accueil extends StatelessWidget {
   Future<void> _ajouter(BuildContext context) async {
     final l10n = context.l10n;
     final vue = context.read<SafeboxController>().overview;
-    if (vue == null) return;
+    if (vue == null || !safeboxPeutAjouter(context)) return;
     final r = await showAppBottomSheet<SafeboxRoot>(
       context: context,
       builder: (ctx) => SafeArea(
@@ -287,6 +289,12 @@ class _Accueil extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
                   child: SafeboxEndsSoonNotice(plans: p, onTap: () => showSafeboxSubscription(context)),
+                ),
+              // Lecture seule (lot 4) : ce qui reste permis, et ce qui ne l'est plus.
+              if (vue.readOnly)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+                  child: PlusLockedBanner(feature: PlusFeature.safeboxWrite, text: l10n.safeboxReadOnlyBanner),
                 ),
               _CarteEspace(quota: vue.quota),
               if (vue.egressMonth case final e?) _CarteTelechargements(egress: e),

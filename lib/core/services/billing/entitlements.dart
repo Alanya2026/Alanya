@@ -31,7 +31,12 @@ enum PlusFeature {
   /// Filtre d'appels (seuls mes contacts peuvent m'appeler). Sans ce droit, le
   /// serveur ne filtre plus les appels et refuse de l'allumer ; l'éteindre
   /// reste toujours permis.
-  callFilter('call_filter');
+  callFilter('call_filter'),
+
+  /// Ajouter au coffre-fort (lot 4 du serveur, 31/12/2026). Pas une
+  /// fonctionnalité du catalogue : le code d'un refus quand le coffre est en
+  /// lecture seule (essai Découverte fini, aucun abonnement).
+  safeboxWrite('safebox_write');
 
   const PlusFeature(this.code);
   final String code;

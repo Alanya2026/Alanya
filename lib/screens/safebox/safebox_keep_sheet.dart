@@ -33,6 +33,7 @@ Future<bool> safeboxKeepShare(
   List<SafeboxShareItem>? items,
   Set<int>? only,
 }) async {
+  if (!safeboxPeutAjouter(context)) return false;
   final c = context.read<SafeboxController>();
   final l10n = context.l10n;
   final navigateur = Navigator.of(context);
@@ -73,8 +74,10 @@ Future<bool> safeboxKeepShare(
 }
 
 /// Garde un fichier seul, ou l'élément [itemId] d'un lot, dans Reçus, et le dit.
-/// Laisse passer les erreurs : chaque écran sait quoi en faire.
-Future<void> safeboxKeepShareFile(BuildContext context, int shareId, {int itemId = 0}) async {
+/// Laisse passer les erreurs : chaque écran sait quoi en faire. Rend faux si
+/// rien n'a été gardé (coffre en lecture seule : le panneau l'a dit).
+Future<bool> safeboxKeepShareFile(BuildContext context, int shareId, {int itemId = 0}) async {
+  if (!safeboxPeutAjouter(context)) return false;
   final c = context.read<SafeboxController>();
   final l10n = context.l10n;
   final navigateur = Navigator.of(context);
@@ -99,6 +102,7 @@ Future<void> safeboxKeepShareFile(BuildContext context, int shareId, {int itemId
       },
     ),
   ]);
+  return true;
 }
 
 class _FeuilleGarder extends StatefulWidget {

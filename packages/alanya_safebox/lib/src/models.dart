@@ -538,10 +538,12 @@ class SafeboxOverview {
     this.egressDay,
     this.egressMonth,
     this.pinEnabled = false,
+    this.readOnly = false,
   });
 
   factory SafeboxOverview.fromJson(Map<String, dynamic> j) => SafeboxOverview(
         pinEnabled: _map(j['pin'])['enabled'] == true,
+        readOnly: j['readOnly'] == true,
         egressDay: SafeboxEgressWindow.fromJson(_map(j['egress'])['day']),
         egressMonth: SafeboxEgressWindow.fromJson(_map(j['egress'])['month']),
         quota: SafeboxQuota.fromJson(_map(j['quota'])),
@@ -564,6 +566,12 @@ class SafeboxOverview {
 
   /// Un code PIN protège ce coffre (21/12/2026, migration 124).
   final bool pinEnabled;
+
+  /// Lecture seule (31/12/2026, CGU §3) : l'essai Découverte est fini et aucun
+  /// abonnement ne court. Consulter, télécharger, ranger et supprimer restent
+  /// permis ; ajouter (envoi, « Garder », commentaire) est refusé par le
+  /// serveur (403 `SUBSCRIPTION_REQUIRED`, `feature: "safebox_write"`).
+  final bool readOnly;
 }
 
 /// L'état du code PIN (`GET /api/safebox/pin`).

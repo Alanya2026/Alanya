@@ -126,12 +126,18 @@ class _PaywallSheetState extends State<PaywallSheet> {
   /// bouton d'achat, ni lien vers un paiement (voir CanalApp).
   Widget _storeContent(BuildContext context) {
     final l10n = context.l10n;
-    final restricted =
-        widget.outgoing || !(EntitlementService.maybeInstance?.canSend ?? true);
+    // Le coffre en lecture seule a son texte, même compte restreint : c'est
+    // l'ajout au coffre qui vient d'être refusé, pas un envoi.
+    final coffre = widget.feature == PlusFeature.safeboxWrite;
+    final restricted = !coffre &&
+        (widget.outgoing ||
+            !(EntitlementService.maybeInstance?.canSend ?? true));
     final feature = restricted ? null : widget.feature;
-    final (String title, String body) = restricted
-        ? (l10n.plusCardRestrictedTitle, l10n.storeOutgoingBody)
-        : (paywallCopy(l10n, feature).$1, l10n.storeFeatureBody);
+    final (String title, String body) = coffre
+        ? (l10n.paywallSafeboxWriteTitle, l10n.storeSafeboxWriteBody)
+        : restricted
+            ? (l10n.plusCardRestrictedTitle, l10n.storeOutgoingBody)
+            : (paywallCopy(l10n, feature).$1, l10n.storeFeatureBody);
 
     return AppBottomSheet(
       padding: const EdgeInsets.fromLTRB(
@@ -201,10 +207,20 @@ class _PaywallSheetState extends State<PaywallSheet> {
   /// envoie sur le site, et reçoit le code qu'on en rapporte.
   Widget _trialContent(BuildContext context, PlusOffer? offer) {
     final l10n = context.l10n;
-    final restricted =
-        widget.outgoing || !(EntitlementService.maybeInstance?.canSend ?? true);
-    final title = restricted ? l10n.paywallOutgoingTitle : l10n.paywallTrialTitle;
-    final body = restricted ? l10n.paywallOutgoingBody : l10n.paywallTrialBody;
+    final coffre = widget.feature == PlusFeature.safeboxWrite;
+    final restricted = !coffre &&
+        (widget.outgoing ||
+            !(EntitlementService.maybeInstance?.canSend ?? true));
+    final title = coffre
+        ? l10n.paywallSafeboxWriteTitle
+        : restricted
+            ? l10n.paywallOutgoingTitle
+            : l10n.paywallTrialTitle;
+    final body = coffre
+        ? l10n.paywallSafeboxWriteBody
+        : restricted
+            ? l10n.paywallOutgoingBody
+            : l10n.paywallTrialBody;
     final plan = offer?.defaultPlan;
     final payUri = plusPayUri(
       offer?.payUrl,
@@ -527,6 +543,10 @@ class PlusLockedBanner extends StatelessWidget {
       PlusFeature.callFilter => (
           l10n.paywallCallFilterTitle,
           l10n.paywallCallFilterBody,
+        ),
+      PlusFeature.safeboxWrite => (
+          l10n.paywallSafeboxWriteTitle,
+          l10n.paywallSafeboxWriteBody,
         ),
       _ => (l10n.paywallGenericTitle, l10n.paywallGenericBody),
     };

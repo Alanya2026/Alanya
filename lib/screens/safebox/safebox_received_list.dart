@@ -146,7 +146,7 @@ class _SafeboxReceivedListState extends State<SafeboxReceivedList> {
       if (s.isBatch) {
         if (!await safeboxKeepShare(context, s)) return;
       } else {
-        await safeboxKeepShareFile(context, s.id);
+        if (!await safeboxKeepShareFile(context, s.id)) return;
       }
       if (!mounted) return;
       widget.onKept?.call();

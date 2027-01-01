@@ -16,6 +16,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/canal_app.dart';
 import '../../core/config/legal_urls.dart';
+import '../../core/config/textes_canal.dart';
 import '../../core/services/billing/entitlement_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../talky_models.dart' show User;
@@ -268,7 +269,7 @@ class _MonOffre extends StatelessWidget {
       final date = safeboxDayMonth(l10n, fin);
       detail = periode!.autoRenew ? l10n.safeboxPlanRenews(date) : l10n.safeboxPlanEnds(date);
     } else {
-      detail = plus ? l10n.safeboxPlanPlus(espace) : l10n.safeboxPlanFreeHint(espace);
+      detail = plus ? l10n.safeboxPlanPlus(espace) : l10n.safeboxPlanFreeHintCanal(espace);
     }
     // « Mon abonnement » (22/12/2026) : l'écran du coffre, avec toutes les
     // offres ; le nom vient du serveur dès qu'il est lu.

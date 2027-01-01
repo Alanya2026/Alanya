@@ -2482,7 +2482,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportUserTitle => '举报此账号';
 
   @override
-  String get reportSubtitle => '您的举报将发送给 ALANYA 团队。对方不会收到通知。';
+  String get reportSubtitle => '您的举报将发送给 AlanyaBox 团队。对方不会收到通知。';
 
   @override
   String get reportReasonHarassment => '骚扰或欺凌';
@@ -3579,7 +3579,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get officialAccountReadonlyBanner => '此账号用于发布公告，无法回复。';
 
   @override
-  String get accountBadgeVerified => 'AlanyaBox Plus 订阅用户';
+  String get accountBadgeVerified => 'AlanyaBox 订阅用户';
 
   @override
   String get accountBadgeBusinessDeclared => '已申报企业';
@@ -4340,13 +4340,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callVideoQualityHd => '高清';
 
   @override
-  String get callVideoQualityHdSubtitle => '720p — AlanyaBox Plus';
+  String get callVideoQualityHdSubtitle => '720p — 订阅用户';
 
   @override
   String get callVideoQualityFullHd => '全高清';
 
   @override
-  String get callVideoQualityFullHdSubtitle => '1080p — AlanyaBox Plus';
+  String get callVideoQualityFullHdSubtitle => '1080p — 订阅用户';
 
   @override
   String get callVideoQualityNote => '下次通话生效。画质始终会根据网络自动调整。';
@@ -4358,8 +4358,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paywallVideoHdTitle => '高清视频通话';
 
   @override
-  String get paywallVideoHdBody =>
-      '高清（720p）属于 AlanyaBox Plus：网络允许时，对方能更清晰地看到您。';
+  String get paywallVideoHdBody => '高清（720p）包含在订阅中：网络允许时，对方能更清晰地看到您。';
 
   @override
   String get plusFeatureCallFilter => '来电过滤';
@@ -4368,12 +4367,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paywallCallFilterTitle => '来电过滤';
 
   @override
-  String get paywallCallFilterBody =>
-      '来电过滤属于 AlanyaBox Plus：只有您的联系人才能给您打电话，其他来电无法接通。';
+  String get paywallCallFilterBody => '来电过滤包含在订阅中：只有您的联系人才能给您打电话，其他来电无法接通。';
 
   @override
   String get plusLockedCallFilter =>
-      '来电过滤为 AlanyaBox Plus 专享功能。您的设置已保留，订阅后即可恢复；在此之前，任何人都可以给您打电话。';
+      '来电过滤为订阅用户专享功能。您的设置已保留，订阅后即可恢复；在此之前，任何人都可以给您打电话。';
 
   @override
   String get plusFeatureVoicemail => '语音信箱';
@@ -4382,12 +4380,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paywallVoicemailTitle => '语音信箱';
 
   @override
-  String get paywallVoicemailBody =>
-      '语音信箱属于 AlanyaBox Plus：在您选择的时段内手机保持安静，来电者可给您留言。';
+  String get paywallVoicemailBody => '语音信箱包含在订阅中：在您选择的时段内手机保持安静，来电者可给您留言。';
 
   @override
   String get plusLockedVoicemail =>
-      '语音信箱为 AlanyaBox Plus 专享功能。您的设置已保留，订阅后即可恢复；在此之前，手机会正常响铃。';
+      '语音信箱为订阅用户专享功能。您的设置已保留，订阅后即可恢复；在此之前，手机会正常响铃。';
 
   @override
   String get settingsSectionCommunication => '通讯';
@@ -4691,8 +4688,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get privacyCallFilterSubtitle => '不在您联系人中的人无法给您打电话，也无法邀请您加入群组通话。';
 
   @override
-  String get privacyCallFilterLockedSubtitle =>
-      'AlanyaBox Plus — 不在您联系人中的人将无法再给您打电话。';
+  String get privacyCallFilterLockedSubtitle => '订阅用户 — 不在您联系人中的人将无法再给您打电话。';
 
   @override
   String get privacySectionLists => '名单与群组';
@@ -6510,7 +6506,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errAucuneAppPourFichier => '没有应用可以打开此文件。';
 
   @override
-  String get plusBrand => 'AlanyaBox Plus';
+  String get plusBrand => 'AlanyaBox 订阅';
 
   @override
   String get plusFeatureTranslation => '翻译';
@@ -6569,40 +6565,38 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get paywallTranslationBody =>
-      '翻译是 AlanyaBox Plus 的一部分。它在您的手机上运行，即使离线也能使用，您的消息永远不会离开设备。';
+      '翻译包含在订阅中。它在您的手机上运行，即使离线也能使用，您的消息永远不会离开设备。';
 
   @override
   String get paywallBackupTitle => '备份您的聊天';
 
   @override
-  String get paywallBackupBody =>
-      '备份是 AlanyaBox Plus 的一部分：加密保存在您的手机或 Drive 上。您现有的备份始终可以恢复。';
+  String get paywallBackupBody => '备份包含在订阅中：加密保存在您的手机或 Drive 上。您现有的备份始终可以恢复。';
 
   @override
   String get paywallTripsTitle => '开始可信行程';
 
   @override
   String get paywallTripsBody =>
-      '可信行程和 SOS 是 AlanyaBox Plus 的一部分：您的亲友会跟随您的行程，如果您未能到达，他们会收到提醒。已开始的行程在结束前仍可使用 SOS。';
+      '可信行程和 SOS 包含在订阅中：您的亲友会跟随您的行程，如果您未能到达，他们会收到提醒。已开始的行程在结束前仍可使用 SOS。';
 
   @override
   String get paywallRingtonesTitle => '每个列表一种铃声';
 
   @override
-  String get paywallRingtonesBody =>
-      '列表铃声是 AlanyaBox Plus 的一部分：无需看屏幕就能分辨家人、同事或朋友。';
+  String get paywallRingtonesBody => '列表铃声包含在订阅中：无需看屏幕就能分辨家人、同事或朋友。';
 
   @override
-  String get paywallGenericTitle => 'AlanyaBox Plus 功能';
+  String get paywallGenericTitle => '订阅用户专享功能';
 
   @override
-  String get paywallGenericBody => '此功能属于 AlanyaBox Plus。';
+  String get paywallGenericBody => '此功能包含在订阅中。';
 
   @override
-  String get errCodeSubscriptionRequired => '此功能属于 AlanyaBox Plus。';
+  String get errCodeSubscriptionRequired => '此功能需要订阅。';
 
   @override
-  String get errCodeBillingNotActive => 'AlanyaBox Plus 目前免费：无需付款。';
+  String get errCodeBillingNotActive => '订阅目前免费：无需付款。';
 
   @override
   String get errCodePaymentPending => '已有一笔付款正在等待您确认。';
@@ -6644,7 +6638,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get plusCardUpgradeTitle => '升级到 AlanyaBox Plus';
+  String get plusCardUpgradeTitle => '订阅 AlanyaBox';
 
   @override
   String get plusCardDiscover => '了解方案';
@@ -6677,7 +6671,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plusCardAutoRenewOff => '请记得在到期前续订。';
 
   @override
-  String get plusCardBadgeActive => 'AlanyaBox Plus 订阅用户';
+  String get plusCardBadgeActive => 'AlanyaBox 订阅用户';
 
   @override
   String plusCardStartsOn(String date) {
@@ -6693,13 +6687,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get plusCardLapsedTitle => '您的 Plus 功能已暂停';
+  String get plusCardLapsedTitle => '您的订阅功能已暂停';
 
   @override
   String get plusCardLapsedBody => '您的设置已保留。重新订阅即可恢复全部功能，包括认证标记。';
 
   @override
-  String get plusOfferUnlocks => 'Plus 解锁的功能';
+  String get plusOfferUnlocks => '订阅解锁的功能';
 
   @override
   String get plusOfferUnavailable => '暂时无法付款。请稍后再试。';
@@ -6817,7 +6811,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get checkoutLeaveHint => '即使您离开此页面，确认后订阅也会立即激活。';
 
   @override
-  String get checkoutSuccessTitle => 'AlanyaBox Plus 已激活';
+  String get checkoutSuccessTitle => '您的订阅已激活';
 
   @override
   String checkoutSuccessBody(String plan, String start, String end) {
@@ -6904,10 +6898,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subscriptionNoneTitle => '暂无有效订阅';
 
   @override
-  String get subscriptionNoneBody => 'AlanyaBox Plus 可解锁翻译、备份、可信行程和列表铃声。';
+  String get subscriptionNoneBody => '订阅可解锁翻译、备份、可信行程和列表铃声。';
 
   @override
-  String get subscriptionExemptTitle => '您的账户已包含 AlanyaBox Plus';
+  String get subscriptionExemptTitle => '您的账户已包含订阅';
 
   @override
   String get paymentStatusSucceeded => '成功';
@@ -6925,18 +6919,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paymentStatusPending => '处理中';
 
   @override
-  String get plusLockedTranslation => '未订阅时，翻译仅适用于与 AlanyaBox Plus 联系人的对话。';
+  String get plusLockedTranslation => '未订阅时，翻译仅适用于与已订阅联系人的对话。';
 
   @override
-  String get plusLockedBackup => '新的备份为 AlanyaBox Plus 专享功能。您现有的备份仍可恢复。';
+  String get plusLockedBackup => '新的备份为订阅用户专享功能。您现有的备份仍可恢复。';
 
   @override
-  String get plusLockedRingtones =>
-      '列表铃声为 AlanyaBox Plus 专享功能。您的设置已保留，订阅后即可恢复。';
+  String get plusLockedRingtones => '列表铃声为订阅用户专享功能。您的设置已保留，订阅后即可恢复。';
 
   @override
-  String get plusLockedTrips =>
-      '新行程和行程外的 SOS 为 AlanyaBox Plus 专享功能。已开始的行程在结束前仍可使用 SOS。';
+  String get plusLockedTrips => '新行程和行程外的 SOS 为订阅用户专享功能。已开始的行程在结束前仍可使用 SOS。';
 
   @override
   String plusCardLapsedBodyUntil(String date) {
@@ -6944,7 +6936,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get plusCardPurgedBody => '您的 Plus 设置和历史记录已被删除。重新订阅即可恢复您的功能。';
+  String get plusCardPurgedBody => '您的订阅设置和历史记录已被删除。重新订阅即可恢复您的功能。';
 
   @override
   String get plusCardTrialKicker => '免费试用';
@@ -7169,7 +7161,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get verificationStepDecisionHint => '我们会通知您';
 
   @override
-  String get verificationPlusNotWaiting => '您的订阅已生效：Plus 功能无需等待审核结果。';
+  String get verificationPlusNotWaiting => '您的订阅已生效：订阅功能无需等待审核结果。';
 
   @override
   String get verificationCancel => '取消申请';
@@ -7468,10 +7460,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stickerRetry => '重试';
 
   @override
-  String get stickerLockedBanner => '此贴纸包仅限 AlanyaBox Plus。';
+  String get stickerLockedBanner => '此贴纸包仅限订阅用户。';
 
   @override
-  String get stickerUnlockCta => '了解 AlanyaBox Plus';
+  String get stickerUnlockCta => '了解订阅';
 
   @override
   String stickerLockedLabel(String name) {
@@ -7482,7 +7474,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stickerBadgeOfficial => '官方';
 
   @override
-  String get stickerBadgePlus => 'Plus';
+  String get stickerBadgePlus => '订阅';
 
   @override
   String get stickerFavoriteAdd => '添加到收藏';
@@ -7546,7 +7538,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get stickerPackInstalled => '已安装';
 
   @override
-  String get stickerSendLockedPlus => '此贴纸需要 AlanyaBox Plus。';
+  String get stickerSendLockedPlus => '此贴纸仅限订阅用户。';
 
   @override
   String get stickerDomainError => '贴纸暂时不可用。';
@@ -7579,8 +7571,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paywallStickersTitle => 'Royal 贴纸';
 
   @override
-  String get paywallStickersBody =>
-      'Royal 贴纸包属于 AlanyaBox Plus：为您的聊天增添皇冠、奖杯和闪光。';
+  String get paywallStickersBody => 'Royal 贴纸包包含在订阅中：为您的聊天增添皇冠、奖杯和闪光。';
 
   @override
   String get stickerTrayLabel => '贴纸';
@@ -7600,7 +7591,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get stickerPackLockedSemantics => '已锁定，需要 AlanyaBox Plus';
+  String get stickerPackLockedSemantics => '已锁定，仅限订阅用户';
 
   @override
   String get stickerSendFailed => '无法发送贴纸。';
@@ -8559,7 +8550,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String safeboxPlanPlus(String size) {
-    return 'AlanyaBox Plus · $size';
+    return '订阅 · $size';
   }
 
   @override
@@ -9601,7 +9592,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxEmptyFile => '空文件：没有可上传的内容。';
 
   @override
-  String get safeboxQuotaExceeded => '您的保险箱已满。请释放空间或升级到 AlanyaBox Plus。';
+  String get safeboxQuotaExceeded => '您的保险箱已满。请释放空间或选择更大的套餐。';
 
   @override
   String get safeboxSourceChanged => '文件在上传过程中被修改或删除。请重新添加。';
@@ -9651,7 +9642,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxAlert100Title => '您的保险箱已满';
 
   @override
-  String get safeboxAlertBody => '请释放空间或升级到 AlanyaBox Plus 以继续添加文件。';
+  String get safeboxAlertBody => '请释放空间或选择更大的套餐以继续添加文件。';
 
   @override
   String get safeboxFreeUpTitle => '释放空间';
@@ -10147,7 +10138,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxShareUnavailableHere => '此文件无法在此处打开。';
 
   @override
-  String get safeboxPlusBadge => 'AlanyaBox Plus';
+  String get safeboxPlusBadge => '订阅用户';
 
   @override
   String get safeboxOverQuotaTitle => '您的保险箱超出了空间';
@@ -11078,7 +11069,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String safeboxPlanFreeHint(String size) {
-    return '您的空间：$size。AlanyaBox Plus 提供更多空间。';
+    return '您的空间：$size。付费套餐提供更多空间。';
   }
 
   @override
@@ -11305,5 +11296,25 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String storeSafeboxOverQuotaPurge(String date) {
     return '超出部分将于 $date 被删除，从最新的文件开始。请在此之前释放空间。';
+  }
+
+  @override
+  String get plusFeatureSafeboxWrite => '添加到保险箱';
+
+  @override
+  String get paywallSafeboxWriteTitle => '您的保险箱为只读状态';
+
+  @override
+  String get paywallSafeboxWriteBody => '您仍可查看、下载和删除您的文件。订阅后即可添加新文件。';
+
+  @override
+  String get storeSafeboxWriteBody => '您仍可查看、下载和删除您的文件。添加文件需要有效的订阅。';
+
+  @override
+  String get safeboxReadOnlyBanner => '保险箱为只读：您可以查看、下载和删除文件，但无法添加新文件。';
+
+  @override
+  String storeSafeboxPlanFreeHint(String size) {
+    return '您的空间：$size。';
   }
 }

@@ -7,10 +7,11 @@ name: Google Play
 # L'AAB et le fichier de désobscurcissement (mapping.txt) restent 30 jours dans
 # les artefacts de l'exécution ; rien n'est publié nulle part.
 #
-# Signature : Google signe l'application distribuée (signature d'application
-# Play, clé gérée par Google). Nous signons seulement l'envoi, avec la clé
-# commune d'Alanya (alanya-release.jks), déclarée comme clé d'envoi au premier
-# dépôt.
+# Signature : l'AAB est signé avec la clé commune d'Alanya (alanya-release.jks).
+# Au premier dépôt, la Play Console demande la clé de signature de
+# l'application : la confier (outil PEPK de la console), c'est garder la même
+# empreinte que l'APK du site (App Links, connexion Google, passage d'une
+# version à l'autre le jour où l'APK prendra l'identifiant com.alanyabox.com).
 #
 # Avant d'envoyer, le bundle est vérifié : identifiant com.alanyabox.com, pas
 # d'autorisation que Google Play refuse à une messagerie, pas de trafic en

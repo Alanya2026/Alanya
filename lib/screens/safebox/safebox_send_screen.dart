@@ -44,6 +44,11 @@ Future<bool> sendPhoneFilesViaSafebox(
   final l10n = context.l10n;
   final vue = c.overview ?? await c.refreshOverview();
   if (vue == null || !context.mounted) return false;
+  // Coffre en lecture seule : rien n'y entre, donc rien n'en part.
+  if (!safeboxPeutAjouter(context)) {
+    forgetSafeboxPickCopies(picks);
+    return false;
+  }
   final racine = vue.rootIds[SafeboxRoot.partager];
   if (racine == null) return false;
   final partager = SafeboxFolder(id: racine, parentId: null, root: SafeboxRoot.partager, name: null, depth: 0);
@@ -141,6 +146,7 @@ class _SafeboxSendScreenState extends State<SafeboxSendScreen> {
   /// Fichier du téléphone : déposé dans Partager, il partira dans la
   /// discussion à la fin de l'envoi.
   Future<void> _depuisLeTelephone() async {
+    if (!safeboxPeutAjouter(context)) return;
     final choisis = await pickSafeboxPhoneFiles(context, multiple: false);
     if (choisis == null || choisis.isEmpty || !mounted) {
       if (choisis != null) forgetSafeboxPickCopies(choisis);
