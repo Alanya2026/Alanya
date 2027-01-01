@@ -6,7 +6,7 @@ import UserNotifications
 /// Prérequis, dans cet ordre :
 /// 1. cette cible doit exister dans `Runner.xcodeproj` (elle n'y était pas :
 ///    le fichier n'avait jamais été compilé) ;
-/// 2. App Group `group.com.alanya237.alanya`, aligné sur `Runner.entitlements` ;
+/// 2. App Group `group.com.alanyabox.com`, aligné sur `Runner.entitlements` ;
 /// 3. côté serveur, `IOS_RICH_NSE=true` — c'est ce qui pose `mutable-content: 1`
 ///    dans l'APNs, et donc ce qui réveille cette extension.
 ///

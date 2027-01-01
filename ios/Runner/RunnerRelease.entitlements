@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.alanyabox.com</string>
+	</array>
+	<!-- Release et Profile (App Store, TestFlight) : notifications APNs de production. Debug garde Runner.entitlements (development). -->
+	<key>aps-environment</key>
+	<string>production</string>
+	<!-- Capture caméra en arrière-plan pendant un appel vidéo (iOS 16+).
+
+	     Sans elle, iOS suspend la caméra dès que l'application quitte le premier
+	     plan : on continue de recevoir l'image du correspondant en
+	     Picture-in-Picture, mais on cesse d'émettre la sienne. C'est ce que
+	     `localVideoShouldPause` traduit par `cameraAllowedInBackground = false`
+	     côté Dart.
+
+	     ⚠ Elle N'EST PAS accordée par sa simple présence ici : Apple la délivre
+	     sur demande motivée (formulaire « Multitasking Camera Access »), et le
+	     profil de provisionnement doit ensuite la porter. Tant que ce n'est pas
+	     fait, cette clé est inerte — elle ne casse rien, elle attend. -->
+	<key>com.apple.developer.avfoundation.multitasking-camera-access</key>
+	<true/>
+	<!-- Liens universels (lot 7) : un lien https partagé (/g/, /s/, /q/c/, /q/u/)
+	     ouvre l'app directement. alanyabox.com pour les nouveaux liens,
+	     www.alanya237.com pour ceux déjà partagés.
+
+	     ⚠ Il faut aussi la capacité « Associated Domains » sur l'App ID et un
+	     profil de provisionnement qui la porte (sinon la signature échoue), et
+	     QR_IOS_TEAM_ID dans le .env du backend pour que
+	     /.well-known/apple-app-site-association soit servi (404 sinon : le
+	     lien ouvre la page web, qui garde le bouton alanya://). -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:alanyabox.com</string>
+		<string>applinks:www.alanya237.com</string>
+	</array>
+</dict>
+</plist>

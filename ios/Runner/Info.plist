@@ -67,9 +67,9 @@
 		<key>NSMicrophoneUsageDescription</key>
 		<string>AlanyaBox a besoin d'accéder à votre microphone pour les appels audio/vidéo et enregistrer des vidéos avec son.</string>
 		<key>NSPhotoLibraryAddUsageDescription</key>
-		<string>AlanyaBox enregistre les photos et vidéos reçues dans l'album Alanya.</string>
+		<string>AlanyaBox enregistre dans l'album Alanya les photos et vidéos que vous choisissez de garder.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>AlanyaBox enregistre les photos et vidéos reçues dans l'album Alanya.</string>
+		<string>AlanyaBox accède à vos photos et vidéos pour les envoyer dans une discussion, les ajouter au coffre-fort et, si vous l'activez, les sauvegarder automatiquement dans le coffre.</string>
 		<!-- Ces phrases sont lues telles quelles par l'utilisateur ET par la revue
 		     Apple : elles doivent décrire TOUS les usages. Celle d'origine ne
 		     mentionnait que le partage ponctuel en conversation, alors que le volet
@@ -105,12 +105,25 @@
 				<key>CFBundleTypeRole</key>
 				<string>Editor</string>
 				<key>CFBundleURLName</key>
-				<string>com.alanya237.alanya.qr</string>
+				<string>com.alanyabox.com.qr</string>
 				<key>CFBundleURLSchemes</key>
 				<array>
 					<string>alanya</string>
 				</array>
 			</dict>
+			<!-- Retour de la connexion Google (sauvegarde Drive) : schéma
+			     REVERSED_CLIENT_ID du client OAuth iOS de com.alanyabox.com. -->
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>com.googleusercontent.apps.205366376782-8q4ncnjugsdod9oc17s9kfk00kv4mldk</string>
+				</array>
+			</dict>
 		</array>
+		<!-- Client OAuth iOS (projet alanya-9233f) lu par google_sign_in. -->
+		<key>GIDClientID</key>
+		<string>205366376782-8q4ncnjugsdod9oc17s9kfk00kv4mldk.apps.googleusercontent.com</string>
 	</dict>
 </plist>

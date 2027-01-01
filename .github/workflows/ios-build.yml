@@ -1,0 +1,55 @@
+name: iOS (sans signature)
+
+# Compile l'application iOS sans la signer, sur un runner macOS (gratuit pour
+# un dépôt public). L'app n'a encore jamais été compilée pour iOS : ce
+# workflow dit ce qui casse avant que le compte Apple soit prêt (Team ID,
+# certificats, profils). Rien n'est signé ni publié ; le journal de
+# compilation reste 14 jours dans les artefacts de l'exécution.
+#
+# Sur iOS, l'app se sait toujours « version App Store » (CanalApp) : ni prix,
+# ni achat, ni code.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.0'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: Compilation iOS sans signature
+        shell: bash
+        run: |
+          xcodebuild -version
+          flutter build ios --release --no-codesign 2>&1 | tee build-ios.log
+
+      - name: Taille de l'application
+        run: du -sh build/ios/iphoneos/Runner.app
+
+      - name: Journal de compilation
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-compilation-${{ github.run_number }}
+          path: |
+            build-ios.log
+            ios/Podfile
+            ios/Podfile.lock
+          if-no-files-found: ignore
+          retention-days: 14

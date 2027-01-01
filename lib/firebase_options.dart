@@ -72,19 +72,19 @@ class DefaultFirebaseOptions {
   );
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCPmNTuwiiblUc8H8klDDcT90KKQG4-m5k',
-    appId: '1:205366376782:ios:4e3d62dc4c777eb1e1461f',
+    appId: '1:205366376782:ios:2efd42e8ae309837e1461f',
     messagingSenderId: '205366376782',
     projectId: 'alanya-9233f',
     storageBucket: 'alanya-9233f.firebasestorage.app',
-    iosBundleId: 'com.alanya237.alanya',
+    iosBundleId: 'com.alanyabox.com',
   );
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyCPmNTuwiiblUc8H8klDDcT90KKQG4-m5k',
-    appId: '1:205366376782:ios:4e3d62dc4c777eb1e1461f',
+    appId: '1:205366376782:ios:2efd42e8ae309837e1461f',
     messagingSenderId: '205366376782',
     projectId: 'alanya-9233f',
     storageBucket: 'alanya-9233f.firebasestorage.app',
-    iosBundleId: 'com.alanya237.alanya',
+    iosBundleId: 'com.alanyabox.com',
   );
 
   static const FirebaseOptions windows = FirebaseOptions(
