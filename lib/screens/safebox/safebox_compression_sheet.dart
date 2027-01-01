@@ -15,6 +15,7 @@ import '../../core/utils/byte_format.dart';
 import '../../l10n/app_localizations.dart';
 import '../../widgets/common/app_bottom_sheet.dart';
 import 'safebox_widgets.dart';
+import '../../core/config/textes_canal.dart';
 
 /// Le format d'un lot de fichiers déposés dans [folder] (ou envoyés dans
 /// [conversationId]) : la feuille, ou le choix retenu s'il passe. Rend null si
@@ -67,7 +68,7 @@ Future<SafeboxQuality?> askSafeboxQuality(
   // Espace : on prévient tout de suite plutôt qu'à la réservation.
   final libre = c.overview?.quota.freeBytes;
   if (libre != null && (est.totals[qualite] ?? 0) > libre) {
-    safeboxSnack(context, l10n.safeboxQuotaExceeded, error: true);
+    safeboxSnack(context, l10n.safeboxQuotaExceededCanal, error: true);
     return null;
   }
   return qualite;
@@ -226,7 +227,7 @@ class _FeuilleQualiteState extends State<_FeuilleQualite> {
                   style: context.text.bodySmall?.copyWith(color: context.colors.error))
             else if (libre != null && total != null)
               Text(
-                total > libre ? l10n.safeboxQuotaExceeded : l10n.safeboxQualityFreeAfter(formatBytes(libre - total, l10n)),
+                total > libre ? l10n.safeboxQuotaExceededCanal : l10n.safeboxQualityFreeAfter(formatBytes(libre - total, l10n)),
                 style: context.text.bodySmall?.copyWith(
                   color: total > libre ? context.colors.error : context.colors.onSurfaceVariant,
                 ),

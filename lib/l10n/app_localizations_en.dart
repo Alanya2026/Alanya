@@ -11978,4 +11978,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get safeboxSleepOnTrackEnd =>
       'The music will stop at the end of the song';
+
+  @override
+  String get storeFeatureBody =>
+      'This feature isn\'t included in your current plan.';
+
+  @override
+  String get storeOutgoingBody =>
+      'You still receive your messages and calls. Sending messages and making calls require an active subscription.';
+
+  @override
+  String get storeGraceBody =>
+      'Translation, backup, trips and list ringtones stay free until then.';
+
+  @override
+  String storeEndsSoonBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days left.',
+      one: '1 day left.',
+      zero: 'Last day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storeLapsedBody => 'Your settings are kept.';
+
+  @override
+  String storeLapsedBodyUntil(String date) {
+    return 'Your settings and history are kept until $date.';
+  }
+
+  @override
+  String get storePurgedBody => 'Your settings and history have been deleted.';
+
+  @override
+  String get storeLapsedTrialBody =>
+      'You still receive your messages and calls.';
+
+  @override
+  String get storeSafeboxQuotaExceeded =>
+      'Your SafeBox is full. Free up space to add files.';
+
+  @override
+  String get storeSafeboxAlertBody => 'Free up space to keep adding files.';
+
+  @override
+  String storeSafeboxOverQuotaPurge(String date) {
+    return 'What is over will be deleted on $date, newest files first. Free up space before then.';
+  }
 }

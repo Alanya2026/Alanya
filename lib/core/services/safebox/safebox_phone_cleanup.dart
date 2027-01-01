@@ -22,6 +22,8 @@ import 'package:flutter/foundation.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../config/canal_app.dart';
+
 /// L'accès spécial « Gestion des médias » d'Android 12 et plus
 /// (MANAGE_MEDIA, 14/12/2026) : accordé, Android met les photos et vidéos à
 /// sa corbeille sans afficher sa fenêtre de confirmation. Sans lui (ou
@@ -75,6 +77,9 @@ enum SafeboxPhoneCleanup {
   static const _cle = 'safebox_phone_cleanup_v1';
 
   static Future<SafeboxPhoneCleanup> load() async {
+    // Retirer une photo du téléphone demande l'accès à la galerie, que la
+    // version Play ne demande pas (CanalApp.sauvegardeAutoPermise).
+    if (!CanalApp.sauvegardeAutoPermise) return keep;
     final prefs = await SharedPreferences.getInstance();
     final nom = prefs.getString(_cle);
     return values.firstWhere((v) => v.name == nom, orElse: () => keep);

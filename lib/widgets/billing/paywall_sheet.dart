@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatf
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/config/canal_app.dart';
 import '../../core/services/billing/billing_models.dart';
 import '../../core/services/billing/entitlement_service.dart';
 import '../../core/services/billing/entitlements.dart';
@@ -75,8 +76,9 @@ class _PaywallSheetState extends State<PaywallSheet> {
   void initState() {
     super.initState();
     // Le prix vient de l'offre : chargée une fois, gardée en cache ensuite.
+    // Une version des stores n'en montre aucun.
     final service = EntitlementService.maybeInstance;
-    if (service != null) unawaited(service.ensureOffer());
+    if (service != null && !CanalApp.store) unawaited(service.ensureOffer());
   }
 
   void _openOffer() {
@@ -111,11 +113,87 @@ class _PaywallSheetState extends State<PaywallSheet> {
 
   @override
   Widget build(BuildContext context) {
+    if (CanalApp.store) return _storeContent(context);
     final service = EntitlementService.maybeInstance;
     if (service == null) return _content(context, null);
     return ListenableBuilder(
       listenable: service,
       builder: (context, _) => _content(context, service.offer),
+    );
+  }
+
+  /// Version des stores : ce qui est fermé, et rien d'autre — ni prix, ni
+  /// bouton d'achat, ni lien vers un paiement (voir CanalApp).
+  Widget _storeContent(BuildContext context) {
+    final l10n = context.l10n;
+    final restricted =
+        widget.outgoing || !(EntitlementService.maybeInstance?.canSend ?? true);
+    final feature = restricted ? null : widget.feature;
+    final (String title, String body) = restricted
+        ? (l10n.plusCardRestrictedTitle, l10n.storeOutgoingBody)
+        : (paywallCopy(l10n, feature).$1, l10n.storeFeatureBody);
+
+    return AppBottomSheet(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xl,
+        AppSpacing.xs,
+        AppSpacing.xl,
+        AppSpacing.lg,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              feature == null
+                  ? Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: context.semantic.brandContainer,
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                      ),
+                      child: Icon(
+                        restricted
+                            ? Icons.lock_outline_rounded
+                            : Icons.workspace_premium_outlined,
+                        color: context.colors.primary,
+                      ),
+                    )
+                  : PlusFeatureGlyph(
+                      feature: feature,
+                      size: 44,
+                      radius: AppRadius.sm,
+                    ),
+              AppSpacing.hGapMd,
+              Expanded(
+                child: Text(
+                  title,
+                  style: context.text.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          AppSpacing.vGapMd,
+          Text(
+            body,
+            style: context.text.bodyMedium?.copyWith(
+              color: context.colors.onSurfaceVariant,
+              height: 1.45,
+            ),
+          ),
+          AppSpacing.vGapLg,
+          FilledButton.tonal(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
+            ),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.commonOk),
+          ),
+        ],
+      ),
     );
   }
 
@@ -368,12 +446,15 @@ class PlusLockedBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Version des stores : le bandeau dit ce qui est fermé, sans mener à une
+    // offre.
+    final store = CanalApp.store;
     return Material(
       color: context.semantic.brandContainer,
       borderRadius: AppRadius.brMd,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => showPaywall(context, feature),
+        onTap: store ? null : () => showPaywall(context, feature),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.md,
@@ -395,16 +476,18 @@ class PlusLockedBanner extends StatelessWidget {
                   ),
                 ),
               ),
-              AppSpacing.hGapSm,
-              Text(
-                context.l10n.paywallSeeOffer,
-                style: context.text.labelLarge?.copyWith(
-                  color: context.colors.primary,
-                  fontWeight: FontWeight.w700,
+              if (!store) ...[
+                AppSpacing.hGapSm,
+                Text(
+                  context.l10n.paywallSeeOffer,
+                  style: context.text.labelLarge?.copyWith(
+                    color: context.colors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right_rounded,
-                  size: 18, color: context.colors.primary),
+                Icon(Icons.chevron_right_rounded,
+                    size: 18, color: context.colors.primary),
+              ],
             ],
           ),
         ),

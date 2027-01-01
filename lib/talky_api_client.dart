@@ -23,6 +23,7 @@ import 'models/qr_models.dart';
 import 'models/group_invite_models.dart';
 import 'core/theme/locale_controller.dart';
 import 'core/config/app_niveau.dart';
+import 'core/config/canal_app.dart';
 import 'core/services/call/call_history_rules.dart';
 import 'core/services/storage_service.dart';
 import 'core/utils/app_log.dart';
@@ -203,10 +204,12 @@ class TalkyApiClient with SafeboxCalls {
 
   /// En-têtes des routes sans jeton (connexion, inscription, renouvellement…).
   /// Le niveau de l'application y voyage aussi : c'est à ces portes que le
-  /// serveur refuse une version trop ancienne.
-  Map<String, String> get _headersPublics => const {
+  /// serveur refuse une version trop ancienne. Le canal (APK, Play, App Store)
+  /// aussi : le serveur ne propose pas de paiement à une version des stores.
+  Map<String, String> get _headersPublics => {
         'Content-Type': 'application/json',
         kEnTeteNiveauApp: '$kNiveauApp',
+        kEnTeteCanalApp: CanalApp.valeur,
       };
 
   // ── HTTP HELPER ───────────────────────────────────────────────────

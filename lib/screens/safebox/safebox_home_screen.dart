@@ -13,6 +13,8 @@ import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/config/canal_app.dart';
+import '../../core/config/textes_canal.dart';
 import '../../core/errors/app_error.dart';
 import '../../core/errors/error_presenter.dart';
 import '../../core/services/billing/entitlement_service.dart';
@@ -289,7 +291,8 @@ class _Accueil extends StatelessWidget {
               _CarteEspace(quota: vue.quota),
               if (vue.egressMonth case final e?) _CarteTelechargements(egress: e),
               const _CarteEtat(),
-              const _CarteMemoire(),
+              // La version Play ne lit pas la galerie : rien à retirer du téléphone.
+              if (CanalApp.sauvegardeAutoPermise) const _CarteMemoire(),
               _Titre(l10n.safeboxMyFolders),
               // Musique et Reçus seulement si le serveur les a (migrations 130 et 133).
               _GrilleRacines(roots: [
@@ -555,9 +558,11 @@ class _CarteEtat extends StatelessWidget {
         children: [
           if (!calme) ...[
             const _LigneEnvois(),
-            Divider(height: 1, indent: AppSpacing.md, endIndent: AppSpacing.md, color: context.colors.outlineVariant),
+            if (CanalApp.sauvegardeAutoPermise)
+              Divider(height: 1, indent: AppSpacing.md, endIndent: AppSpacing.md, color: context.colors.outlineVariant),
           ],
-          const _LigneSauvegarde(),
+          // Pas de sauvegarde automatique dans la version Play.
+          if (CanalApp.sauvegardeAutoPermise) const _LigneSauvegarde(),
         ],
       ),
     );
@@ -1131,7 +1136,7 @@ class _Depassement extends StatelessWidget {
           Text(
             [
               l10n.safeboxOverQuotaBody,
-              if (purgeAfter != null) l10n.safeboxOverQuotaPurge(safeboxDate(context, purgeAfter)),
+              if (purgeAfter != null) l10n.safeboxOverQuotaPurgeCanal(safeboxDate(context, purgeAfter)),
             ].join(' '),
             style: context.text.bodySmall?.copyWith(color: context.colors.onErrorContainer),
           ),

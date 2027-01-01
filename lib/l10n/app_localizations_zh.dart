@@ -11261,4 +11261,49 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxSleepOnTrackEnd => '播完这首后停止音乐';
+
+  @override
+  String get storeFeatureBody => '您当前的套餐不包含此功能。';
+
+  @override
+  String get storeOutgoingBody => '您仍可接收消息和来电。发送消息和拨打电话需要有效的订阅。';
+
+  @override
+  String get storeGraceBody => '在此之前，翻译、备份、行程和列表铃声仍然免费。';
+
+  @override
+  String storeEndsSoonBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '还剩 $count 天。',
+      zero: '最后一天。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storeLapsedBody => '您的设置已保留。';
+
+  @override
+  String storeLapsedBodyUntil(String date) {
+    return '您的设置和历史记录将保留至 $date。';
+  }
+
+  @override
+  String get storePurgedBody => '您的设置和历史记录已被删除。';
+
+  @override
+  String get storeLapsedTrialBody => '您仍可接收消息和来电。';
+
+  @override
+  String get storeSafeboxQuotaExceeded => '您的保险箱已满。请释放空间以添加文件。';
+
+  @override
+  String get storeSafeboxAlertBody => '请释放空间以继续添加文件。';
+
+  @override
+  String storeSafeboxOverQuotaPurge(String date) {
+    return '超出部分将于 $date 被删除，从最新的文件开始。请在此之前释放空间。';
+  }
 }

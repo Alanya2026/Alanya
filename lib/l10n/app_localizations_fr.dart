@@ -12101,4 +12101,57 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get safeboxSleepOnTrackEnd =>
       'La musique s\'arrêtera à la fin du morceau';
+
+  @override
+  String get storeFeatureBody =>
+      'Cette fonctionnalité n\'est pas incluse dans votre offre actuelle.';
+
+  @override
+  String get storeOutgoingBody =>
+      'Vous recevez toujours vos messages et vos appels. L\'envoi de messages et les appels demandent un abonnement actif.';
+
+  @override
+  String get storeGraceBody =>
+      'Traduction, sauvegarde, trajets et sonneries par liste restent gratuits jusque-là.';
+
+  @override
+  String storeEndsSoonBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Encore $count jours.',
+      one: 'Encore 1 jour.',
+      zero: 'Dernier jour.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storeLapsedBody => 'Vos réglages sont conservés.';
+
+  @override
+  String storeLapsedBodyUntil(String date) {
+    return 'Vos réglages et votre historique sont conservés jusqu\'au $date.';
+  }
+
+  @override
+  String get storePurgedBody =>
+      'Vos réglages et votre historique ont été effacés.';
+
+  @override
+  String get storeLapsedTrialBody =>
+      'Vous recevez toujours vos messages et vos appels.';
+
+  @override
+  String get storeSafeboxQuotaExceeded =>
+      'Votre coffre est plein. Libérez de l\'espace pour ajouter des fichiers.';
+
+  @override
+  String get storeSafeboxAlertBody =>
+      'Libérez de l\'espace pour continuer à déposer vos fichiers.';
+
+  @override
+  String storeSafeboxOverQuotaPurge(String date) {
+    return 'Ce qui dépasse sera supprimé le $date, en commençant par les fichiers les plus récents. Libérez de la place d\'ici là.';
+  }
 }

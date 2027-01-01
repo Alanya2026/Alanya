@@ -17,6 +17,7 @@ import 'safebox_keep_sheet.dart';
 import 'safebox_share_widgets.dart';
 import 'safebox_shared_screens.dart';
 import 'safebox_widgets.dart';
+import '../../core/config/textes_canal.dart';
 
 class SafeboxReceivedList extends StatefulWidget {
   const SafeboxReceivedList({super.key, this.pending = false, this.onLoaded, this.onKept});
@@ -160,7 +161,7 @@ class _SafeboxReceivedListState extends State<SafeboxReceivedList> {
   void _erreur429(Object e) {
     final l10n = context.l10n;
     if (e is TalkyException && e.code == 'SAFEBOX_QUOTA_EXCEEDED') {
-      safeboxSnack(context, l10n.safeboxQuotaExceeded, error: true);
+      safeboxSnack(context, l10n.safeboxQuotaExceededCanal, error: true);
     } else if (e is TalkyException && e.code == 'SAFEBOX_SHARE_REVOKED') {
       _charger();
     } else {

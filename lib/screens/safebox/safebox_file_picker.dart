@@ -22,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/config/canal_app.dart';
 import '../../core/services/safebox/safebox_controller.dart';
 import '../../core/services/safebox/safebox_device_media.dart';
 import '../../core/theme/app_dimens.dart';
@@ -47,7 +48,9 @@ Future<List<SafeboxPick>?> pickSafeboxPhoneFiles(
         if (f.path != null) SafeboxPick(path: f.path!, name: f.name, size: f.size),
     ];
   }
-  if (askGalleryAccess) {
+  // La version Play ne demande pas l'accès à toute la galerie
+  // (CanalApp.sauvegardeAutoPermise) : le fichier choisi est copié.
+  if (askGalleryAccess && CanalApp.sauvegardeAutoPermise) {
     final galerie = PhoneSafeboxDeviceSource();
     try {
       // Une seule fois : déjà accordée ou refusée pour de bon, rien ne s'affiche.

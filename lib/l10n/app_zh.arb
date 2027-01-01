@@ -3436,5 +3436,16 @@
   "safeboxSleepTrackEnd": "播完这首",
   "safeboxSleepOff": "不停止",
   "safeboxSleepOnAt": "音乐将在 {time} 停止",
-  "safeboxSleepOnTrackEnd": "播完这首后停止音乐"
+  "safeboxSleepOnTrackEnd": "播完这首后停止音乐",
+  "storeFeatureBody": "您当前的套餐不包含此功能。",
+  "storeOutgoingBody": "您仍可接收消息和来电。发送消息和拨打电话需要有效的订阅。",
+  "storeGraceBody": "在此之前，翻译、备份、行程和列表铃声仍然免费。",
+  "storeEndsSoonBody": "{count, plural, =0{最后一天。} other{还剩 {count} 天。}}",
+  "storeLapsedBody": "您的设置已保留。",
+  "storeLapsedBodyUntil": "您的设置和历史记录将保留至 {date}。",
+  "storePurgedBody": "您的设置和历史记录已被删除。",
+  "storeLapsedTrialBody": "您仍可接收消息和来电。",
+  "storeSafeboxQuotaExceeded": "您的保险箱已满。请释放空间以添加文件。",
+  "storeSafeboxAlertBody": "请释放空间以继续添加文件。",
+  "storeSafeboxOverQuotaPurge": "超出部分将于 {date} 被删除，从最新的文件开始。请在此之前释放空间。"
 }

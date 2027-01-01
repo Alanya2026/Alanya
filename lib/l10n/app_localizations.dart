@@ -19737,6 +19737,72 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'La musique s\'arrêtera à la fin du morceau'**
   String get safeboxSleepOnTrackEnd;
+
+  /// Version des stores : fonctionnalité fermée, sans prix ni invitation à payer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette fonctionnalité n\'est pas incluse dans votre offre actuelle.'**
+  String get storeFeatureBody;
+
+  /// Version des stores : le compte ne peut plus envoyer ni appeler ; les faits, sans invitation à payer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous recevez toujours vos messages et vos appels. L\'envoi de messages et les appels demandent un abonnement actif.'**
+  String get storeOutgoingBody;
+
+  /// Version des stores : période gratuite annoncée, sans « abonnez-vous ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Traduction, sauvegarde, trajets et sonneries par liste restent gratuits jusque-là.'**
+  String get storeGraceBody;
+
+  /// Version des stores : abonnement qui se termine bientôt, sans « renouvelez ».
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Dernier jour.} =1{Encore 1 jour.} other{Encore {count} jours.}}'**
+  String storeEndsSoonBody(int count);
+
+  /// Version des stores : abonnement terminé, sans « réabonnez-vous ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos réglages sont conservés.'**
+  String get storeLapsedBody;
+
+  /// Version des stores : abonnement terminé, données gardées jusqu'à une date.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos réglages et votre historique sont conservés jusqu\'au {date}.'**
+  String storeLapsedBodyUntil(String date);
+
+  /// Version des stores : abonnement terminé, données effacées.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos réglages et votre historique ont été effacés.'**
+  String get storePurgedBody;
+
+  /// Version des stores, régime essai : abonnement terminé, sans « entrez un code ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous recevez toujours vos messages et vos appels.'**
+  String get storeLapsedTrialBody;
+
+  /// Version des stores : coffre plein, sans invitation à changer d'offre.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre coffre est plein. Libérez de l\'espace pour ajouter des fichiers.'**
+  String get storeSafeboxQuotaExceeded;
+
+  /// Version des stores : alerte d'espace du coffre, sans invitation à changer d'offre.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libérez de l\'espace pour continuer à déposer vos fichiers.'**
+  String get storeSafeboxAlertBody;
+
+  /// Version des stores : coffre au-delà de l'espace, sans « choisissez une offre ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui dépasse sera supprimé le {date}, en commençant par les fichiers les plus récents. Libérez de la place d\'ici là.'**
+  String storeSafeboxOverQuotaPurge(String date);
 }
 
 class _AppLocalizationsDelegate

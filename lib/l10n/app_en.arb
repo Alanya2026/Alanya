@@ -4540,5 +4540,16 @@
   "safeboxSleepTrackEnd": "End of song",
   "safeboxSleepOff": "Don't stop",
   "safeboxSleepOnAt": "The music will stop at {time}",
-  "safeboxSleepOnTrackEnd": "The music will stop at the end of the song"
+  "safeboxSleepOnTrackEnd": "The music will stop at the end of the song",
+  "storeFeatureBody": "This feature isn't included in your current plan.",
+  "storeOutgoingBody": "You still receive your messages and calls. Sending messages and making calls require an active subscription.",
+  "storeGraceBody": "Translation, backup, trips and list ringtones stay free until then.",
+  "storeEndsSoonBody": "{count, plural, =0{Last day.} =1{1 day left.} other{{count} days left.}}",
+  "storeLapsedBody": "Your settings are kept.",
+  "storeLapsedBodyUntil": "Your settings and history are kept until {date}.",
+  "storePurgedBody": "Your settings and history have been deleted.",
+  "storeLapsedTrialBody": "You still receive your messages and calls.",
+  "storeSafeboxQuotaExceeded": "Your SafeBox is full. Free up space to add files.",
+  "storeSafeboxAlertBody": "Free up space to keep adding files.",
+  "storeSafeboxOverQuotaPurge": "What is over will be deleted on {date}, newest files first. Free up space before then."
 }

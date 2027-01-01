@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/config/canal_app.dart';
 import '../../core/services/billing/phone_models.dart';
 import '../../core/services/biometric_lock_service.dart';
 import '../../core/theme/app_dimens.dart';
@@ -40,7 +41,8 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<BiometricLockService>().refreshAvailability();
-      _loadPhoneOffer();
+      // Le numéro choisi se paie : une version des stores ne le propose pas.
+      if (!CanalApp.store) _loadPhoneOffer();
     });
   }
 
@@ -148,7 +150,7 @@ class _AccountSecurityScreenState extends State<AccountSecurityScreen> {
         children: [
           AppSpacing.vGapLg,
           // Le numéro est l'identifiant de connexion : il passe en tête.
-          if (phoneOffer != null && phoneOffer.purchasable) ...[
+          if (phoneOffer != null && phoneOffer.purchasable && !CanalApp.store) ...[
             SettingsGroup(
               title: l10n.phoneChangeProduct,
               child: SettingsNavTile(

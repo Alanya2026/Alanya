@@ -28,6 +28,7 @@ import 'safebox_share_widgets.dart';
 import 'safebox_shared_listen.dart';
 import 'safebox_viewer_screen.dart';
 import 'safebox_widgets.dart';
+import '../../core/config/textes_canal.dart';
 
 /// Au-delà, « Wi-Fi conseillé ».
 const int _gros = 50 << 20;
@@ -36,7 +37,7 @@ const int _gros = 50 << 20;
 void _erreurPartage(BuildContext context, Object e) {
   final l10n = context.l10n;
   if (e is TalkyException && e.code == 'SAFEBOX_QUOTA_EXCEEDED') {
-    safeboxSnack(context, l10n.safeboxQuotaExceeded, error: true);
+    safeboxSnack(context, l10n.safeboxQuotaExceededCanal, error: true);
   } else {
     safeboxShowError(context, e);
   }

@@ -411,6 +411,7 @@ extension SocketApi on TalkyApiClient {
       'token': _accessToken,
       'deviceId': deviceId,
       'niveau': kNiveauApp,
+      'canal': CanalApp.valeur,
     });
   }
 

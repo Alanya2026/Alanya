@@ -1485,8 +1485,9 @@ class _MediaCardState extends State<_MediaCard> {
 /// drapeau le jour où ce compte est créé suffira.
 const bool kSupportAccountEnabled = false;
 
-/// Page d'aide publique : le centre d'aide du site.
-const String kHelpUrl = LegalUrls.helpCenter;
+/// Page d'aide publique : le centre d'aide du site (sa page `/app/` dans une
+/// version des stores).
+String get kHelpUrl => LegalUrls.helpCenter;
 
 class _OfficialActionsCard extends StatelessWidget {
   const _OfficialActionsCard();

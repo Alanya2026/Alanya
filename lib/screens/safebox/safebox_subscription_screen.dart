@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/config/canal_app.dart';
 import '../../core/errors/app_error.dart';
 import '../../core/errors/error_presenter.dart';
 import '../../core/services/safebox/safebox_controller.dart';
@@ -100,17 +101,21 @@ class _SafeboxSubscriptionScreenState extends State<SafeboxSubscriptionScreen> {
                   )
                 else ...[
                   _MonOffre(plans: p),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.sm),
-                    child: Text(l10n.safeboxSubscriptionAllPlans,
-                        style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w500)),
-                  ),
-                  _ToutesLesOffres(plans: p),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-                    child: Text(l10n.safeboxSubscriptionPayment,
-                        style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
-                  ),
+                  // Version des stores : mon offre seulement — ni la liste des
+                  // offres et de leurs prix, ni le paiement (voir CanalApp).
+                  if (!CanalApp.store) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.sm),
+                      child: Text(l10n.safeboxSubscriptionAllPlans,
+                          style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w500)),
+                    ),
+                    _ToutesLesOffres(plans: p),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
+                      child: Text(l10n.safeboxSubscriptionPayment,
+                          style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
+                    ),
+                  ],
                 ],
               ],
             );
@@ -131,7 +136,8 @@ class _MonOffre extends StatelessWidget {
     final l10n = context.l10n;
     final c = plans.current;
     final offre = c.plan == null ? null : plans.offers.where((o) => o.code == c.plan).firstOrNull;
-    final pastille = c.team
+    // Version des stores : pas de prix.
+    final pastille = c.team || CanalApp.store
         ? null
         : c.free
             ? l10n.safeboxSubscriptionFreePrice

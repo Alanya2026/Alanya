@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/config/canal_app.dart';
 import '../../core/services/billing/entitlement_service.dart';
+import '../../core/services/billing/entitlements.dart' show PlusFeature;
 import '../../screens/billing/plus_offer_screen.dart';
 import 'paywall_sheet.dart';
 
@@ -12,11 +14,18 @@ import 'paywall_sheet.dart';
 /// le régime dans les droits, que le serveur envoie.
 ///
 /// Rend vrai si un paiement a abouti dans l'écran d'offre (la liste des
-/// paiements est alors à relire).
-Future<bool> openPlusOffer(BuildContext context, {String? planCode}) async {
+/// paiements est alors à relire). [feature] : la fonctionnalité demandée,
+/// pour le titre du panneau.
+Future<bool> openPlusOffer(
+  BuildContext context, {
+  String? planCode,
+  PlusFeature? feature,
+}) async {
   final trial = EntitlementService.maybeInstance?.current.isTrialModel ?? false;
-  if (trial) {
-    await showPaywall(context, null);
+  // Version des stores : ni offre ni paiement, le panneau dit seulement ce
+  // qui est fermé (voir CanalApp).
+  if (trial || CanalApp.store) {
+    await showPaywall(context, feature);
     return false;
   }
   final paid = await Navigator.push<bool>(

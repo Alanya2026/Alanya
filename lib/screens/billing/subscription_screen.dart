@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/config/canal_app.dart';
 import '../../core/errors/afficher_erreur.dart';
 import '../../core/errors/app_error.dart';
 import '../../core/errors/error_presenter.dart';
@@ -34,7 +35,8 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
   void initState() {
     super.initState();
     final service = context.read<EntitlementService>();
-    unawaited(service.ensureOffer());
+    // Version des stores : ni prix ni paiements à montrer.
+    if (!CanalApp.store) unawaited(service.ensureOffer());
     unawaited(service.refresh());
     unawaited(_loadHistory());
   }
@@ -85,6 +87,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
     final offer = service.offer;
     final status = plusStatusOf(e);
     final period = e.period;
+    final store = CanalApp.store;
 
     return Scaffold(
       backgroundColor: context.semantic.surfaceMuted,
@@ -100,10 +103,12 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
           ),
           children: [
             _StatusCard(entitlements: e, offer: offer),
-            ..._actions(context, status, period, offer),
+            // Version des stores : l'état seulement — ni bouton d'achat, ni
+            // renouvellement, ni paiements (voir CanalApp).
+            if (!store) ..._actions(context, status, period, offer),
             // Régime essai : pas de renouvellement automatique, un nouveau code
             // chaque année.
-            if (status == PlusStatus.active && period != null && !e.isTrialModel) ...[
+            if (!store && status == PlusStatus.active && period != null && !e.isTrialModel) ...[
               AppSpacing.vGapXl,
               Material(
                 color: context.colors.surface,
@@ -121,7 +126,7 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
             ],
             // Régime essai : on ne paie pas dans l'application, la liste des
             // paiements n'aurait rien à dire.
-            if (!e.isTrialModel) ...[
+            if (!e.isTrialModel && !store) ...[
               AppSpacing.vGapXl,
               PlusSectionLabel(l10n.subscriptionPayments),
               _payments(context),
@@ -317,6 +322,7 @@ class _StatusCard extends StatelessWidget {
     final e = entitlements;
     final now = DateTime.now();
     final status = plusStatusOf(e);
+    final store = CanalApp.store;
 
     String kicker = l10n.plusBrand;
     Color? accent;
@@ -331,7 +337,7 @@ class _StatusCard extends StatelessWidget {
         final plan = offer?.planByCode(p.plan);
         kicker = [
           plusPlanName(context, p.plan, offer: offer),
-          if (plan != null) formatPlusAmount(context, plan.price),
+          if (plan != null && !store) formatPlusAmount(context, plan.price),
         ].join(' · ');
         if (plusEndsSoon(p, now)) {
           strip = accent = context.semantic.warning;
@@ -339,11 +345,14 @@ class _StatusCard extends StatelessWidget {
           body = l10n.subscriptionEndsIn(plusDaysLeft(end, now));
         } else {
           title = l10n.plusCardActiveUntil(formatPlusDate(context, end));
-          body = e.isTrialModel
-              ? l10n.plusCardRenewByCode
-              : (p.autoRenew
-                  ? l10n.plusCardAutoRenewOn
-                  : l10n.plusCardAutoRenewOff);
+          // Version des stores : les faits, sans « renouvelez ».
+          body = store
+              ? (!e.isTrialModel && p.autoRenew ? l10n.plusCardAutoRenewOn : null)
+              : e.isTrialModel
+                  ? l10n.plusCardRenewByCode
+                  : (p.autoRenew
+                      ? l10n.plusCardAutoRenewOn
+                      : l10n.plusCardAutoRenewOff);
         }
       case PlusStatus.scheduled:
         final p = e.upcoming!;
@@ -363,7 +372,7 @@ class _StatusCard extends StatelessWidget {
       case PlusStatus.grace:
         final date = formatPlusDate(context, e.graceUntil ?? now);
         title = l10n.plusCardGraceTitle(date);
-        body = l10n.plusCardGraceBody(date);
+        body = store ? l10n.storeGraceBody : l10n.plusCardGraceBody(date);
       case PlusStatus.trial:
         kicker = l10n.plusCardTrialKicker;
         title = l10n.plusCardTrialTitle(formatPlusDate(context, e.trial!.endsAt));
@@ -372,10 +381,10 @@ class _StatusCard extends StatelessWidget {
         strip = accent = context.colors.error;
         kicker = l10n.plusCardRestrictedKicker;
         title = l10n.plusCardRestrictedTitle;
-        body = l10n.plusCardRestrictedBody;
+        body = store ? l10n.storeOutgoingBody : l10n.plusCardRestrictedBody;
       case PlusStatus.upgrade:
         title = l10n.subscriptionNoneTitle;
-        body = l10n.subscriptionNoneBody;
+        body = store ? null : l10n.subscriptionNoneBody;
       case PlusStatus.hidden:
         title = e.exempt
             ? l10n.subscriptionExemptTitle

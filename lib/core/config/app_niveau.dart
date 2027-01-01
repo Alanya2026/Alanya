@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import 'canal_app.dart';
 import 'legal_urls.dart';
 
 /// Niveau de cette version de l'application.
@@ -33,11 +34,14 @@ const String kEnTeteNiveauApp = 'X-Alanya-Niveau';
 /// Code du refus « application trop ancienne ».
 const String kCodeMiseAJourRequise = 'APP_MISE_A_JOUR_REQUISE';
 
-/// Lien proposé quand le serveur n'en donne pas : la page de téléchargement du
-/// site (alanyabox.com/android), qui annonce l'APK que `android-release.yml`
-/// publie à chaque push sur main. Pas la release GitHub : le dépôt est privé,
-/// personne d'autre ne pourrait l'ouvrir.
+/// Lien proposé à l'APK quand le serveur n'en donne pas : la page de
+/// téléchargement du site (alanyabox.com/android), qui annonce l'APK que
+/// `android-release.yml` publie à chaque push sur main.
 const String kLienApkParDefaut = LegalUrls.androidDownload;
+
+/// Lien proposé quand le serveur n'en donne pas d'admis : la fiche du store
+/// pour une version des stores, sinon [kLienApkParDefaut].
+String get lienMiseAJourParDefaut => CanalApp.lienMiseAJour ?? kLienApkParDefaut;
 
 /// Signal global « cette version est trop ancienne ».
 ///
@@ -51,12 +55,17 @@ class MiseAJourRequise {
   static final ValueNotifier<String?> lien = ValueNotifier<String?>(null);
 
   /// Le serveur a refusé cette version. [url] : le lien qu'il propose ; seul
-  /// un lien https est retenu, sinon [kLienApkParDefaut].
+  /// un lien https est retenu — dans une version des stores, seulement celui
+  /// du store —, sinon [lienMiseAJourParDefaut].
   static void signaler([Object? url]) {
     final u = url?.toString().trim() ?? '';
     final uri = Uri.tryParse(u);
-    final retenu =
-        uri != null && uri.scheme == 'https' && uri.host.isNotEmpty ? u : kLienApkParDefaut;
+    final retenu = uri != null &&
+            uri.scheme == 'https' &&
+            uri.host.isNotEmpty &&
+            CanalApp.lienMiseAJourAdmis(uri)
+        ? u
+        : lienMiseAJourParDefaut;
     if (lien.value != retenu) lien.value = retenu;
   }
 

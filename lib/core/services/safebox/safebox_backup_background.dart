@@ -34,6 +34,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../../../talky_api_client.dart';
+import '../../config/canal_app.dart';
 import '../../theme/locale_controller.dart';
 import '../local_notification_helper.dart' show kNotificationIcon;
 import 'safebox_controller.dart';
@@ -214,11 +215,18 @@ Future<void> initSafeboxBackgroundBackup() async {
   }
 }
 
+/// Les réglages de la sauvegarde automatique, éteinte dans une version qui ne
+/// la propose pas ([CanalApp.sauvegardeAutoPermise] : la version Play).
+Future<SafeboxBackupSettings> loadSafeboxBackupSettings() async {
+  final s = await SafeboxBackupSettings.load();
+  return CanalApp.sauvegardeAutoPermise || !s.enabled ? s : s.copyWith(enabled: false);
+}
+
 /// Programme (ou retire) le passage de fond selon les réglages.
 Future<void> scheduleSafeboxBackgroundBackup(SafeboxBackupSettings s) async {
   if (kIsWeb || !Platform.isAndroid) return;
   try {
-    if (!s.enabled) {
+    if (!s.enabled || !CanalApp.sauvegardeAutoPermise) {
       await Workmanager().cancelByUniqueName(kSafeboxBackupTask);
       return;
     }
@@ -327,7 +335,7 @@ void safeboxBackupDispatcher() {
 /// Le relais, l'application encore ouverte (en arrière-plan) avec des envois
 /// en route, se reprogramme, pour prendre la suite si elle est fermée ensuite.
 Future<void> runSafeboxBackgroundPass({Duration? budget, SafeboxBackgroundMode mode = SafeboxBackgroundMode.periodic}) async {
-  final reglages = await SafeboxBackupSettings.load();
+  final reglages = await loadSafeboxBackupSettings();
   // Le relais et la suite finissent aussi les ajouts à la main.
   if (!reglages.enabled && mode == SafeboxBackgroundMode.periodic) return;
   if (await SafeboxRunLock.held(SafeboxRunLock.app)) {
