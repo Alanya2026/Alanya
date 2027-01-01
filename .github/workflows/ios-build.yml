@@ -20,7 +20,11 @@ concurrency:
 
 jobs:
   ios:
-    runs-on: macos-15
+    # macOS 26 (Xcode 26) : workmanager_apple 0.9.11 emploie des API d'iOS 26
+    # (BGContinuedProcessingTask) que Xcode 16.4, celui de macos-15, ne
+    # connaît pas ; la première compilation a échoué là-dessus. Les envois
+    # vers App Store Connect demandent de toute façon un SDK récent.
+    runs-on: macos-26
     timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
