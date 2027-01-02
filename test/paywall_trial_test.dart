@@ -5,14 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:talky_flutter/core/config/canal_app.dart';
 import 'package:talky_flutter/core/services/billing/entitlement_service.dart';
 import 'package:talky_flutter/core/theme/app_theme.dart';
 import 'package:talky_flutter/l10n/app_localizations.dart';
 import 'package:talky_flutter/talky_api_client.dart';
 import 'package:talky_flutter/widgets/billing/paywall_sheet.dart';
 
-/// Le panneau d'abonnement du régime essai : combien, où payer, où saisir le
-/// code. Il ne propose jamais de payer dans l'application.
+/// Le panneau d'abonnement : ce qui est fermé, et où s'abonner, sans prix ni
+/// lien. L'APK du site permet aussi de saisir un code.
 void main() {
   Map<String, dynamic> offer({String? payUrl}) => {
         'model': 2,
@@ -57,6 +58,7 @@ void main() {
     );
     final service = EntitlementService(api: api);
     await service.loadOffer();
+    await service.apply(offer()['entitlements'] as Map<String, dynamic>);
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -67,46 +69,34 @@ void main() {
     await tester.pump();
   }
 
-  Finder pay() => find.widgetWithText(FilledButton, 'Payer en ligne');
+  /// Ni prix, ni bouton ou lien de paiement (décision du 02/01/2027).
+  void sansPaiement(WidgetTester tester) {
+    expect(find.text('Payer en ligne'), findsNothing);
+    expect(find.textContaining(RegExp(r'1.?000')), findsNothing);
+    expect(find.textContaining('/ an'), findsNothing);
+    expect(find.textContaining('FCFA'), findsNothing);
+    // L'adresse du site : du texte, que rien ne rend cliquable.
+    final adresse = find.textContaining('alanyabox.com');
+    expect(adresse, findsOneWidget);
+    expect(tester.widget<Text>(adresse).textSpan, isNull);
+    expect(find.ancestor(of: adresse, matching: find.byType(InkWell)), findsNothing);
+  }
 
   testWidgets('essai fini : on reçoit toujours, il faut s\'abonner pour envoyer',
       (tester) async {
-    await pump(tester, payUrl: 'https://pay.alanya237.com/abonnement');
+    await pump(tester, payUrl: 'https://alanyabox.com/offres');
     expect(find.text('Abonnez-vous pour continuer'), findsOneWidget);
     expect(find.textContaining('Vous recevez toujours vos messages et vos appels'),
         findsOneWidget);
-    // Le prix vient de l'offre : jamais écrit en dur dans l'application.
-    expect(find.textContaining('1'), findsWidgets);
-    expect(find.textContaining('/ an'), findsOneWidget);
+    sansPaiement(tester);
+    expect(find.text('J\'ai un code'), findsOneWidget, reason: 'l\'APK du site');
   });
 
-  testWidgets('sans site de paiement, le bouton est grisé et le code reste saisissable',
-      (tester) async {
-    await pump(tester);
-    expect(pay(), findsOneWidget);
-    expect(tester.widget<FilledButton>(pay()).onPressed, isNull);
-    expect(find.textContaining('pas encore disponible'), findsOneWidget);
-    expect(find.text('J\'ai un code'), findsOneWidget);
-  });
-
-  testWidgets('avec un site de paiement, le bouton s\'ouvre', (tester) async {
-    await pump(tester, payUrl: 'https://pay.alanya237.com/abonnement');
-    expect(tester.widget<FilledButton>(pay()).onPressed, isNotNull);
-    expect(find.textContaining('Vous paierez sur notre site'), findsOneWidget);
-    expect(find.text('J\'ai un code'), findsOneWidget);
-  });
-
-  testWidgets('une adresse qui n\'est pas en https ne donne pas de bouton actif',
-      (tester) async {
-    await pump(tester, payUrl: 'http://pay.alanya237.com/');
-    expect(tester.widget<FilledButton>(pay()).onPressed, isNull);
-  });
-
-  testWidgets('aucun paiement mobile money n\'est proposé dans l\'application',
-      (tester) async {
-    await pump(tester, payUrl: 'https://pay.alanya237.com/');
-    expect(find.textContaining('Orange'), findsNothing);
-    expect(find.textContaining('MTN'), findsNothing);
-    expect(find.text('Voir l\'offre'), findsNothing);
+  testWidgets('version Play : la même phrase, sans saisie de code', (tester) async {
+    CanalApp.essai = Canal.play;
+    addTearDown(() => CanalApp.essai = null);
+    await pump(tester, payUrl: 'https://alanyabox.com/offres');
+    sansPaiement(tester);
+    expect(find.text('J\'ai un code'), findsNothing);
   });
 }

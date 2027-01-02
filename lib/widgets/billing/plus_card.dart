@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/config/canal_app.dart';
 import '../../core/services/billing/billing_models.dart';
 import '../../core/services/billing/entitlement_service.dart';
 import '../../core/services/billing/entitlements.dart';
@@ -36,8 +37,9 @@ class _PlusCardState extends State<PlusCard> {
   @override
   void initState() {
     super.initState();
-    // Les prix viennent de l'offre : chargée une fois, gardée en cache.
-    unawaited(context.read<EntitlementService>().ensureOffer());
+    // Les prix viennent de l'offre : chargée une fois, gardée en cache. Une
+    // version des stores n'en montre aucun.
+    if (!CanalApp.store) unawaited(context.read<EntitlementService>().ensureOffer());
   }
 
   void _openOffer() => unawaited(openPlusOffer(context));
@@ -53,6 +55,8 @@ class _PlusCardState extends State<PlusCard> {
     final e = service.current;
     final status = plusStatusOf(e);
     if (status == PlusStatus.hidden) return const SizedBox.shrink();
+    // Version des stores : la carte « Passez à… » ne fait que vendre.
+    if (status == PlusStatus.upgrade && CanalApp.store) return const SizedBox.shrink();
     // La coche arrive avec les droits ; un serveur antérieur ne l'y met pas,
     // le profil fait alors foi.
     final verified = e.verificationStatus != null ? e.isVerified : widget.verified;
@@ -66,7 +70,7 @@ class _PlusCardState extends State<PlusCard> {
       ),
       child: switch (status) {
         PlusStatus.grace => _grace(context, e, service.offer),
-        PlusStatus.upgrade => _upgrade(context, service.offer),
+        PlusStatus.upgrade => _upgrade(context),
         PlusStatus.active => _active(context, e, service.offer, verified),
         PlusStatus.scheduled => _scheduled(context, e, service.offer),
         PlusStatus.lapsed => _lapsed(context, e),
@@ -89,7 +93,7 @@ class _PlusCardState extends State<PlusCard> {
       tone: _Tone.promo,
       kicker: l10n.plusBrand,
       title: l10n.plusCardGraceTitle(date),
-      body: l10n.plusCardGraceBody(date),
+      body: CanalApp.store ? l10n.storeGraceBody : l10n.plusCardGraceBody(date),
       extra: [
         Container(
           padding: const EdgeInsets.symmetric(
@@ -109,16 +113,14 @@ class _PlusCardState extends State<PlusCard> {
           ),
         ),
       ],
-      action: l10n.paywallSeeOffer,
+      action: CanalApp.store ? null : l10n.paywallSeeOffer,
       onAction: _openOffer,
     );
   }
 
-  Widget _upgrade(BuildContext context, PlusOffer? offer) {
+  Widget _upgrade(BuildContext context) {
     final l10n = context.l10n;
     final palette = PlusPalette.of(context);
-    final lowest = offer?.lowestMonthly;
-    final featured = offer?.defaultPlan;
     return _Frame(
       tone: _Tone.promo,
       kicker: l10n.plusBrand,
@@ -157,37 +159,6 @@ class _PlusCardState extends State<PlusCard> {
               ),
           ],
         ),
-        if (lowest != null)
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                formatPlusAmount(context, lowest),
-                style: context.text.titleLarge?.copyWith(
-                  color: palette.ink,
-                  fontWeight: FontWeight.w800,
-                  fontFeatures: kTabularFigures,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Text(
-                l10n.plusPerMonth,
-                style: context.text.bodySmall
-                    ?.copyWith(color: palette.inkMuted),
-              ),
-              const Spacer(),
-              if (featured != null && featured.durationMonths != 1)
-                Text(
-                  '${formatPlusAmount(context, featured.price)} '
-                  '${plusPeriodSuffix(l10n, featured.durationMonths)}',
-                  style: context.text.bodySmall?.copyWith(
-                    color: palette.inkMuted,
-                    fontFeatures: kTabularFigures,
-                  ),
-                ),
-            ],
-          ),
       ],
       action: l10n.plusCardDiscover,
       onAction: _openOffer,
@@ -206,6 +177,7 @@ class _PlusCardState extends State<PlusCard> {
     final date = formatPlusDate(context, end);
     final soon = plusEndsSoon(period, DateTime.now());
     final plan = plusPlanName(context, period.plan, offer: offer);
+    final store = CanalApp.store;
     return _Frame(
       tone: _Tone.soft,
       onTap: _openSubscription,
@@ -215,21 +187,26 @@ class _PlusCardState extends State<PlusCard> {
       title: soon
           ? l10n.plusCardEndsOn(date)
           : l10n.plusCardActiveUntil(date),
-      body: soon
-          ? l10n.plusCardEndsSoonBody(plusDaysLeft(end, DateTime.now()))
-          : (e.isTrialModel
-              // Régime essai : pas de renouvellement automatique, un nouveau
-              // code chaque année.
-              ? l10n.plusCardRenewByCode
-              : (period.autoRenew
-                  ? l10n.plusCardAutoRenewOn
-                  : l10n.plusCardAutoRenewOff)),
+      body: store
+          // Version des stores : les faits, sans « renouvelez ».
+          ? (soon
+              ? l10n.storeEndsSoonBody(plusDaysLeft(end, DateTime.now()))
+              : (!e.isTrialModel && period.autoRenew ? l10n.plusCardAutoRenewOn : null))
+          : soon
+              ? l10n.plusCardEndsSoonBody(plusDaysLeft(end, DateTime.now()))
+              : (e.isTrialModel
+                  // Régime essai : pas de renouvellement automatique, un
+                  // nouveau code chaque année.
+                  ? l10n.plusCardRenewByCode
+                  : (period.autoRenew
+                      ? l10n.plusCardAutoRenewOn
+                      : l10n.plusCardAutoRenewOff)),
       extra: [
         // Abonné : on cesse de vendre ; la coche suit l'abonnement.
         _BadgeRow(verified: verified),
       ],
-      action: soon ? l10n.plusRenew : null,
-      onAction: soon ? _openOffer : null,
+      action: soon && !store ? l10n.plusRenew : null,
+      onAction: soon && !store ? _openOffer : null,
     );
   }
 
@@ -263,7 +240,7 @@ class _PlusCardState extends State<PlusCard> {
           ? l10n.plusCardRestrictedTitle
           : l10n.plusCardLapsedTitle,
       body: lapsedBody(context, e),
-      action: l10n.plusResubscribe,
+      action: CanalApp.store ? null : l10n.plusResubscribe,
       onAction: _openOffer,
     );
   }
@@ -298,7 +275,7 @@ class _PlusCardState extends State<PlusCard> {
           ),
         ),
       ],
-      action: l10n.plusCardSubscribe,
+      action: CanalApp.store ? null : l10n.plusCardSubscribe,
       onAction: _openOffer,
     );
   }
@@ -313,8 +290,8 @@ class _PlusCardState extends State<PlusCard> {
       kickerIcon: Icons.error_outline_rounded,
       kickerColor: context.colors.error,
       title: l10n.plusCardRestrictedTitle,
-      body: l10n.plusCardRestrictedBody,
-      action: l10n.plusCardSubscribe,
+      body: CanalApp.store ? l10n.storeOutgoingBody : l10n.plusCardRestrictedBody,
+      action: CanalApp.store ? null : l10n.plusCardSubscribe,
       onAction: _openOffer,
     );
   }
@@ -370,12 +347,17 @@ class _BadgeRow extends StatelessWidget {
 /// effacé. Partagé avec « Mon abonnement ».
 String lapsedBody(BuildContext context, Entitlements e) {
   final l10n = context.l10n;
+  // Version des stores : les mêmes faits, sans « réabonnez-vous » ni code.
+  final store = CanalApp.store;
   // Régime essai : ce qui compte est que le compte ne fait plus que recevoir.
-  if (e.isTrialModel) return l10n.plusCardLapsedTrialBody;
-  if (e.purgedAt != null) return l10n.plusCardPurgedBody;
+  if (e.isTrialModel) return store ? l10n.storeLapsedTrialBody : l10n.plusCardLapsedTrialBody;
+  if (e.purgedAt != null) return store ? l10n.storePurgedBody : l10n.plusCardPurgedBody;
   final until = e.purgeAfter;
-  if (until != null) return l10n.plusCardLapsedBodyUntil(formatPlusDate(context, until));
-  return l10n.plusCardLapsedBody;
+  if (until != null) {
+    final date = formatPlusDate(context, until);
+    return store ? l10n.storeLapsedBodyUntil(date) : l10n.plusCardLapsedBodyUntil(date);
+  }
+  return store ? l10n.storeLapsedBody : l10n.plusCardLapsedBody;
 }
 
 /// La coque commune : fond, bordure, typographie et bouton, selon le ton.

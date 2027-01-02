@@ -36,6 +36,7 @@ import 'safebox_received_files.dart';
 import 'safebox_music_notification.dart';
 import 'safebox_music_player.dart';
 import 'safebox_offline_shares.dart';
+import '../../config/textes_canal.dart';
 
 export 'safebox_music_player.dart';
 
@@ -613,7 +614,7 @@ class SafeboxController extends ChangeNotifier {
       await LocalNotificationHelper.showGenericNotification(
         const {'type': 'safebox_quota'},
         title: titre,
-        body: l10n.safeboxAlertBody,
+        body: l10n.safeboxAlertBodyCanal,
       );
     } catch (e) {
       debugPrint('[Coffre] alerte d\'espace non affichée : $e');
@@ -997,7 +998,7 @@ class SafeboxController extends ChangeNotifier {
   SafeboxMediaAccess? get mediaAccess => _acces;
 
   Future<void> loadBackupSettings() async {
-    _reglages = await SafeboxBackupSettings.load();
+    _reglages = await loadSafeboxBackupSettings();
     _reglagesCharges = true;
     _retrait = await SafeboxPhoneCleanup.load();
     // 14/12/2026 : un seul réglage de retrait pour les ajouts à la main et la

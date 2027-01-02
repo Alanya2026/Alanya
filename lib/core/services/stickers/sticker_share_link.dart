@@ -7,9 +7,10 @@ import '../../config/legal_urls.dart';
 ///
 /// Formes reconnues (et seulement elles) :
 /// - le jeton nu ;
-/// - `https://www.alanya237.com/s/<jeton>` (App Link, hôte de
-///   [LegalUrls.baseHost]) : ni `http`, ni autre hôte, ni identifiants
-///   (`user@`), ni port ;
+/// - `https://alanyabox.com/s/<jeton>` (App Link, hôtes de
+///   [LegalUrls.linkHosts], dont l'ancien `www.alanya237.com` pour les liens
+///   déjà partagés) : ni `http`, ni autre hôte, ni identifiants (`user@`),
+///   ni port ;
 /// - `alanya://sticker/<jeton>` (schéma applicatif, sans certificat).
 abstract final class StickerShareLink {
   static final RegExp _token = RegExp(r'^[A-Za-z0-9_-]{24}$');
@@ -28,9 +29,7 @@ abstract final class StickerShareLink {
   /// Premier segment du chemin web : `https://<hôte>/s/<jeton>`.
   static const String webSegment = 's';
 
-  static final String _webHost = Uri.parse(LegalUrls.baseHost).host;
-
-  /// Lien https à partager pour [token] : `https://www.alanya237.com/s/<jeton>`.
+  /// Lien https à partager pour [token] : `https://alanyabox.com/s/<jeton>`.
   static String build(String token) =>
       '${LegalUrls.baseHost}/$webSegment/$token';
 
@@ -40,7 +39,8 @@ abstract final class StickerShareLink {
   static bool isToken(String s) => _token.hasMatch(s);
 
   /// Extrait un jeton de [input] : le jeton nu, `alanya://sticker/<jeton>` ou
-  /// `https://www.alanya237.com/s/<jeton>`, y compris dans un texte plus long.
+  /// `https://alanyabox.com/s/<jeton>` (ou l'ancien hôte), y compris dans un
+  /// texte plus long.
   /// `null` si rien d'exploitable.
   static String? parse(String? input) {
     if (input == null) return null;
@@ -66,7 +66,10 @@ abstract final class StickerShareLink {
       return _token.hasMatch(segs[0]) ? segs[0] : null;
     }
     if (uri.scheme == 'https') {
-      if (uri.host != _webHost || (uri.hasPort && uri.port != 443)) return null;
+      if (!LegalUrls.linkHosts.contains(uri.host) ||
+          (uri.hasPort && uri.port != 443)) {
+        return null;
+      }
       if (segs.length != 2 || segs[0] != webSegment) return null;
       return _token.hasMatch(segs[1]) ? segs[1] : null;
     }

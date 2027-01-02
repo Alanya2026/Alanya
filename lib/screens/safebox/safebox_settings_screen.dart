@@ -14,6 +14,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/config/canal_app.dart';
+import '../../core/config/legal_urls.dart';
 import '../../core/services/billing/entitlement_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../talky_models.dart' show User;
@@ -109,13 +111,15 @@ class _SafeboxSettingsScreenState extends State<SafeboxSettingsScreen> {
                 SafeboxRowGroup(
                   title: l10n.safeboxSettingsOnThisPhone,
                   rows: [
-                    SafeboxRow(
-                      icon: Icons.cloud_sync_outlined,
-                      title: l10n.safeboxBackupTitle,
-                      subtitle: l10n.safeboxBackupRowHint,
-                      value: c.backupSettings.enabled ? l10n.safeboxBackupEnabled : l10n.safeboxBackupDisabled,
-                      onTap: () => showSafeboxBackupSetup(context),
-                    ),
+                    // Pas de sauvegarde automatique dans la version Play.
+                    if (CanalApp.sauvegardeAutoPermise)
+                      SafeboxRow(
+                        icon: Icons.cloud_sync_outlined,
+                        title: l10n.safeboxBackupTitle,
+                        subtitle: l10n.safeboxBackupRowHint,
+                        value: c.backupSettings.enabled ? l10n.safeboxBackupEnabled : l10n.safeboxBackupDisabled,
+                        onTap: () => showSafeboxBackupSetup(context),
+                      ),
                     // L'application de bureau (Windows, Linux) : sa page de téléchargement.
                     SafeboxRow(
                       icon: Icons.computer_outlined,
@@ -124,41 +128,43 @@ class _SafeboxSettingsScreenState extends State<SafeboxSettingsScreen> {
                       title: l10n.safeboxDesktopTitle,
                       subtitle: l10n.safeboxDesktopHint,
                       trailingIcon: Icons.open_in_new,
-                      onTap: () => launchUrl(Uri.parse('https://www.alanya237.com/coffre'), mode: LaunchMode.externalApplication),
+                      onTap: () => launchUrl(Uri.parse(LegalUrls.desktopVault), mode: LaunchMode.externalApplication),
                     ),
                   ],
                 ),
                 // Les trois choix restent affichés, chacun avec ce qu'il fait :
-                // aucune photo ne doit quitter le téléphone par surprise.
-                SafeboxCard(
-                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, AppSpacing.xs),
-                        child: Text(l10n.safeboxCleanupSection.toUpperCase(),
-                            style: context.text.labelMedium?.copyWith(
-                                color: context.colors.onSurfaceVariant, letterSpacing: 0.4, fontWeight: FontWeight.w500)),
-                      ),
-                      RadioGroup<SafeboxPhoneCleanup>(
-                        groupValue: _choix,
-                        onChanged: _choisir,
-                        child: Column(
-                          children: [
-                            choix(SafeboxPhoneCleanup.keep, l10n.safeboxCleanupKeep, l10n.safeboxCleanupKeepHint),
-                            choix(SafeboxPhoneCleanup.ask, l10n.safeboxCleanupAsk, l10n.safeboxCleanupAskHint),
-                            choix(SafeboxPhoneCleanup.always, l10n.safeboxCleanupAlways, l10n.safeboxCleanupAlwaysHint),
-                          ],
+                // aucune photo ne doit quitter le téléphone par surprise. La
+                // version Play ne lit pas la galerie : rien à retirer.
+                if (CanalApp.sauvegardeAutoPermise)
+                  SafeboxCard(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, AppSpacing.xs),
+                          child: Text(l10n.safeboxCleanupSection.toUpperCase(),
+                              style: context.text.labelMedium?.copyWith(
+                                  color: context.colors.onSurfaceVariant, letterSpacing: 0.4, fontWeight: FontWeight.w500)),
                         ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.sm),
-                        child: Text(l10n.safeboxCleanupNote, style: muet),
-                      ),
-                    ],
+                        RadioGroup<SafeboxPhoneCleanup>(
+                          groupValue: _choix,
+                          onChanged: _choisir,
+                          child: Column(
+                            children: [
+                              choix(SafeboxPhoneCleanup.keep, l10n.safeboxCleanupKeep, l10n.safeboxCleanupKeepHint),
+                              choix(SafeboxPhoneCleanup.ask, l10n.safeboxCleanupAsk, l10n.safeboxCleanupAskHint),
+                              choix(SafeboxPhoneCleanup.always, l10n.safeboxCleanupAlways, l10n.safeboxCleanupAlwaysHint),
+                            ],
+                          ),
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.sm, AppSpacing.xl, AppSpacing.sm),
+                          child: Text(l10n.safeboxCleanupNote, style: muet),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
               ],
             ),
     );

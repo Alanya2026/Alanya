@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/app_niveau.dart';
+import '../config/canal_app.dart';
 import '../services/call/pending_call_reject_store.dart';
 import '../services/chat/conversation_merge.dart';
 import '../theme/locale_controller.dart';
@@ -296,7 +297,11 @@ class E2eeApiArrierePlan implements E2eeApiPort {
   Future<Object?> _lire(String chemin) async {
     Future<http.Response> demander() => _client.get(
           Uri.parse('$_base$chemin'),
-          headers: {'Authorization': 'Bearer $_jeton', kEnTeteNiveauApp: '$kNiveauApp'},
+          headers: {
+            'Authorization': 'Bearer $_jeton',
+            kEnTeteNiveauApp: '$kNiveauApp',
+            kEnTeteCanalApp: CanalApp.valeur,
+          },
         ).timeout(delai);
 
     var reponse = await demander();
@@ -346,7 +351,11 @@ class E2eeApiArrierePlan implements E2eeApiPort {
     final r = await _client
         .post(
           Uri.parse('$_base/auth/refresh'),
-          headers: {'Content-Type': 'application/json', kEnTeteNiveauApp: '$kNiveauApp'},
+          headers: {
+            'Content-Type': 'application/json',
+            kEnTeteNiveauApp: '$kNiveauApp',
+            kEnTeteCanalApp: CanalApp.valeur,
+          },
           body: jsonEncode({'refreshToken': refresh, 'niveauApp': kNiveauApp}),
         )
         .timeout(delai);

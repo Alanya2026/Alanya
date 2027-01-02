@@ -166,23 +166,6 @@ class PaymentProviderInfo {
       );
 }
 
-/// L'adresse du site de paiement, avec la langue de l'application. Nulle si
-/// l'administration n'en a pas réglé, ou si elle n'est pas en https.
-///
-/// Seule la langue est ajoutée : aucune donnée personnelle ne part dans
-/// l'adresse. Le site n'a pas besoin de savoir qui paie — le code qu'il remet
-/// vaut pour n'importe quel compte.
-Uri? plusPayUri(String? base, String languageCode) {
-  if (base == null || base.trim().isEmpty) return null;
-  final uri = Uri.tryParse(base.trim());
-  if (uri == null || uri.scheme != 'https' || uri.host.isEmpty) return null;
-  const known = {'fr', 'en', 'zh'};
-  return uri.replace(queryParameters: {
-    ...uri.queryParameters,
-    'lang': known.contains(languageCode) ? languageCode : 'fr',
-  });
-}
-
 /// Ce que rend l'activation d'un code (`POST /billing/redeem`).
 class RedeemResult {
   const RedeemResult({
@@ -219,7 +202,6 @@ class RedeemResult {
 class PlusOffer {
   const PlusOffer({
     this.model = PlusModel.plus,
-    this.payUrl,
     this.phase = PlusPhase.free,
     this.graceUntil,
     this.purchasable = false,
@@ -231,10 +213,6 @@ class PlusOffer {
 
   /// Le régime en vigueur. Sans mention (serveur antérieur) : Alanya Plus.
   final PlusModel model;
-
-  /// Régime essai : le site où l'on paie, puis d'où l'on rapporte un code. Nul
-  /// tant que l'administration n'en a pas réglé : le bouton est alors grisé.
-  final String? payUrl;
   final PlusPhase phase;
   final DateTime? graceUntil;
 
@@ -283,7 +261,6 @@ class PlusOffer {
     final provider = json['provider'];
     return PlusOffer(
       model: json['model'] == 2 ? PlusModel.trial : PlusModel.plus,
-      payUrl: _nonEmpty(json['payUrl'] as String?),
       phase: Entitlements.fromJson({'phase': json['phase']}).phase,
       graceUntil: _date(json['graceUntil']),
       purchasable: json['purchasable'] == true,

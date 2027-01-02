@@ -84,32 +84,6 @@ void main() {
     });
   });
 
-  group('Adresse du site de paiement', () {
-    test('seule la langue est ajoutée', () {
-      expect(plusPayUri('https://pay.alanya237.com/abonnement', 'en').toString(),
-          'https://pay.alanya237.com/abonnement?lang=en');
-      expect(plusPayUri('https://pay.alanya237.com/', 'zh')!.queryParameters, {'lang': 'zh'});
-    });
-
-    test('une langue inconnue retombe sur le français', () {
-      expect(plusPayUri('https://pay.alanya237.com/', 'de')!.queryParameters['lang'], 'fr');
-    });
-
-    test('un paramètre déjà présent est conservé', () {
-      expect(plusPayUri('https://pay.alanya237.com/?ref=app', 'fr')!.queryParameters,
-          {'ref': 'app', 'lang': 'fr'});
-    });
-
-    test('pas d\'adresse, ou pas en https : pas de bouton', () {
-      expect(plusPayUri(null, 'fr'), isNull);
-      expect(plusPayUri('', 'fr'), isNull);
-      expect(plusPayUri('   ', 'fr'), isNull);
-      expect(plusPayUri('http://pay.alanya237.com/', 'fr'), isNull);
-      expect(plusPayUri('javascript:alert(1)', 'fr'), isNull);
-      expect(plusPayUri('pay.alanya237.com', 'fr'), isNull);
-    });
-  });
-
   group('Résultat d\'une activation', () {
     final now = DateTime.utc(2026, 10, 3, 12);
 

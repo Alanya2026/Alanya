@@ -11950,12 +11950,6 @@ abstract class AppLocalizations {
   /// **'Me réabonner'**
   String get plusResubscribe;
 
-  /// No description provided for @paywallFromLabel.
-  ///
-  /// In fr, this message translates to:
-  /// **'À partir de'**
-  String get paywallFromLabel;
-
   /// No description provided for @paywallSeeOffer.
   ///
   /// In fr, this message translates to:
@@ -12448,12 +12442,6 @@ abstract class AppLocalizations {
   /// **'Périodes'**
   String get subscriptionPeriods;
 
-  /// No description provided for @subscriptionRenewAmount.
-  ///
-  /// In fr, this message translates to:
-  /// **'Renouveler — {amount}'**
-  String subscriptionRenewAmount(String amount);
-
   /// No description provided for @subscriptionNoPayments.
   ///
   /// In fr, this message translates to:
@@ -12748,35 +12736,11 @@ abstract class AppLocalizations {
   /// **'Un abonnement d\'un an débloque tout : envoyer des messages, appeler, traduire, sauvegarder et vos trajets de confiance. Pendant l\'essai gratuit, vous pouvez le prendre dès maintenant : il commencera à la fin de l\'essai.'**
   String get paywallTrialBody;
 
-  /// No description provided for @paywallPayOnline.
-  ///
-  /// In fr, this message translates to:
-  /// **'Payer en ligne'**
-  String get paywallPayOnline;
-
   /// No description provided for @paywallHaveCode.
   ///
   /// In fr, this message translates to:
   /// **'J\'ai un code'**
   String get paywallHaveCode;
-
-  /// No description provided for @paywallPayHint.
-  ///
-  /// In fr, this message translates to:
-  /// **'Vous paierez sur notre site, puis vous recevrez un code à entrer ici.'**
-  String get paywallPayHint;
-
-  /// No description provided for @paywallPayUnavailable.
-  ///
-  /// In fr, this message translates to:
-  /// **'Le paiement en ligne n\'est pas encore disponible. Si vous avez un code, entrez-le.'**
-  String get paywallPayUnavailable;
-
-  /// No description provided for @paywallPayOpenFailed.
-  ///
-  /// In fr, this message translates to:
-  /// **'Impossible d\'ouvrir le site de paiement.'**
-  String get paywallPayOpenFailed;
 
   /// No description provided for @errCodeInvalidCode.
   ///
@@ -19737,6 +19701,72 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'La musique s\'arrêtera à la fin du morceau'**
   String get safeboxSleepOnTrackEnd;
+
+  /// Version des stores : fonctionnalité fermée, sans prix ni invitation à payer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette fonctionnalité n\'est pas incluse dans votre offre actuelle.'**
+  String get storeFeatureBody;
+
+  /// Version des stores : le compte ne peut plus envoyer ni appeler ; les faits, sans invitation à payer.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous recevez toujours vos messages et vos appels. L\'envoi de messages et les appels demandent un abonnement actif.'**
+  String get storeOutgoingBody;
+
+  /// Version des stores : période gratuite annoncée, sans « abonnez-vous ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Traduction, sauvegarde, trajets et sonneries par liste restent gratuits jusque-là.'**
+  String get storeGraceBody;
+
+  /// Version des stores : abonnement qui se termine bientôt, sans « renouvelez ».
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Dernier jour.} =1{Encore 1 jour.} other{Encore {count} jours.}}'**
+  String storeEndsSoonBody(int count);
+
+  /// Version des stores : abonnement terminé, sans « réabonnez-vous ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos réglages sont conservés.'**
+  String get storeLapsedBody;
+
+  /// Version des stores : abonnement terminé, données gardées jusqu'à une date.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos réglages et votre historique sont conservés jusqu\'au {date}.'**
+  String storeLapsedBodyUntil(String date);
+
+  /// Version des stores : abonnement terminé, données effacées.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos réglages et votre historique ont été effacés.'**
+  String get storePurgedBody;
+
+  /// Version des stores, régime essai : abonnement terminé, sans « entrez un code ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous recevez toujours vos messages et vos appels.'**
+  String get storeLapsedTrialBody;
+
+  /// Version des stores : coffre plein, sans invitation à changer d'offre.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre coffre est plein. Libérez de l\'espace pour ajouter des fichiers.'**
+  String get storeSafeboxQuotaExceeded;
+
+  /// Version des stores : alerte d'espace du coffre, sans invitation à changer d'offre.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libérez de l\'espace pour continuer à déposer vos fichiers.'**
+  String get storeSafeboxAlertBody;
+
+  /// Version des stores : coffre au-delà de l'espace, sans « choisissez une offre ».
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui dépasse sera supprimé le {date}, en commençant par les fichiers les plus récents. Libérez de la place d\'ici là.'**
+  String storeSafeboxOverQuotaPurge(String date);
 }
 
 class _AppLocalizationsDelegate

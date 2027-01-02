@@ -97,11 +97,10 @@
 					<string>ShareMedia-$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 				</array>
 			</dict>
-			<!-- Bouton « Ouvrir dans Alanya » de la page d'accueil d'un code QR.
-			     Les Universal Links (lien https ouvrant l'app directement)
-			     exigent un Team ID Apple et l'entitlement associated-domains,
-			     absents du projet : ce schéma est donc le seul chemin sur iOS
-			     pour l'instant. -->
+			<!-- Bouton « Ouvrir dans AlanyaBox » des pages de liens (/g/, /s/, /q/).
+			     Les liens universels (Runner.entitlements, associated-domains)
+			     exigent encore le Team ID Apple côté serveur : d'ici là, ce
+			     schéma est le seul chemin sur iOS. -->
 			<dict>
 				<key>CFBundleTypeRole</key>
 				<string>Editor</string>

@@ -83,7 +83,7 @@ void main() {
 
       expect(find.byType(PaywallSheet), findsOneWidget);
       expect(find.text(l10n.paywallBackupTitle), findsOneWidget);
-      expect(find.text(l10n.paywallSeeOffer), findsOneWidget);
+      expect(find.text(l10n.safeboxSubscriptionPayment), findsOneWidget);
       expect(find.byType(SnackBar), findsNothing);
     });
 

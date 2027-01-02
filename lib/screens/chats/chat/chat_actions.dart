@@ -297,7 +297,7 @@ extension _ChatActions on _ChatDetailScreenState {
   Future<void> _sendSticker(StickerEntry entry) async {
     if (_inputBlocked || _myId == null) return;
     if (entry.locked) {
-      unawaited(openPlusOffer(context));
+      unawaited(openPlusOffer(context, feature: PlusFeature.stickersPremium));
       return;
     }
     final convId = await _ensureConversation();

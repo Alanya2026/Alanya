@@ -8,6 +8,7 @@ import '../theme/locale_controller.dart';
 import '../utils/app_log.dart';
 import 'app_error.dart';
 import 'error_kind.dart';
+import '../config/textes_canal.dart';
 
 /// Seul point de l'application autorisé à transformer une erreur en texte.
 ///
@@ -323,7 +324,7 @@ String? _messagePourCode(AppLocalizations l10n, String? code) {
     case 'SAFEBOX_UNAVAILABLE':
       return l10n.safeboxUnavailable;
     case 'SAFEBOX_QUOTA_EXCEEDED':
-      return l10n.safeboxQuotaExceeded;
+      return l10n.safeboxQuotaExceededCanal;
     case 'SAFEBOX_LOCKED':
       return l10n.safeboxLockedError;
     case 'SAFEBOX_NAME_TAKEN':

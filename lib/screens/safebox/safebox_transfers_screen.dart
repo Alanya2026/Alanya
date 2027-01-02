@@ -17,6 +17,7 @@ import '../../core/utils/byte_format.dart';
 import '../../talky_api_client.dart';
 import 'safebox_style.dart';
 import 'safebox_widgets.dart';
+import '../../core/config/textes_canal.dart';
 
 /// Ouvre les transferts en plein écran (depuis un dossier).
 Future<void> showSafeboxTransfers(BuildContext context, {bool downloads = false}) => Navigator.push(
@@ -27,7 +28,7 @@ Future<void> showSafeboxTransfers(BuildContext context, {bool downloads = false}
 /// Texte d'un échec d'envoi, à partir de son code.
 String safeboxUploadErrorText(BuildContext context, String? code) {
   final l10n = context.l10n;
-  if (code == 'SAFEBOX_QUOTA_EXCEEDED') return l10n.safeboxQuotaExceeded;
+  if (code == 'SAFEBOX_QUOTA_EXCEEDED') return l10n.safeboxQuotaExceededCanal;
   if (code == 'SAFEBOX_SOURCE_CHANGED' || code == 'SAFEBOX_SOURCE_MISSING') return l10n.safeboxSourceChanged;
   return presenterErreur(l10n, TalkyException('', 0, code: code), domaine: ErrorDomain.media, journaliser: false);
 }

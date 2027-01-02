@@ -3,6 +3,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/config/legal_urls.dart';
+import '../../core/services/support_contact.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../widgets/profile/settings_group.dart';
@@ -33,10 +34,15 @@ class _AboutLegalScreenState extends State<AboutLegalScreen> {
     }
   }
 
+  /// E-mail à l'adresse réglée dans le back-office ; à défaut (adresse
+  /// illisible, aucune application de messagerie), le centre d'aide du site.
   Future<void> _openSupport() async {
-    if (await canLaunchUrl(LegalUrls.supportMailto)) {
-      await launchUrl(LegalUrls.supportMailto);
+    final mail = SupportContact.cible(await SupportContact.adresse());
+    if (mail.scheme == 'mailto' && await canLaunchUrl(mail)) {
+      await launchUrl(mail);
+      return;
     }
+    await _openUrl(LegalUrls.helpCenter);
   }
 
   @override

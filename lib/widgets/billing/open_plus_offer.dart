@@ -1,29 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../core/services/billing/entitlement_service.dart';
-import '../../screens/billing/plus_offer_screen.dart';
+import '../../core/services/billing/entitlements.dart' show PlusFeature;
 import 'paywall_sheet.dart';
 
-/// Mène à l'abonnement, selon le régime en vigueur.
-///
-/// Alanya Plus : l'écran d'offre, où l'on choisit une formule et paie par
-/// mobile money. Régime essai : on ne paie pas dans l'application, le panneau
-/// dit où payer et reçoit le code. Le téléphone ne code aucun des deux : il lit
-/// le régime dans les droits, que le serveur envoie.
-///
-/// Rend vrai si un paiement a abouti dans l'écran d'offre (la liste des
-/// paiements est alors à relire).
-Future<bool> openPlusOffer(BuildContext context, {String? planCode}) async {
-  final trial = EntitlementService.maybeInstance?.current.isTrialModel ?? false;
-  if (trial) {
-    await showPaywall(context, null);
-    return false;
-  }
-  final paid = await Navigator.push<bool>(
-    context,
-    MaterialPageRoute(
-      builder: (_) => PlusOfferScreen(initialPlanCode: planCode),
-    ),
-  );
-  return paid == true;
-}
+/// Mène à l'abonnement : le panneau dit ce qui est fermé et où s'abonner. On
+/// n'achète jamais dans l'application (décision du 02/01/2027). [feature] : la
+/// fonctionnalité demandée, pour le titre du panneau.
+Future<void> openPlusOffer(BuildContext context, {PlusFeature? feature}) =>
+    showPaywall(context, feature);

@@ -11,6 +11,8 @@ import '../../core/services/stickers/sticker_order.dart';
 import '../../core/services/stickers/sticker_repository.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/config/canal_app.dart';
+import '../../core/services/billing/entitlements.dart' show PlusFeature;
 import '../billing/open_plus_offer.dart';
 import 'sticker_created_tab.dart';
 import 'sticker_image.dart';
@@ -233,12 +235,17 @@ class _StickerPacksScreenState extends State<StickerPacksScreen> {
                       highlighted: p.code == widget.focusPackCode,
                       trailing: p.locked
                           ? IconButton(
-                              tooltip: l10n.stickerUnlockCta,
+                              // Version des stores : pas d'invitation à
+                              // s'abonner, le verrou dit seulement pourquoi.
+                              tooltip: CanalApp.store
+                                  ? l10n.stickerLockedBanner
+                                  : l10n.stickerUnlockCta,
                               icon: Icon(
                                 Icons.lock_outline,
                                 color: context.colors.primary,
                               ),
-                              onPressed: () => openPlusOffer(context),
+                              onPressed: () => openPlusOffer(context,
+                                  feature: PlusFeature.stickersPremium),
                             )
                           : IconButton(
                               tooltip: l10n.stickerAddPack,

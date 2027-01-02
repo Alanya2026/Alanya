@@ -6829,9 +6829,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get plusResubscribe => 'Subscribe again';
 
   @override
-  String get paywallFromLabel => 'From';
-
-  @override
   String get paywallSeeOffer => 'See the offer';
 
   @override
@@ -7161,11 +7158,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subscriptionPeriods => 'Periods';
 
   @override
-  String subscriptionRenewAmount(String amount) {
-    return 'Renew — $amount';
-  }
-
-  @override
   String get subscriptionNoPayments => 'No payments yet.';
 
   @override
@@ -7363,21 +7355,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'A one-year subscription unlocks everything: sending messages, calling, translating, backing up and trusted trips. During the free trial you can take it now: it will start when the trial ends.';
 
   @override
-  String get paywallPayOnline => 'Pay online';
-
-  @override
   String get paywallHaveCode => 'I have a code';
-
-  @override
-  String get paywallPayHint =>
-      'You will pay on our website, then receive a code to enter here.';
-
-  @override
-  String get paywallPayUnavailable =>
-      'Online payment is not available yet. If you have a code, enter it.';
-
-  @override
-  String get paywallPayOpenFailed => 'Couldn\'t open the payment website.';
 
   @override
   String get errCodeInvalidCode => 'This code doesn\'t exist. Check it.';
@@ -11977,4 +11955,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get safeboxSleepOnTrackEnd =>
       'The music will stop at the end of the song';
+
+  @override
+  String get storeFeatureBody =>
+      'This feature isn\'t included in your current plan.';
+
+  @override
+  String get storeOutgoingBody =>
+      'You still receive your messages and calls. Sending messages and making calls require an active subscription.';
+
+  @override
+  String get storeGraceBody =>
+      'Translation, backup, trips and list ringtones stay free until then.';
+
+  @override
+  String storeEndsSoonBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days left.',
+      one: '1 day left.',
+      zero: 'Last day.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storeLapsedBody => 'Your settings are kept.';
+
+  @override
+  String storeLapsedBodyUntil(String date) {
+    return 'Your settings and history are kept until $date.';
+  }
+
+  @override
+  String get storePurgedBody => 'Your settings and history have been deleted.';
+
+  @override
+  String get storeLapsedTrialBody =>
+      'You still receive your messages and calls.';
+
+  @override
+  String get storeSafeboxQuotaExceeded =>
+      'Your SafeBox is full. Free up space to add files.';
+
+  @override
+  String get storeSafeboxAlertBody => 'Free up space to keep adding files.';
+
+  @override
+  String storeSafeboxOverQuotaPurge(String date) {
+    return 'What is over will be deleted on $date, newest files first. Free up space before then.';
+  }
 }

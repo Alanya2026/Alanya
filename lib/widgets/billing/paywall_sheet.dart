@@ -1,16 +1,13 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/services/billing/billing_models.dart';
+import '../../core/config/canal_app.dart';
 import '../../core/services/billing/entitlement_service.dart';
 import '../../core/services/billing/entitlements.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../l10n/app_localizations.dart';
-import '../../screens/billing/plus_offer_screen.dart';
 import '../../screens/billing/redeem_code_screen.dart';
 import '../common/app_bottom_sheet.dart';
 import 'plus_visuals.dart';
@@ -71,22 +68,6 @@ class PaywallSheet extends StatefulWidget {
 }
 
 class _PaywallSheetState extends State<PaywallSheet> {
-  @override
-  void initState() {
-    super.initState();
-    // Le prix vient de l'offre : chargée une fois, gardée en cache ensuite.
-    final service = EntitlementService.maybeInstance;
-    if (service != null) unawaited(service.ensureOffer());
-  }
-
-  void _openOffer() {
-    final navigator = Navigator.of(context);
-    navigator.pop();
-    unawaited(navigator.push(
-      MaterialPageRoute(builder: (_) => const PlusOfferScreen()),
-    ));
-  }
-
   void _openRedeem() {
     final navigator = Navigator.of(context);
     navigator.pop();
@@ -95,166 +76,29 @@ class _PaywallSheetState extends State<PaywallSheet> {
     ));
   }
 
-  /// Ouvre le site de paiement dans le navigateur — jamais dans l'application :
-  /// on y saisit une carte ou un numéro mobile money, l'adresse doit se voir.
-  Future<void> _openPay(Uri uri) async {
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final failed = context.l10n.paywallPayOpenFailed;
-    var ok = false;
-    try {
-      ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (_) {
-      ok = false;
-    }
-    if (!ok) messenger?.showSnackBar(SnackBar(content: Text(failed)));
-  }
-
+  /// Ce qui est fermé, et où s'abonner : la même phrase que dans le coffre,
+  /// l'adresse du site en texte simple. Ni prix, ni bouton de paiement, ni
+  /// lien, dans aucune version (décision du 02/01/2027, règles de Google
+  /// Play). La version des stores n'a pas non plus la saisie d'un code.
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final service = EntitlementService.maybeInstance;
-    if (service == null) return _content(context, null);
-    return ListenableBuilder(
-      listenable: service,
-      builder: (context, _) => _content(context, service.offer),
+    final store = CanalApp.store;
+    final trial = service?.current.isTrialModel ?? false;
+    final restricted = widget.outgoing || !(service?.canSend ?? true);
+    final feature = restricted ? null : widget.feature;
+    final (String title, String body) = switch ((store, restricted)) {
+      (true, true) => (l10n.plusCardRestrictedTitle, l10n.storeOutgoingBody),
+      (true, false) => (paywallCopy(l10n, feature).$1, l10n.storeFeatureBody),
+      (false, true) => (l10n.paywallOutgoingTitle, l10n.paywallOutgoingBody),
+      (false, false) when trial && feature == null => (l10n.paywallTrialTitle, l10n.paywallTrialBody),
+      (false, false) => paywallCopy(l10n, feature),
+    };
+    final muted = context.text.bodyMedium?.copyWith(
+      color: context.colors.onSurfaceVariant,
+      height: 1.45,
     );
-  }
-
-  /// Régime essai : on ne paie pas dans l'application. Le panneau dit combien,
-  /// envoie sur le site, et reçoit le code qu'on en rapporte.
-  Widget _trialContent(BuildContext context, PlusOffer? offer) {
-    final l10n = context.l10n;
-    final restricted =
-        widget.outgoing || !(EntitlementService.maybeInstance?.canSend ?? true);
-    final title = restricted ? l10n.paywallOutgoingTitle : l10n.paywallTrialTitle;
-    final body = restricted ? l10n.paywallOutgoingBody : l10n.paywallTrialBody;
-    final plan = offer?.defaultPlan;
-    final payUri = plusPayUri(
-      offer?.payUrl,
-      Localizations.localeOf(context).languageCode,
-    );
-    // Les règles des boutiques d'applications encadrent l'envoi vers un
-    // paiement extérieur : sur iOS, tant que cela n'est pas tranché, seul le
-    // code se saisit. Le serveur reste libre de ne pas régler d'adresse.
-    final canPayOnline = defaultTargetPlatform != TargetPlatform.iOS;
-
-    return AppBottomSheet(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xl,
-        AppSpacing.xs,
-        AppSpacing.xl,
-        AppSpacing.lg,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: context.semantic.brandContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Icon(Icons.workspace_premium_outlined,
-                    color: context.colors.primary),
-              ),
-              AppSpacing.hGapMd,
-              Expanded(
-                child: Text(
-                  title,
-                  style: context.text.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ),
-            ],
-          ),
-          AppSpacing.vGapMd,
-          Text(
-            body,
-            style: context.text.bodyMedium?.copyWith(
-              color: context.colors.onSurfaceVariant,
-              height: 1.45,
-            ),
-          ),
-          if (plan != null) ...[
-            AppSpacing.vGapLg,
-            const Divider(height: 1),
-            AppSpacing.vGapMd,
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Expanded(
-                  child: Text(
-                    plan.nameFor(Localizations.localeOf(context).languageCode),
-                    style: context.text.bodySmall
-                        ?.copyWith(color: context.colors.onSurfaceVariant),
-                  ),
-                ),
-                Text(
-                  '${formatPlusAmount(context, plan.price)} '
-                  '${plusPeriodSuffix(l10n, plan.durationMonths)}',
-                  style: context.text.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-            ),
-          ],
-          AppSpacing.vGapLg,
-          if (canPayOnline) ...[
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
-              ),
-              onPressed: payUri == null ? null : () => unawaited(_openPay(payUri)),
-              icon: const Icon(Icons.open_in_new_rounded, size: 18),
-              label: Text(l10n.paywallPayOnline),
-            ),
-            AppSpacing.vGapXs,
-            Text(
-              payUri == null ? l10n.paywallPayUnavailable : l10n.paywallPayHint,
-              textAlign: TextAlign.center,
-              style: context.text.bodySmall
-                  ?.copyWith(color: context.colors.onSurfaceVariant),
-            ),
-            AppSpacing.vGapMd,
-            OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
-              ),
-              onPressed: _openRedeem,
-              child: Text(l10n.paywallHaveCode),
-            ),
-          ] else
-            FilledButton(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
-              ),
-              onPressed: _openRedeem,
-              child: Text(l10n.paywallHaveCode),
-            ),
-          AppSpacing.vGapXs,
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.later),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _content(BuildContext context, PlusOffer? offer) {
-    if (EntitlementService.maybeInstance?.current.isTrialModel ?? false) {
-      return _trialContent(context, offer);
-    }
-    final l10n = context.l10n;
-    final feature = widget.feature;
-    final (title, body) = paywallCopy(l10n, feature);
-    final lowest = offer?.lowestMonthly;
 
     return AppBottomSheet(
       padding: const EdgeInsets.fromLTRB(
@@ -277,8 +121,12 @@ class _PaywallSheetState extends State<PaywallSheet> {
                         color: context.semantic.brandContainer,
                         borderRadius: BorderRadius.circular(AppRadius.sm),
                       ),
-                      child: Icon(Icons.workspace_premium_outlined,
-                          color: context.colors.primary),
+                      child: Icon(
+                        restricted
+                            ? Icons.lock_outline_rounded
+                            : Icons.workspace_premium_outlined,
+                        color: context.colors.primary,
+                      ),
                     )
                   : PlusFeatureGlyph(
                       feature: feature,
@@ -287,67 +135,33 @@ class _PaywallSheetState extends State<PaywallSheet> {
                     ),
               AppSpacing.hGapMd,
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: context.text.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 2),
-                    const PlusTag(),
-                  ],
+                child: Text(
+                  title,
+                  style: context.text.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
             ],
           ),
           AppSpacing.vGapMd,
-          Text(
-            body,
-            style: context.text.bodyMedium?.copyWith(
-              color: context.colors.onSurfaceVariant,
-              height: 1.45,
-            ),
-          ),
-          if (lowest != null) ...[
-            AppSpacing.vGapLg,
-            const Divider(height: 1),
-            AppSpacing.vGapMd,
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.paywallFromLabel,
-                    style: context.text.bodySmall
-                        ?.copyWith(color: context.colors.onSurfaceVariant),
-                  ),
-                ),
-                Text(
-                  '${formatPlusAmount(context, lowest)} ${l10n.plusPerMonth}',
-                  style: context.text.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-              ],
-            ),
-          ],
+          Text(body, style: muted),
+          AppSpacing.vGapMd,
+          Text(l10n.safeboxSubscriptionPayment, style: muted),
           AppSpacing.vGapLg,
-          FilledButton(
+          FilledButton.tonal(
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(AppSizes.buttonHeight),
             ),
-            onPressed: _openOffer,
-            child: Text(l10n.paywallSeeOffer),
-          ),
-          AppSpacing.vGapXs,
-          TextButton(
             onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.later),
+            child: Text(l10n.commonOk),
           ),
+          if (!store && trial) ...[
+            AppSpacing.vGapXs,
+            TextButton(
+              onPressed: _openRedeem,
+              child: Text(l10n.paywallHaveCode),
+            ),
+          ],
         ],
       ),
     );
@@ -368,12 +182,15 @@ class PlusLockedBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Version des stores : le bandeau dit ce qui est fermé, sans mener à une
+    // offre.
+    final store = CanalApp.store;
     return Material(
       color: context.semantic.brandContainer,
       borderRadius: AppRadius.brMd,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => showPaywall(context, feature),
+        onTap: store ? null : () => showPaywall(context, feature),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.md,
@@ -395,16 +212,18 @@ class PlusLockedBanner extends StatelessWidget {
                   ),
                 ),
               ),
-              AppSpacing.hGapSm,
-              Text(
-                context.l10n.paywallSeeOffer,
-                style: context.text.labelLarge?.copyWith(
-                  color: context.colors.primary,
-                  fontWeight: FontWeight.w700,
+              if (!store) ...[
+                AppSpacing.hGapSm,
+                Text(
+                  context.l10n.paywallSeeOffer,
+                  style: context.text.labelLarge?.copyWith(
+                    color: context.colors.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              Icon(Icons.chevron_right_rounded,
-                  size: 18, color: context.colors.primary),
+                Icon(Icons.chevron_right_rounded,
+                    size: 18, color: context.colors.primary),
+              ],
             ],
           ),
         ),

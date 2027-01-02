@@ -33,6 +33,7 @@ void main() {
   group('GroupInviteLink', () {
     test('formes reconnues', () {
       expect(GroupInviteLink.fromUri(Uri.parse('https://www.alanya237.com/g/$jeton')), jeton);
+      expect(GroupInviteLink.fromUri(Uri.parse('https://alanyabox.com/g/$jeton')), jeton);
       expect(GroupInviteLink.fromUri(Uri.parse('alanya://group/$jeton')), jeton);
       expect(GroupInviteLink.parse('Rejoins-nous : https://www.alanya237.com/g/$jeton.'), jeton);
     });

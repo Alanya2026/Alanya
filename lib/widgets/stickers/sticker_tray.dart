@@ -11,6 +11,8 @@ import '../../core/services/stickers/sticker_order.dart';
 import '../../core/services/stickers/sticker_repository.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/config/canal_app.dart';
+import '../../core/services/billing/entitlements.dart' show PlusFeature;
 import '../billing/open_plus_offer.dart';
 import 'non_looping_animated_sticker.dart';
 import 'sticker_image.dart';
@@ -473,7 +475,8 @@ class _LockedBanner extends StatelessWidget {
     return Material(
       color: context.semantic.brandContainer,
       child: InkWell(
-        onTap: () => openPlusOffer(context),
+        onTap: () =>
+            openPlusOffer(context, feature: PlusFeature.stickersPremium),
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.md,
@@ -495,13 +498,15 @@ class _LockedBanner extends StatelessWidget {
                   ),
                 ),
               ),
-              Text(
-                l10n.stickerUnlockCta,
-                style: context.text.labelMedium?.copyWith(
-                  color: context.semantic.onBrandContainer,
-                  fontWeight: FontWeight.w700,
+              // Version des stores : pas d'invitation à s'abonner.
+              if (!CanalApp.store)
+                Text(
+                  l10n.stickerUnlockCta,
+                  style: context.text.labelMedium?.copyWith(
+                    color: context.semantic.onBrandContainer,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

@@ -6559,9 +6559,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get plusResubscribe => '重新订阅';
 
   @override
-  String get paywallFromLabel => '低至';
-
-  @override
   String get paywallSeeOffer => '查看方案';
 
   @override
@@ -6870,11 +6867,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get subscriptionPeriods => '订阅周期';
 
   @override
-  String subscriptionRenewAmount(String amount) {
-    return '续订 — $amount';
-  }
-
-  @override
   String get subscriptionNoPayments => '暂无付款记录。';
 
   @override
@@ -7051,19 +7043,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '一年的订阅将解锁全部功能：发送消息、拨打电话、翻译、备份和可信行程。在免费试用期内即可订阅：订阅将从试用结束时开始。';
 
   @override
-  String get paywallPayOnline => '在线付款';
-
-  @override
   String get paywallHaveCode => '我有激活码';
-
-  @override
-  String get paywallPayHint => '您将在我们的网站付款，然后收到一个代码，在此输入。';
-
-  @override
-  String get paywallPayUnavailable => '在线付款暂未开通。如果您有激活码，请输入。';
-
-  @override
-  String get paywallPayOpenFailed => '无法打开付款网站。';
 
   @override
   String get errCodeInvalidCode => '此代码不存在，请检查。';
@@ -11259,4 +11239,49 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get safeboxSleepOnTrackEnd => '播完这首后停止音乐';
+
+  @override
+  String get storeFeatureBody => '您当前的套餐不包含此功能。';
+
+  @override
+  String get storeOutgoingBody => '您仍可接收消息和来电。发送消息和拨打电话需要有效的订阅。';
+
+  @override
+  String get storeGraceBody => '在此之前，翻译、备份、行程和列表铃声仍然免费。';
+
+  @override
+  String storeEndsSoonBody(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '还剩 $count 天。',
+      zero: '最后一天。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storeLapsedBody => '您的设置已保留。';
+
+  @override
+  String storeLapsedBodyUntil(String date) {
+    return '您的设置和历史记录将保留至 $date。';
+  }
+
+  @override
+  String get storePurgedBody => '您的设置和历史记录已被删除。';
+
+  @override
+  String get storeLapsedTrialBody => '您仍可接收消息和来电。';
+
+  @override
+  String get storeSafeboxQuotaExceeded => '您的保险箱已满。请释放空间以添加文件。';
+
+  @override
+  String get storeSafeboxAlertBody => '请释放空间以继续添加文件。';
+
+  @override
+  String storeSafeboxOverQuotaPurge(String date) {
+    return '超出部分将于 $date 被删除，从最新的文件开始。请在此之前释放空间。';
+  }
 }
