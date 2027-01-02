@@ -394,6 +394,11 @@ class SafeboxController extends ChangeNotifier {
 
   SafeboxOverview? get overview => _overview;
 
+  /// Coffre en lecture seule (lot 4 du serveur, 31/12/2026) : rien ne s'y
+  /// ajoute plus tant qu'aucun abonnement ne court. Les écrans le disent avant
+  /// d'essayer (safeboxPeutAjouter), la sauvegarde automatique s'arrête.
+  bool get readOnly => _overview?.readOnly ?? false;
+
   /// « Ma consommation » (21/12/2026) : le mois [period] (« AAAA-MM »), ou le
   /// mois en cours.
   Future<SafeboxUsage> fetchUsage({String? period}) => _api.fetchSafeboxUsage(period: period);
@@ -1071,6 +1076,11 @@ class SafeboxController extends ChangeNotifier {
       // Les envois gardés d'abord (tâche de fond, démarrage) : sans eux, un
       // envoi en attente passerait pour perdu et repartirait en double.
       await uploads.reload();
+      // Lecture seule : un envoi déjà réservé reprend (le serveur le laisse
+      // finir), mais aucun nouveau ne part, il serait refusé. La sauvegarde
+      // reprend d'elle-même quand un abonnement rouvre le coffre.
+      if (readOnly) await refreshOverview();
+      if (readOnly) return null;
       final r = await backup.run(_reglages, stopAt: stopAt, shouldStop: shouldStop);
       if (r.stop == SafeboxBackupStop.busy) {
         // « Les renvoyer » pendant un passage : un autre juste après.

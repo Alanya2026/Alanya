@@ -186,7 +186,7 @@ class _SafeboxSharedFileScreenState extends State<SafeboxSharedFileScreen> {
     if (element == null) return;
     setState(() => _occupe = true);
     try {
-      await safeboxKeepShareFile(context, widget.shareId, itemId: element.id);
+      if (!await safeboxKeepShareFile(context, widget.shareId, itemId: element.id)) return;
       if (!mounted) return;
       _garde = true;
       await _charger(refresh: true);
@@ -951,6 +951,7 @@ class _ActionsRecuState extends State<_ActionsRecu> {
       });
 
   Future<void> _garder() => _agir(() async {
+        if (!safeboxPeutAjouter(context)) return;
         final l10n = context.l10n;
         final f = await _c.saveShare(widget.shareId, itemId: widget.item.id);
         widget.kept.add(widget.item.localId);

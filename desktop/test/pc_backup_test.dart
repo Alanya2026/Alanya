@@ -99,6 +99,7 @@ void main() {
   late List<String> corbeille;
   late _Coffre coffre;
   late SafeboxLimits limites;
+  late bool lectureSeule;
 
   File ecrire(String chemin, String contenu) => File('${tmp.path}/$chemin')
     ..createSync(recursive: true)
@@ -112,6 +113,7 @@ void main() {
     corbeille = [];
     coffre = _Coffre();
     limites = _limites;
+    lectureSeule = false;
     var ranges = <String, String>{};
     var refus = <String>{};
     sauvegarde = PcBackup(
@@ -122,6 +124,7 @@ void main() {
       },
       freeSpace: () async => 1 << 30,
       limits: () => limites,
+      readOnly: () => lectureSeule,
       jobAlive: (_) async => true,
       discardJob: (_) async {},
       refreshOverview: () async {},
@@ -157,6 +160,23 @@ void main() {
 
   PcBackupFolder dossier(String nom, Set<SafeboxFamily> types) =>
       PcBackupFolder(path: '${tmp.path}/$nom', name: nom, families: types);
+
+  test('coffre en lecture seule : rien ne part, puis tout reprend', () async {
+    ecrire('Images/neuve.jpg', 'neuve');
+    await sauvegarde.start();
+    await sauvegarde.update(PcBackupSettings(enabled: true, folders: [dossier('Images', {SafeboxFamily.photos})]));
+    await sauvegarde.runNow();
+    confies.clear();
+    ecrire('Images/autre.jpg', 'autre');
+    lectureSeule = true;
+    await sauvegarde.runNow();
+    expect(sauvegarde.paused, isTrue);
+    expect(confies, isEmpty);
+    expect(sauvegarde.lastError, isNull);
+    lectureSeule = false;
+    await sauvegarde.runNow();
+    expect(confies.map((u) => u.item.name), contains('autre.jpg'));
+  });
 
   test('un passage ne supprime AUCUN fichier du PC, quel que soit l’état dans le coffre', () async {
     final fichiers = [

@@ -84,7 +84,11 @@ class _ViewerScreenState extends State<ViewerScreen> {
     final l = context.l;
     final vault = context.vault;
     final messager = ScaffoldMessenger.of(context);
-    final controle = TextEditingController(text: _f.note?.text ?? '');
+    final avant = _f.note?.text ?? '';
+    // Lecture seule : un commentaire existant s'ouvre encore, pour l'effacer.
+    if (avant.isEmpty && !await canAddToVault(context)) return;
+    if (!mounted) return;
+    final controle = TextEditingController(text: avant);
     final texte = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
@@ -107,8 +111,9 @@ class _ViewerScreenState extends State<ViewerScreen> {
       ),
     );
     controle.dispose();
-    if (texte == null) return;
+    if (texte == null || !mounted) return;
     final fichier = _f;
+    if (texte.isNotEmpty && texte != avant && !await canAddToVault(context)) return;
     try {
       final note = await vault.setNoteText(fichier.id, texte.isEmpty ? null : texte);
       if (!mounted) return;

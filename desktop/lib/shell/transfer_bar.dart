@@ -201,6 +201,7 @@ String uploadErrorText(BuildContext context, String? code) {
   final l = context.l;
   return switch (code) {
     'SAFEBOX_QUOTA_EXCEEDED' => l.uploadErrorQuota,
+    'SUBSCRIPTION_REQUIRED' => l.readOnlyError,
     'SAFEBOX_SOURCE_CHANGED' => l.uploadErrorChanged,
     'SAFEBOX_SOURCE_MISSING' => l.uploadErrorMissing,
     'NETWORK' => l.uploadsWaitingNetwork,

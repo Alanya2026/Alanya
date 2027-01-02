@@ -163,9 +163,36 @@ String errorText(BuildContext context, Object? e) {
         return l.errorNotFound;
       case 'SAFEBOX_QUOTA_EXCEEDED':
         return l.uploadErrorQuota;
+      case 'SUBSCRIPTION_REQUIRED':
+        return l.readOnlyError;
     }
   }
   return l.errorGeneric;
+}
+
+/// Vrai si l'on peut ajouter au coffre. En lecture seule (essai fini, aucun
+/// abonnement), dit pourquoi et rend faux, avant que l'inscrit choisisse des
+/// fichiers pour rien. Un abonnement pris entre-temps est vu tout de suite.
+Future<bool> canAddToVault(BuildContext context) async {
+  final vault = context.vault;
+  if (!vault.readOnly) return true;
+  await vault.refresh();
+  if (!vault.readOnly) return true;
+  if (!context.mounted) return false;
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      icon: const Icon(Icons.lock_outline_rounded, color: Palette.brand),
+      title: Text(context.l.readOnlyTitle),
+      // Le site en texte simple : ni prix, ni lien (02/01/2027).
+      content: SizedBox(
+        width: 420,
+        child: Text('${context.l.readOnlyBody}\n\n${context.l.subscriptionPayment}', style: const TextStyle(height: 1.4)),
+      ),
+      actions: [FilledButton(onPressed: () => Navigator.pop(context), child: Text(context.l.close))],
+    ),
+  );
+  return false;
 }
 
 /// Bloc d'erreur avec « Réessayer ».

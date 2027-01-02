@@ -33,6 +33,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rootDocuments => 'Documents';
 
   @override
+  String get readOnlyTitle => 'Votre coffre est en lecture seule';
+
+  @override
+  String get readOnlyBody =>
+      'Vous pouvez toujours consulter, télécharger, ranger et supprimer vos fichiers. Pour en ajouter de nouveaux, il faut un abonnement.';
+
+  @override
+  String get readOnlyBackup =>
+      'Sauvegarde en pause : votre coffre est en lecture seule.';
+
+  @override
+  String get readOnlyError =>
+      'Coffre en lecture seule : un abonnement est nécessaire pour ajouter.';
+
+  @override
   String get overQuotaTitle => 'Votre coffre dépasse votre espace';
 
   @override

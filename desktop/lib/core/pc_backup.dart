@@ -322,6 +322,7 @@ class PcBackup extends ChangeNotifier {
     required Future<String?> Function(SafeboxBackupUpload upload) enqueue,
     required Future<int?> Function() freeSpace,
     required SafeboxLimits? Function() limits,
+    bool Function()? readOnly,
     required Future<bool> Function(String jobId) jobAlive,
     required Future<void> Function(String jobId) discardJob,
     required Future<void> Function() refreshOverview,
@@ -342,6 +343,7 @@ class PcBackup extends ChangeNotifier {
         _charger = loadSettings ?? PcBackupSettings.load,
         _enregistrer = saveSettings ?? ((s) => s.save()),
         _rafraichir = refreshOverview,
+        _lectureSeule = readOnly ?? (() => false),
         _corbeille = computerTrash ?? moveToComputerTrash,
         _api = calls,
         _albums = albumsRoot ?? (() => null),
@@ -377,6 +379,11 @@ class PcBackup extends ChangeNotifier {
   final Future<PcBackupSettings> Function() _charger;
   final Future<void> Function(PcBackupSettings) _enregistrer;
   final Future<void> Function() _rafraichir;
+  final bool Function() _lectureSeule;
+
+  /// Coffre en lecture seule : aucun nouvel envoi ; la sauvegarde reprend
+  /// d'elle-même au passage qui suit un abonnement.
+  bool get paused => _lectureSeule();
   final Future<Set<String>> Function(List<String>) _corbeille;
 
   /// Pour ranger dans Albums (null : pas de rangement, tests du moteur).
@@ -557,6 +564,10 @@ class PcBackup extends ChangeNotifier {
     try {
       await _rafraichir();
       if (_ferme) return;
+      if (paused) {
+        _erreur = null;
+        return;
+      }
       source.forget();
       _tropLourds.clear();
       _rapport = await engine.run(s);

@@ -111,11 +111,10 @@ void main() {
     });
   });
 
-  group('L\'offre porte le régime et le site de paiement', () {
+  group('L\'offre porte le régime', () {
     test('régime essai', () {
       final o = PlusOffer.fromJson({
         'model': 2,
-        'payUrl': 'https://pay.alanya237.com/',
         'phase': 'paid',
         'purchasable': true,
         'plans': [
@@ -123,15 +122,12 @@ void main() {
         ],
       });
       expect(o.model.name, 'trial');
-      expect(o.payUrl, 'https://pay.alanya237.com/');
       expect(o.defaultPlan!.price, 1000);
     });
 
-    test('sans mention : Alanya Plus, sans site', () {
+    test('sans mention : Alanya Plus', () {
       final o = PlusOffer.fromJson({'phase': 'paid'});
       expect(o.model.name, 'plus');
-      expect(o.payUrl, isNull);
-      expect(PlusOffer.fromJson({'payUrl': '  '}).payUrl, isNull);
     });
   });
 }

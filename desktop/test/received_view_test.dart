@@ -105,6 +105,7 @@ void main() {
 
   /// Le serveur refuse de déplacer le dossier 61.
   var bloque = false;
+  var lectureSeule = false;
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
@@ -112,6 +113,7 @@ void main() {
     appels = [];
     ailleurs = [];
     libre = 100 << 20;
+    lectureSeule = false;
     elements = [
       _element(1, 'Intro.mp3', const []),
       _element(2, 'Louange.mp3', const ['Gospel']),
@@ -137,6 +139,7 @@ void main() {
     if (req.method != 'GET') appels.add('${req.method} $chemin ${req.body}');
     return switch ((req.method, chemin)) {
       ('GET', '' || '/') => {
+          'readOnly': lectureSeule,
           'quota': {'quotaBytes': 200 << 20, 'usedBytes': (200 << 20) - libre},
           'roots': [
             for (final (i, r) in const ['photos', 'videos', 'audios', 'documents', 'musique', 'albums', 'partager', 'recus'].indexed)
@@ -252,6 +255,18 @@ void main() {
     expect(liste.every((f) => f.id < 0), isTrue);
     expect(vault.music.queueTitle, 'Ma musique');
     expect(appels, isEmpty, reason: 'rien n\'a été gardé');
+    await demonter(tester);
+  });
+
+  testWidgets('lecture seule : « Garder » explique, rien ne part au serveur', (tester) async {
+    lectureSeule = true;
+    await monter(tester);
+    await ouvrirGarder(tester);
+    expect(find.text('Votre coffre est en lecture seule'), findsOneWidget);
+    expect(find.text('Garder 3 morceaux'), findsNothing);
+    await tester.tap(find.text('Fermer'));
+    await tester.pumpAndSettle();
+    expect(appels, isEmpty);
     await demonter(tester);
   });
 

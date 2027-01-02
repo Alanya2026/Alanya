@@ -58,6 +58,29 @@ class HomeView extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 20),
                   child: EndsSoonNotice(plans: p, onTap: ShellNav.maybeOf(context)?.openSubscription),
                 ),
+              // Essai fini, aucun abonnement : ce qui reste permis.
+              if (o.readOnly)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 20),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(color: Palette.warningContainer, borderRadius: BorderRadius.circular(14)),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Icon(Icons.lock_outline_rounded, color: Palette.warning),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(l.readOnlyTitle, style: const TextStyle(fontWeight: FontWeight.w600, color: Palette.warning)),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${l.readOnlyBody} ${l.subscriptionPayment}',
+                            style: const TextStyle(fontSize: 13, color: Palette.text, height: 1.4),
+                          ),
+                        ]),
+                      ),
+                    ]),
+                  ),
+                ),
               // Le coffre dépasse son espace (nouvelle grille, lot 5).
               if (o.quota.overQuota)
                 Padding(
@@ -442,12 +465,14 @@ class _SauvegardePc extends StatelessWidget {
         final p = b.engine.progress.value;
         final texte = !active
             ? l.pcBackupOffHint
-            : running && (p?.listing ?? true)
-                ? l.pcBackupListing
-                : running && p != null && p.analysing
-                    ? l.pcBackupChecking(p.checked, p.toCheck)
-                    : l.pcBackupRemaining(p?.remaining ?? 0);
-        final ajour = active && !running && (p?.remaining ?? 0) == 0;
+            : b.paused
+                ? l.readOnlyBackup
+                : running && (p?.listing ?? true)
+                    ? l.pcBackupListing
+                    : running && p != null && p.analysing
+                        ? l.pcBackupChecking(p.checked, p.toCheck)
+                        : l.pcBackupRemaining(p?.remaining ?? 0);
+        final ajour = active && !b.paused && !running && (p?.remaining ?? 0) == 0;
         const vert = Color(0xFF11764A);
         return SCard(
           color: ajour ? const Color(0xFFE2F6EC) : Colors.white,
@@ -467,7 +492,7 @@ class _SauvegardePc extends StatelessWidget {
                     Text(
                       [
                         texte,
-                        if (lastReport != null && lastReport.noRoom > 0) l.pcBackupNoRoom(lastReport.noRoom),
+                        if (!b.paused && lastReport != null && lastReport.noRoom > 0) l.pcBackupNoRoom(lastReport.noRoom),
                       ].join(' · '),
                       style: TextStyle(fontSize: 13, color: ajour ? const Color(0xFF2E5C46) : Palette.muted, height: 1.4),
                     ),

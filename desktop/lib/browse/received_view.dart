@@ -281,6 +281,7 @@ class _Envoi extends StatelessWidget {
 /// Garde l'envoi [info] : un fichier tout de suite, un lot en entier ou ce que
 /// l'inscrit coche. Vrai si quelque chose a été gardé. Laisse passer les erreurs.
 Future<bool> keepShare(BuildContext context, SafeboxShareInfo info) async {
+  if (!await canAddToVault(context) || !context.mounted) return false;
   final l = context.l;
   final vault = context.vault;
   final messager = ScaffoldMessenger.of(context);

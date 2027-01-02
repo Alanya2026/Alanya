@@ -10,6 +10,7 @@ import '../ui/common.dart';
 
 /// « Ajouter » → « Des fichiers… ».
 Future<void> pickFilesAndImport(BuildContext context, SafeboxFolder target) async {
+  if (!await canAddToVault(context)) return;
   final choisis = await openFiles();
   if (choisis.isEmpty || !context.mounted) return;
   await importPaths(context, [for (final f in choisis) f.path], target);
@@ -17,6 +18,7 @@ Future<void> pickFilesAndImport(BuildContext context, SafeboxFolder target) asyn
 
 /// « Ajouter » → « Un dossier… ».
 Future<void> pickFolderAndImport(BuildContext context, SafeboxFolder target) async {
+  if (!await canAddToVault(context)) return;
   final chemin = await getDirectoryPath();
   if (chemin == null || !context.mounted) return;
   await importPaths(context, [chemin], target);
@@ -33,6 +35,7 @@ Future<void> importPaths(BuildContext context, List<String> paths, SafeboxFolder
     return;
   }
   if (vault.overview == null) await vault.refresh();
+  if (!context.mounted || !await canAddToVault(context)) return;
   final overview = vault.overview;
   if (overview == null) {
     messager.showSnackBar(SnackBar(content: Text(l.errorNetwork)));

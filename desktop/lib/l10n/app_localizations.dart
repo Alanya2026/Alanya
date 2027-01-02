@@ -146,6 +146,30 @@ abstract class AppLocalizations {
   /// **'Documents'**
   String get rootDocuments;
 
+  /// No description provided for @readOnlyTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre coffre est en lecture seule'**
+  String get readOnlyTitle;
+
+  /// No description provided for @readOnlyBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous pouvez toujours consulter, télécharger, ranger et supprimer vos fichiers. Pour en ajouter de nouveaux, il faut un abonnement.'**
+  String get readOnlyBody;
+
+  /// No description provided for @readOnlyBackup.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarde en pause : votre coffre est en lecture seule.'**
+  String get readOnlyBackup;
+
+  /// No description provided for @readOnlyError.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coffre en lecture seule : un abonnement est nécessaire pour ajouter.'**
+  String get readOnlyError;
+
   /// No description provided for @overQuotaTitle.
   ///
   /// In fr, this message translates to:

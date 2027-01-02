@@ -2587,7 +2587,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get reportSubtitle =>
-      'Votre signalement est transmis à l’équipe ALANYA. La personne concernée n’en est pas informée.';
+      'Votre signalement est transmis à l’équipe AlanyaBox. La personne concernée n’en est pas informée.';
 
   @override
   String get reportReasonHarassment => 'Harcèlement ou intimidation';
@@ -3720,7 +3720,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce compte diffuse des annonces. Vous ne pouvez pas y répondre.';
 
   @override
-  String get accountBadgeVerified => 'Abonné AlanyaBox Plus';
+  String get accountBadgeVerified => 'Abonné AlanyaBox';
 
   @override
   String get accountBadgeBusinessDeclared => 'Commerce déclaré';
@@ -4522,13 +4522,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callVideoQualityHd => 'Haute définition';
 
   @override
-  String get callVideoQualityHdSubtitle => '720p — AlanyaBox Plus';
+  String get callVideoQualityHdSubtitle => '720p — avec un abonnement';
 
   @override
   String get callVideoQualityFullHd => 'Full HD';
 
   @override
-  String get callVideoQualityFullHdSubtitle => '1080p — AlanyaBox Plus';
+  String get callVideoQualityFullHdSubtitle => '1080p — avec un abonnement';
 
   @override
   String get callVideoQualityNote =>
@@ -4542,7 +4542,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get paywallVideoHdBody =>
-      'La haute définition (720p) fait partie d\'AlanyaBox Plus : votre correspondant vous voit plus net quand la connexion le permet.';
+      'La haute définition (720p) est incluse dans l\'abonnement : votre correspondant vous voit plus net quand la connexion le permet.';
 
   @override
   String get plusFeatureCallFilter => 'Filtre d\'appels';
@@ -4552,11 +4552,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get paywallCallFilterBody =>
-      'Le filtre d\'appels fait partie d\'AlanyaBox Plus : seules les personnes de vos contacts peuvent vous appeler, les autres appels ne passent pas.';
+      'Le filtre d\'appels est inclus dans l\'abonnement : seules les personnes de vos contacts peuvent vous appeler, les autres appels ne passent pas.';
 
   @override
   String get plusLockedCallFilter =>
-      'Le filtre d\'appels est réservé à AlanyaBox Plus. Votre réglage est conservé et reprendra dès l\'abonnement ; en attendant, tout le monde peut vous appeler.';
+      'Le filtre d\'appels est réservé aux abonnés. Votre réglage est conservé et reprendra dès l\'abonnement ; en attendant, tout le monde peut vous appeler.';
 
   @override
   String get plusFeatureVoicemail => 'Répondeur';
@@ -4566,11 +4566,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get paywallVoicemailBody =>
-      'Le répondeur fait partie d\'AlanyaBox Plus : sur vos créneaux, le téléphone reste silencieux et vos correspondants vous laissent un message.';
+      'Le répondeur est inclus dans l\'abonnement : sur vos créneaux, le téléphone reste silencieux et vos correspondants vous laissent un message.';
 
   @override
   String get plusLockedVoicemail =>
-      'Le répondeur est réservé à AlanyaBox Plus. Vos réglages sont conservés et reprendront dès l\'abonnement ; en attendant, votre téléphone sonne normalement.';
+      'Le répondeur est réservé aux abonnés. Vos réglages sont conservés et reprendront dès l\'abonnement ; en attendant, votre téléphone sonne normalement.';
 
   @override
   String get settingsSectionCommunication => 'Communication';
@@ -4891,7 +4891,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get privacyCallFilterLockedSubtitle =>
-      'AlanyaBox Plus — les personnes absentes de vos contacts ne pourront plus vous appeler.';
+      'Avec un abonnement — les personnes absentes de vos contacts ne pourront plus vous appeler.';
 
   @override
   String get privacySectionLists => 'Listes et groupes';
@@ -6859,7 +6859,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucune application ne peut ouvrir ce fichier.';
 
   @override
-  String get plusBrand => 'AlanyaBox Plus';
+  String get plusBrand => 'Abonnement AlanyaBox';
 
   @override
   String get plusFeatureTranslation => 'Traduction';
@@ -6908,50 +6908,50 @@ class AppLocalizationsFr extends AppLocalizations {
   String get plusResubscribe => 'Me réabonner';
 
   @override
-  String get paywallSeeOffer => 'Voir l\'offre';
+  String get paywallSeeOffer => 'En savoir plus';
 
   @override
   String get paywallTranslationTitle => 'Traduire vos messages';
 
   @override
   String get paywallTranslationBody =>
-      'La traduction fait partie d\'AlanyaBox Plus. Elle fonctionne sur votre téléphone, même sans connexion, et vos messages ne quittent jamais l\'appareil.';
+      'La traduction est incluse dans l\'abonnement. Elle fonctionne sur votre téléphone, même sans connexion, et vos messages ne quittent jamais l\'appareil.';
 
   @override
   String get paywallBackupTitle => 'Sauvegarder vos discussions';
 
   @override
   String get paywallBackupBody =>
-      'La sauvegarde fait partie d\'AlanyaBox Plus : chiffrée, sur votre téléphone ou votre Drive. Vos sauvegardes existantes restent toujours restaurables.';
+      'La sauvegarde est incluse dans l\'abonnement : chiffrée, sur votre téléphone ou votre Drive. Vos sauvegardes existantes restent toujours restaurables.';
 
   @override
   String get paywallTripsTitle => 'Partir en trajet de confiance';
 
   @override
   String get paywallTripsBody =>
-      'Les trajets de confiance et le SOS font partie d\'AlanyaBox Plus : vos proches suivent votre trajet et sont prévenus si vous n\'arrivez pas. Un trajet déjà commencé garde son SOS jusqu\'à la fin.';
+      'Les trajets de confiance et le SOS sont inclus dans l\'abonnement : vos proches suivent votre trajet et sont prévenus si vous n\'arrivez pas. Un trajet déjà commencé garde son SOS jusqu\'à la fin.';
 
   @override
   String get paywallRingtonesTitle => 'Une sonnerie par liste';
 
   @override
   String get paywallRingtonesBody =>
-      'Les sonneries par liste font partie d\'AlanyaBox Plus : reconnaissez la famille, le bureau ou les amis avant même de regarder l\'écran.';
+      'Les sonneries par liste sont incluses dans l\'abonnement : reconnaissez la famille, le bureau ou les amis avant même de regarder l\'écran.';
 
   @override
-  String get paywallGenericTitle => 'Fonctionnalité AlanyaBox Plus';
+  String get paywallGenericTitle => 'Fonctionnalité réservée aux abonnés';
 
   @override
   String get paywallGenericBody =>
-      'Cette fonctionnalité fait partie d\'AlanyaBox Plus.';
+      'Cette fonctionnalité est incluse dans l\'abonnement.';
 
   @override
   String get errCodeSubscriptionRequired =>
-      'Cette fonctionnalité fait partie d\'AlanyaBox Plus.';
+      'Cette fonctionnalité demande un abonnement.';
 
   @override
   String get errCodeBillingNotActive =>
-      'AlanyaBox Plus est gratuit pour le moment : rien à payer.';
+      'L\'abonnement est gratuit pour le moment : rien à payer.';
 
   @override
   String get errCodePaymentPending =>
@@ -7000,7 +7000,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get plusCardUpgradeTitle => 'Passez à AlanyaBox Plus';
+  String get plusCardUpgradeTitle => 'Abonnez-vous à AlanyaBox';
 
   @override
   String get plusCardDiscover => 'Découvrir l\'offre';
@@ -7034,7 +7034,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get plusCardAutoRenewOff => 'Pensez à renouveler avant l\'échéance.';
 
   @override
-  String get plusCardBadgeActive => 'Abonné AlanyaBox Plus';
+  String get plusCardBadgeActive => 'Abonné AlanyaBox';
 
   @override
   String plusCardStartsOn(String date) {
@@ -7051,14 +7051,15 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get plusCardLapsedTitle => 'Vos fonctionnalités Plus sont en pause';
+  String get plusCardLapsedTitle =>
+      'Vos fonctionnalités d\'abonné sont en pause';
 
   @override
   String get plusCardLapsedBody =>
       'Vos réglages sont conservés. Réabonnez-vous pour tout retrouver, coche comprise.';
 
   @override
-  String get plusOfferUnlocks => 'Ce que Plus débloque';
+  String get plusOfferUnlocks => 'Ce que l\'abonnement débloque';
 
   @override
   String get plusOfferUnavailable =>
@@ -7181,7 +7182,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'L\'abonnement s\'activera dès la confirmation, même si vous quittez cet écran.';
 
   @override
-  String get checkoutSuccessTitle => 'AlanyaBox Plus est actif';
+  String get checkoutSuccessTitle => 'Votre abonnement est actif';
 
   @override
   String checkoutSuccessBody(String plan, String start, String end) {
@@ -7273,11 +7274,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get subscriptionNoneBody =>
-      'AlanyaBox Plus débloque la traduction, la sauvegarde, les trajets de confiance et les sonneries par liste.';
+      'Un abonnement débloque la traduction, la sauvegarde, les trajets de confiance et les sonneries par liste.';
 
   @override
   String get subscriptionExemptTitle =>
-      'AlanyaBox Plus est inclus avec votre compte';
+      'L\'abonnement est inclus avec votre compte';
 
   @override
   String get paymentStatusSucceeded => 'Réussi';
@@ -7296,19 +7297,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get plusLockedTranslation =>
-      'Sans abonnement, la traduction ne s\'applique qu\'à vos conversations avec un contact AlanyaBox Plus.';
+      'Sans abonnement, la traduction ne s\'applique qu\'à vos conversations avec un contact abonné.';
 
   @override
   String get plusLockedBackup =>
-      'Les nouvelles sauvegardes sont réservées à AlanyaBox Plus. Vos sauvegardes existantes restent restaurables.';
+      'Les nouvelles sauvegardes sont réservées aux abonnés. Vos sauvegardes existantes restent restaurables.';
 
   @override
   String get plusLockedRingtones =>
-      'Les sonneries par liste sont réservées à AlanyaBox Plus. Vos réglages sont conservés et reprendront dès l\'abonnement.';
+      'Les sonneries par liste sont réservées aux abonnés. Vos réglages sont conservés et reprendront dès l\'abonnement.';
 
   @override
   String get plusLockedTrips =>
-      'Les nouveaux trajets et le SOS hors trajet sont réservés à AlanyaBox Plus. Un trajet déjà commencé garde son SOS jusqu\'à la fin.';
+      'Les nouveaux trajets et le SOS hors trajet sont réservés aux abonnés. Un trajet déjà commencé garde son SOS jusqu\'à la fin.';
 
   @override
   String plusCardLapsedBodyUntil(String date) {
@@ -7317,7 +7318,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get plusCardPurgedBody =>
-      'Vos réglages et votre historique Plus ont été effacés. Réabonnez-vous pour retrouver vos fonctionnalités.';
+      'Vos réglages et votre historique d\'abonné ont été effacés. Réabonnez-vous pour retrouver vos fonctionnalités.';
 
   @override
   String get plusCardTrialKicker => 'Essai gratuit';
@@ -7559,7 +7560,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get verificationPlusNotWaiting =>
-      'Votre abonnement est actif : vos fonctionnalités Plus n\'attendent pas la décision.';
+      'Votre abonnement est actif : vos fonctionnalités d\'abonné n\'attendent pas la décision.';
 
   @override
   String get verificationCancel => 'Annuler ma demande';
@@ -7898,10 +7899,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get stickerRetry => 'Réessayer';
 
   @override
-  String get stickerLockedBanner => 'Ce pack est réservé à AlanyaBox Plus.';
+  String get stickerLockedBanner => 'Ce pack est réservé aux abonnés.';
 
   @override
-  String get stickerUnlockCta => 'Découvrir AlanyaBox Plus';
+  String get stickerUnlockCta => 'Découvrir l\'abonnement';
 
   @override
   String stickerLockedLabel(String name) {
@@ -7912,7 +7913,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get stickerBadgeOfficial => 'Officiel';
 
   @override
-  String get stickerBadgePlus => 'Plus';
+  String get stickerBadgePlus => 'Abonnés';
 
   @override
   String get stickerFavoriteAdd => 'Ajouter aux favoris';
@@ -7976,7 +7977,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get stickerPackInstalled => 'Installé';
 
   @override
-  String get stickerSendLockedPlus => 'Ce sticker nécessite AlanyaBox Plus.';
+  String get stickerSendLockedPlus => 'Ce sticker est réservé aux abonnés.';
 
   @override
   String get stickerDomainError =>
@@ -8016,7 +8017,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get paywallStickersBody =>
-      'Le pack Royal fait partie d\'AlanyaBox Plus : couronnes, trophées et paillettes pour vos conversations.';
+      'Le pack Royal est inclus dans l\'abonnement : couronnes, trophées et paillettes pour vos conversations.';
 
   @override
   String get stickerTrayLabel => 'Stickers';
@@ -8037,7 +8038,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get stickerPackLockedSemantics => 'Verrouillé, AlanyaBox Plus requis';
+  String get stickerPackLockedSemantics => 'Verrouillé, réservé aux abonnés';
 
   @override
   String get stickerSendFailed => 'Le sticker n\'a pas pu être envoyé.';
@@ -9056,7 +9057,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String safeboxPlanPlus(String size) {
-    return 'AlanyaBox Plus · $size';
+    return 'Abonnement · $size';
   }
 
   @override
@@ -10255,7 +10256,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safeboxQuotaExceeded =>
-      'Votre coffre est plein. Libérez de l\'espace ou passez à AlanyaBox Plus.';
+      'Votre coffre est plein. Libérez de l\'espace ou choisissez une offre plus grande.';
 
   @override
   String get safeboxSourceChanged =>
@@ -10312,7 +10313,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get safeboxAlertBody =>
-      'Libérez de l\'espace ou passez à AlanyaBox Plus pour continuer à déposer vos fichiers.';
+      'Libérez de l\'espace ou choisissez une offre plus grande pour continuer à déposer vos fichiers.';
 
   @override
   String get safeboxFreeUpTitle => 'Libérer de l\'espace';
@@ -10849,7 +10850,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce fichier ne peut pas être ouvert ici.';
 
   @override
-  String get safeboxPlusBadge => 'AlanyaBox Plus';
+  String get safeboxPlusBadge => 'Abonné';
 
   @override
   String get safeboxOverQuotaTitle => 'Votre coffre dépasse votre espace';
@@ -11890,7 +11891,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String safeboxPlanFreeHint(String size) {
-    return 'Votre espace : $size. AlanyaBox Plus en donne davantage.';
+    return 'Votre espace : $size. Les offres payantes en donnent davantage.';
   }
 
   @override
@@ -12128,5 +12129,28 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String storeSafeboxOverQuotaPurge(String date) {
     return 'Ce qui dépasse sera supprimé le $date, en commençant par les fichiers les plus récents. Libérez de la place d\'ici là.';
+  }
+
+  @override
+  String get plusFeatureSafeboxWrite => 'Ajout au coffre';
+
+  @override
+  String get paywallSafeboxWriteTitle => 'Votre coffre est en lecture seule';
+
+  @override
+  String get paywallSafeboxWriteBody =>
+      'Vous pouvez toujours consulter, télécharger et supprimer vos fichiers. Un abonnement permet d\'en ajouter de nouveaux.';
+
+  @override
+  String get storeSafeboxWriteBody =>
+      'Vous pouvez toujours consulter, télécharger et supprimer vos fichiers. L\'ajout de fichiers demande un abonnement actif.';
+
+  @override
+  String get safeboxReadOnlyBanner =>
+      'Coffre en lecture seule : vous pouvez consulter, télécharger et supprimer vos fichiers, mais plus en ajouter.';
+
+  @override
+  String storeSafeboxPlanFreeHint(String size) {
+    return 'Votre espace : $size.';
   }
 }

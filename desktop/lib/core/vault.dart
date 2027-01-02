@@ -39,6 +39,7 @@ class Vault extends ChangeNotifier {
       enqueue: _envoyerSauvegarde,
       freeSpace: _espaceLibre,
       limits: () => _overview?.limits,
+      readOnly: () => readOnly,
       jobAlive: (id) async => uploads.jobs.any((j) => j.id == id && _enRoute(j)),
       discardJob: uploads.cancel,
       refreshOverview: refresh,
@@ -151,6 +152,10 @@ class Vault extends ChangeNotifier {
   bool _loading = false;
 
   SafeboxOverview? get overview => _overview;
+
+  /// Essai fini, aucun abonnement : plus rien ne s'ajoute au coffre (le
+  /// serveur le refuse), tout le reste marche.
+  bool get readOnly => _overview?.readOnly ?? false;
 
   // ── Mon abonnement (22/12/2026) ──
   SafeboxPlans? _plans;

@@ -513,7 +513,10 @@ extension _ChatActions on _ChatDetailScreenState {
     }
     if (!mounted) return;
     final max = vue?.limits.maxFileBytes ?? 0;
-    final eligibles = fichiers.where((f) => f.size > 0 && f.size <= max).toList();
+    // Coffre en lecture seule : il ne prend plus de fichiers, la proposition
+    // n'a pas lieu d'être.
+    final eligibles =
+        vue?.readOnly == true ? <SafeboxPick>[] : fichiers.where((f) => f.size > 0 && f.size <= max).toList();
     if (eligibles.isEmpty) {
       sinon();
       return;

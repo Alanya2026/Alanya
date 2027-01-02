@@ -314,7 +314,9 @@ class _Etat extends StatelessWidget {
         final enCours = b.running;
         final String titre;
         double? barre;
-        if (enCours && (p?.listing ?? true)) {
+        if (b.paused) {
+          titre = l.readOnlyBackup;
+        } else if (enCours && (p?.listing ?? true)) {
           titre = l.pcBackupListing;
         } else if (enCours && p != null && p.analysing) {
           titre = l.pcBackupChecking(p.checked, p.toCheck);
@@ -339,8 +341,8 @@ class _Etat extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Icon(
-                enCours ? Icons.sync : ((p?.remaining ?? 0) == 0 ? Icons.check_circle_outline : Icons.schedule),
-                color: (r?.noRoom ?? 0) > 0 ? Palette.warning : Palette.brand,
+                b.paused ? Icons.pause_circle_outline : enCours ? Icons.sync : ((p?.remaining ?? 0) == 0 ? Icons.check_circle_outline : Icons.schedule),
+                color: b.paused || (r?.noRoom ?? 0) > 0 ? Palette.warning : Palette.brand,
               ),
               const SizedBox(width: 12),
               Expanded(child: Text(titre, style: const TextStyle(fontWeight: FontWeight.w500))),

@@ -56,6 +56,7 @@ IconData plusFeatureIcon(PlusFeature feature) => switch (feature) {
       PlusFeature.videoHd => Icons.hd_outlined,
       PlusFeature.voicemail => Icons.voicemail_outlined,
       PlusFeature.callFilter => Icons.phone_locked_outlined,
+      PlusFeature.safeboxWrite => Icons.inventory_2_outlined,
     };
 
 /// Nom court, pour les pastilles de la carte et les listes.
@@ -71,6 +72,7 @@ String plusFeatureName(AppLocalizations l10n, PlusFeature feature) =>
       PlusFeature.videoHd => l10n.plusFeatureVideoHd,
       PlusFeature.voicemail => l10n.plusFeatureVoicemail,
       PlusFeature.callFilter => l10n.plusFeatureCallFilter,
+      PlusFeature.safeboxWrite => l10n.plusFeatureSafeboxWrite,
     };
 
 /// Les fonctionnalités livrées, dans l'ordre où l'offre les présente.

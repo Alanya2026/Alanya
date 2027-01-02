@@ -33,6 +33,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rootDocuments => 'Documents';
 
   @override
+  String get readOnlyTitle => 'Your SafeBox is read-only';
+
+  @override
+  String get readOnlyBody =>
+      'You can still view, download, organise and delete your files. Adding new ones requires a subscription.';
+
+  @override
+  String get readOnlyBackup => 'Backup paused: your SafeBox is read-only.';
+
+  @override
+  String get readOnlyError =>
+      'Read-only SafeBox: a subscription is needed to add files.';
+
+  @override
   String get overQuotaTitle => 'Your SafeBox is over your space';
 
   @override

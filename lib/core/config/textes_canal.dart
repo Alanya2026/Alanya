@@ -12,6 +12,12 @@ extension TextesCanal on AppLocalizations {
   String get safeboxAlertBodyCanal =>
       CanalApp.store ? storeSafeboxAlertBody : safeboxAlertBody;
 
+  /// L'espace de l'offre gratuite ; hors stores, avec « les offres payantes
+  /// en donnent davantage ».
+  String safeboxPlanFreeHintCanal(String size) => CanalApp.store
+      ? storeSafeboxPlanFreeHint(size)
+      : safeboxPlanFreeHint(size);
+
   /// Coffre au-delà de l'espace : ce qui dépasse sera supprimé le [date].
   String safeboxOverQuotaPurgeCanal(String date) => CanalApp.store
       ? storeSafeboxOverQuotaPurge(date)

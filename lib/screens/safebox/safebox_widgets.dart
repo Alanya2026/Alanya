@@ -1,5 +1,6 @@
 //  Éléments communs des écrans du coffre-fort.
 
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:alanya_safebox/alanya_safebox.dart';
@@ -7,12 +8,15 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/errors/afficher_erreur.dart';
 import '../../core/errors/app_error.dart';
 import '../../core/errors/error_presenter.dart';
+import '../../core/services/billing/entitlements.dart';
 import '../../core/services/safebox/safebox_controller.dart';
 import '../../core/theme/app_dimens.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/byte_format.dart';
+import '../../widgets/billing/paywall_sheet.dart';
 
 IconData safeboxRootIcon(SafeboxRoot r) => switch (r) {
       SafeboxRoot.photos => Icons.photo_library_outlined,
@@ -262,8 +266,38 @@ void safeboxSnackActions(ScaffoldMessengerState messenger, String message, List<
     ));
 }
 
-void safeboxShowError(BuildContext context, Object e) =>
-    safeboxSnack(context, presenterErreur(context.l10n, e, domaine: ErrorDomain.media), error: true);
+/// Une erreur du coffre, en SnackBar. Un refus « réservé aux abonnés » (le
+/// coffre est passé en lecture seule pendant que l'écran était ouvert) ouvre
+/// plutôt le panneau qui l'explique, et la vue d'ensemble se relit : le
+/// bandeau de la lecture seule apparaît.
+void safeboxShowError(BuildContext context, Object e) {
+  if (refusAlanyaPlus(e) != null) {
+    afficherErreur(context, e, domaine: ErrorDomain.media);
+    unawaited(context.read<SafeboxController>().refreshOverview());
+    return;
+  }
+  safeboxSnack(context, presenterErreur(context.l10n, e, domaine: ErrorDomain.media), error: true);
+}
+
+/// Coffre en lecture seule (lot 4 du serveur, 31/12/2026) : l'essai
+/// Découverte est fini et aucun abonnement ne court. Consulter, télécharger,
+/// ranger et supprimer restent permis ; ajouter (un fichier du téléphone,
+/// « Garder » un partage, écrire un commentaire) est refusé par le serveur
+/// (403 `SUBSCRIPTION_REQUIRED`, `feature: "safebox_write"`).
+///
+/// Vrai si l'on peut ajouter. Sinon ouvre le panneau qui dit pourquoi (sans
+/// prix ni lien d'achat dans la version des stores) et rend faux, avant que
+/// l'inscrit choisisse des fichiers pour rien. Vue d'ensemble pas encore
+/// chargée : laisse faire, le serveur tranchera.
+bool safeboxPeutAjouter(BuildContext context) {
+  final coffre = context.read<SafeboxController>();
+  if (!coffre.readOnly) return true;
+  // Un abonnement pris entre-temps sur le site rouvre le coffre : la vue
+  // d'ensemble se relit, l'essai suivant passe.
+  unawaited(coffre.refreshOverview());
+  unawaited(showPaywall(context, PlusFeature.safeboxWrite));
+  return false;
+}
 
 /// Une vidéo en H.265 envoyée dans des discussions dont un membre ne lit pas
 /// ce format (décision du 24/10/2026) : elle n'est pas reconvertie, on

@@ -86,9 +86,14 @@ class _PaywallSheetState extends State<PaywallSheet> {
     final service = EntitlementService.maybeInstance;
     final store = CanalApp.store;
     final trial = service?.current.isTrialModel ?? false;
-    final restricted = widget.outgoing || !(service?.canSend ?? true);
+    // Le coffre en lecture seule a son texte, même compte restreint : c'est
+    // l'ajout au coffre qui vient d'être refusé, pas un envoi.
+    final coffre = widget.feature == PlusFeature.safeboxWrite;
+    final restricted =
+        !coffre && (widget.outgoing || !(service?.canSend ?? true));
     final feature = restricted ? null : widget.feature;
     final (String title, String body) = switch ((store, restricted)) {
+      (true, _) when coffre => (l10n.paywallSafeboxWriteTitle, l10n.storeSafeboxWriteBody),
       (true, true) => (l10n.plusCardRestrictedTitle, l10n.storeOutgoingBody),
       (true, false) => (paywallCopy(l10n, feature).$1, l10n.storeFeatureBody),
       (false, true) => (l10n.paywallOutgoingTitle, l10n.paywallOutgoingBody),
@@ -182,15 +187,13 @@ class PlusLockedBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Version des stores : le bandeau dit ce qui est fermé, sans mener à une
-    // offre.
-    final store = CanalApp.store;
+    // Le même dans toutes les versions : le panneau n'a ni prix ni achat.
     return Material(
       color: context.semantic.brandContainer,
       borderRadius: AppRadius.brMd,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: store ? null : () => showPaywall(context, feature),
+        onTap: () => showPaywall(context, feature),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
             AppSpacing.md,
@@ -212,18 +215,16 @@ class PlusLockedBanner extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!store) ...[
-                AppSpacing.hGapSm,
-                Text(
-                  context.l10n.paywallSeeOffer,
-                  style: context.text.labelLarge?.copyWith(
-                    color: context.colors.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
+              AppSpacing.hGapSm,
+              Text(
+                context.l10n.paywallSeeOffer,
+                style: context.text.labelLarge?.copyWith(
+                  color: context.colors.primary,
+                  fontWeight: FontWeight.w700,
                 ),
-                Icon(Icons.chevron_right_rounded,
-                    size: 18, color: context.colors.primary),
-              ],
+              ),
+              Icon(Icons.chevron_right_rounded,
+                  size: 18, color: context.colors.primary),
             ],
           ),
         ),
@@ -263,6 +264,10 @@ class PlusLockedBanner extends StatelessWidget {
       PlusFeature.callFilter => (
           l10n.paywallCallFilterTitle,
           l10n.paywallCallFilterBody,
+        ),
+      PlusFeature.safeboxWrite => (
+          l10n.paywallSafeboxWriteTitle,
+          l10n.paywallSafeboxWriteBody,
         ),
       _ => (l10n.paywallGenericTitle, l10n.paywallGenericBody),
     };

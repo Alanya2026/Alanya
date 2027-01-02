@@ -70,7 +70,8 @@ class _Muet implements SafeboxAudioBackend {
   Future<void> dispose() async {}
 }
 
-Map<String, dynamic> _vue({bool pin = false}) => {
+Map<String, dynamic> _vue({bool pin = false, bool lectureSeule = false}) => {
+      'readOnly': lectureSeule,
       'quota': {
         'quotaBytes': 1024 * _mo,
         'usedBytes': 400 * _mo,
@@ -143,12 +144,12 @@ void main() {
   tearDown(() => tmp.deleteSync(recursive: true));
 
   Future<void> monter(WidgetTester tester, Widget ecran,
-      {Size taille = const Size(1440, 1000), bool pin = false, Map<String, dynamic>? offres}) async {
+      {Size taille = const Size(1440, 1000), bool pin = false, Map<String, dynamic>? offres, bool Function()? lectureSeule}) async {
     final api = DesktopApi(
       store: SessionStore(),
       client: MockClient((req) async {
         final chemin = req.url.path;
-        if (chemin == '/api/safebox') return http.Response(jsonEncode(_vue(pin: pin)), 200);
+        if (chemin == '/api/safebox') return http.Response(jsonEncode(_vue(pin: pin, lectureSeule: lectureSeule?.call() ?? false)), 200);
         if (chemin == '/api/safebox/albums/recent') return http.Response(jsonEncode({'albums': []}), 200);
         if (chemin == '/api/safebox/usage') return http.Response(jsonEncode(_usage), 200);
         if (chemin == '/api/safebox/plans') return http.Response(jsonEncode(offres ?? _offres()), 200);
@@ -206,6 +207,39 @@ void main() {
       await demonter(tester);
     });
   }
+
+  for (final taille in const [Size(1440, 1000), Size(900, 800)]) {
+    testWidgets('lecture seule (${taille.width.round()} px) : le bandeau de l\'accueil, sans prix', (tester) async {
+      await monter(tester, accueil(), taille: taille, lectureSeule: () => true);
+      expect(tester.takeException(), isNull);
+      expect(find.text(fr.readOnlyTitle), findsOneWidget);
+      expect(find.textContaining('alanyabox.com'), findsOneWidget);
+      expect(find.textContaining('FCFA'), findsNothing);
+      await demonter(tester);
+    });
+  }
+
+  testWidgets('lecture seule : ajouter explique pourquoi ; un abonnement pris entre-temps rouvre', (tester) async {
+    var ferme = true;
+    final reponses = <bool>[];
+    await monter(
+      tester,
+      Builder(builder: (context) => TextButton(onPressed: () async => reponses.add(await canAddToVault(context)), child: const Text('essai'))),
+      lectureSeule: () => ferme,
+    );
+    await tester.tap(find.text('essai'));
+    await tester.pumpAndSettle();
+    expect(find.text(fr.readOnlyTitle), findsOneWidget);
+    await tester.tap(find.text(fr.close));
+    await tester.pumpAndSettle();
+    expect(reponses, [false]);
+    ferme = false;
+    await tester.tap(find.text('essai'));
+    await tester.pumpAndSettle();
+    expect(find.text(fr.readOnlyTitle), findsNothing);
+    expect(reponses, [false, true]);
+    await demonter(tester);
+  });
 
   for (final taille in const [Size(1440, 1000), Size(900, 800)]) {
     testWidgets('Mon abonnement (${taille.width.round()} px) : offre gratuite et toutes les offres', (tester) async {
