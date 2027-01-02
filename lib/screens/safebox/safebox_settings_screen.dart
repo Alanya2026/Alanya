@@ -112,7 +112,7 @@ class _SafeboxSettingsScreenState extends State<SafeboxSettingsScreen> {
                 SafeboxRowGroup(
                   title: l10n.safeboxSettingsOnThisPhone,
                   rows: [
-                    // Pas de sauvegarde automatique dans la version Play.
+                    // Pas de sauvegarde automatique sur Android (CanalApp.sauvegardeAutoPermise).
                     if (CanalApp.sauvegardeAutoPermise)
                       SafeboxRow(
                         icon: Icons.cloud_sync_outlined,
@@ -135,7 +135,7 @@ class _SafeboxSettingsScreenState extends State<SafeboxSettingsScreen> {
                 ),
                 // Les trois choix restent affichés, chacun avec ce qu'il fait :
                 // aucune photo ne doit quitter le téléphone par surprise. La
-                // version Play ne lit pas la galerie : rien à retirer.
+                // application Android ne lit pas la galerie : rien à retirer.
                 if (CanalApp.sauvegardeAutoPermise)
                   SafeboxCard(
                     padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),

@@ -8,6 +8,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:talky_flutter/core/config/canal_app.dart';
 import 'package:talky_flutter/core/services/safebox/safebox_controller.dart';
 import 'package:talky_flutter/core/services/safebox/safebox_phone_cleanup.dart';
 import 'package:talky_flutter/core/theme/app_theme.dart';
@@ -18,6 +19,9 @@ import 'package:talky_flutter/talky_api_client.dart';
 
 /// Lot 10 : l'activation de la sauvegarde automatique, avec un faux téléphone.
 void main() {
+  // Retirée des versions Android (02/01/2027) ; son code, gardé, reste vérifié.
+  setUp(() => CanalApp.essaiSauvegardeAuto = true);
+  tearDown(() => CanalApp.essaiSauvegardeAuto = null);
   setUpAll(LocaleController.new);
   final fr = lookupAppLocalizations(const Locale('fr'));
   const go = 1 << 30;

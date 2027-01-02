@@ -227,7 +227,7 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 100));
       expect(find.text('Ce pack est réservé aux abonnés.'), findsOneWidget);
-      expect(find.text('Découvrir l\'abonnement'), findsOneWidget);
+      expect(find.text('Découvrir l\'abonnement'), findsNothing);
       // Le sticker verrouillé est estompé mais remonte avec locked = true :
       // c'est l'écran de chat qui ouvre l'offre.
       await t.tap(find.byType(GridView).first, warnIfMissed: false);

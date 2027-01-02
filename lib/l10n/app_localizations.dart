@@ -15754,6 +15754,18 @@ abstract class AppLocalizations {
   /// **'En attente de Wi-Fi'**
   String get safeboxUploadWaitingWifi;
 
+  /// No description provided for @safeboxBackupStoppedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'La sauvegarde automatique est arrêtée'**
+  String get safeboxBackupStoppedTitle;
+
+  /// No description provided for @safeboxBackupStoppedBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce qui est déjà dans votre coffre y reste. Les nouvelles photos et vidéos de ce téléphone n\'y vont plus toutes seules : ajoutez-les vous-même avec le bouton +.'**
+  String get safeboxBackupStoppedBody;
+
   /// No description provided for @safeboxBackupTitle.
   ///
   /// In fr, this message translates to:

@@ -9315,6 +9315,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get safeboxUploadWaitingWifi => 'En attente de Wi-Fi';
 
   @override
+  String get safeboxBackupStoppedTitle =>
+      'La sauvegarde automatique est arrêtée';
+
+  @override
+  String get safeboxBackupStoppedBody =>
+      'Ce qui est déjà dans votre coffre y reste. Les nouvelles photos et vidéos de ce téléphone n\'y vont plus toutes seules : ajoutez-les vous-même avec le bouton +.';
+
+  @override
   String get safeboxBackupTitle => 'Sauvegarde automatique';
 
   @override

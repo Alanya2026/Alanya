@@ -2788,6 +2788,8 @@
   "safeboxFilesCount": "{count} 个文件",
   "safeboxFoldersCount": "{count, plural, other{{count} 个文件夹}}",
   "safeboxUploadWaitingWifi": "等待 Wi-Fi",
+  "safeboxBackupStoppedTitle": "自动备份已停止",
+  "safeboxBackupStoppedBody": "保险箱中已有的内容会保留。此手机上的新照片和视频不再自动添加，请使用 + 按钮自行添加。",
   "safeboxBackupTitle": "自动备份",
   "safeboxBackupPitch": "照片、视频和文档自动复制到保险箱。未经您同意，手机上的文件不会被删除。",
   "safeboxBackupActivate": "开启",

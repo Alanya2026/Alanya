@@ -48,7 +48,7 @@ Future<List<SafeboxPick>?> pickSafeboxPhoneFiles(
         if (f.path != null) SafeboxPick(path: f.path!, name: f.name, size: f.size),
     ];
   }
-  // La version Play ne demande pas l'accès à toute la galerie
+  // Sur Android, on ne demande pas l'accès à toute la galerie
   // (CanalApp.sauvegardeAutoPermise) : le fichier choisi est copié.
   if (askGalleryAccess && CanalApp.sauvegardeAutoPermise) {
     final galerie = PhoneSafeboxDeviceSource();

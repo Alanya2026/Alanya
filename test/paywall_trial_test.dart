@@ -85,11 +85,11 @@ void main() {
   testWidgets('essai fini : on reçoit toujours, il faut s\'abonner pour envoyer',
       (tester) async {
     await pump(tester, payUrl: 'https://alanyabox.com/offres');
-    expect(find.text('Abonnez-vous pour continuer'), findsOneWidget);
+    expect(find.text('Vous ne pouvez plus envoyer ni appeler'), findsOneWidget);
     expect(find.textContaining('Vous recevez toujours vos messages et vos appels'),
         findsOneWidget);
     sansPaiement(tester);
-    expect(find.text('J\'ai un code'), findsOneWidget, reason: 'l\'APK du site');
+    expect(find.text('J\'ai un code'), findsNothing, reason: 'l\'APK du site, comme Google Play');
   });
 
   testWidgets('version Play : la même phrase, sans saisie de code', (tester) async {

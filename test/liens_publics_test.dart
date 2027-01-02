@@ -16,12 +16,12 @@ void main() {
   group('LegalUrls', () {
     test('pages du site alanyabox.com, adresses propres', () {
       expect(LegalUrls.baseHost, 'https://alanyabox.com');
-      expect(LegalUrls.termsOfService, 'https://alanyabox.com/conditions');
-      expect(LegalUrls.privacyPolicy, 'https://alanyabox.com/confidentialite');
-      expect(LegalUrls.openSourceLicenses, 'https://alanyabox.com/licences');
-      expect(LegalUrls.helpCenter, 'https://alanyabox.com/aide');
+      expect(LegalUrls.termsOfService, 'https://alanyabox.com/app/conditions');
+      expect(LegalUrls.privacyPolicy, 'https://alanyabox.com/app/confidentialite');
+      expect(LegalUrls.openSourceLicenses, 'https://alanyabox.com/app/licences');
+      expect(LegalUrls.helpCenter, 'https://alanyabox.com/app/aide');
       expect(LegalUrls.androidDownload, 'https://alanyabox.com/android');
-      expect(LegalUrls.desktopVault, 'https://alanyabox.com/coffre');
+      expect(LegalUrls.desktopVault, 'https://alanyabox.com/app/coffre');
       expect(kLienApkParDefaut, LegalUrls.androidDownload);
     });
 
@@ -103,7 +103,7 @@ void main() {
       for (final client in cas) {
         expect(await SupportContact.adresse(client: client), isNull);
       }
-      expect(SupportContact.cible(null), Uri.parse('https://alanyabox.com/aide'));
+      expect(SupportContact.cible(null), Uri.parse('https://alanyabox.com/app/aide'));
       final ok = serveur(200, {'reglages': {'supportEmail': 'aide@exemple.test'}});
       expect(await SupportContact.adresse(client: ok), 'aide@exemple.test');
     });

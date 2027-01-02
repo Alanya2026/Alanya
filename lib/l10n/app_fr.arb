@@ -4813,6 +4813,8 @@
   "safeboxFoldersCount": "{count, plural, =1{1 dossier} other{{count} dossiers}}",
   "@safeboxFoldersCount": {"placeholders": {"count": {"type": "int"}}},
   "safeboxUploadWaitingWifi": "En attente de Wi-Fi",
+  "safeboxBackupStoppedTitle": "La sauvegarde automatique est arrêtée",
+  "safeboxBackupStoppedBody": "Ce qui est déjà dans votre coffre y reste. Les nouvelles photos et vidéos de ce téléphone n'y vont plus toutes seules : ajoutez-les vous-même avec le bouton +.",
   "safeboxBackupTitle": "Sauvegarde automatique",
   "safeboxBackupPitch": "Vos photos, vidéos et documents copiés dans le coffre, sans y penser. Rien n'est supprimé du téléphone sans votre accord.",
   "safeboxBackupActivate": "Activer",

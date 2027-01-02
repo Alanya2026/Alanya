@@ -3869,6 +3869,8 @@
   "safeboxFilesCount": "{count, plural, =1{1 file} other{{count} files}}",
   "safeboxFoldersCount": "{count, plural, =1{1 folder} other{{count} folders}}",
   "safeboxUploadWaitingWifi": "Waiting for Wi-Fi",
+  "safeboxBackupStoppedTitle": "Automatic backup has stopped",
+  "safeboxBackupStoppedBody": "What is already in your SafeBox stays there. New photos and videos on this phone are no longer added on their own: add them yourself with the + button.",
   "safeboxBackupTitle": "Automatic backup",
   "safeboxBackupPitch": "Your photos, videos and documents copied to SafeBox automatically. Nothing is deleted from your phone without your consent.",
   "safeboxBackupActivate": "Turn on",

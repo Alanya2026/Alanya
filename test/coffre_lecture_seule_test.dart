@@ -144,7 +144,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(fr.safeboxAddTo), findsNothing, reason: 'pas de choix du dossier pour rien');
     expect(find.text(fr.paywallSafeboxWriteTitle), findsOneWidget);
-    expect(find.text(fr.paywallSafeboxWriteBody), findsOneWidget);
+    expect(find.text(fr.storeSafeboxWriteBody), findsOneWidget);
     await fermerPanneau(tester);
     await demonter(tester, c);
   });

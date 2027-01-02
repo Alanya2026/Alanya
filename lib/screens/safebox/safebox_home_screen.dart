@@ -19,6 +19,7 @@ import '../../core/errors/app_error.dart';
 import '../../core/errors/error_presenter.dart';
 import '../../core/services/billing/entitlement_service.dart';
 import '../../core/services/billing/entitlements.dart';
+import '../../core/services/safebox/safebox_backup_background.dart';
 import '../../core/services/safebox/safebox_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_dimens.dart';
@@ -290,6 +291,7 @@ class _Accueil extends StatelessWidget {
                   padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
                   child: SafeboxEndsSoonNotice(plans: p, onTap: () => showSafeboxSubscription(context)),
                 ),
+              const _AvisSauvegardeArretee(),
               // Lecture seule (lot 4) : ce qui reste permis, et ce qui ne l'est plus.
               if (vue.readOnly)
                 Padding(
@@ -299,7 +301,7 @@ class _Accueil extends StatelessWidget {
               _CarteEspace(quota: vue.quota),
               if (vue.egressMonth case final e?) _CarteTelechargements(egress: e),
               const _CarteEtat(),
-              // La version Play ne lit pas la galerie : rien à retirer du téléphone.
+              // Android : l'application ne lit pas la galerie : rien à retirer du téléphone.
               if (CanalApp.sauvegardeAutoPermise) const _CarteMemoire(),
               _Titre(l10n.safeboxMyFolders),
               // Musique et Reçus seulement si le serveur les a (migrations 130 et 133).
@@ -569,7 +571,7 @@ class _CarteEtat extends StatelessWidget {
             if (CanalApp.sauvegardeAutoPermise)
               Divider(height: 1, indent: AppSpacing.md, endIndent: AppSpacing.md, color: context.colors.outlineVariant),
           ],
-          // Pas de sauvegarde automatique dans la version Play.
+          // Pas de sauvegarde automatique sur Android (CanalApp.sauvegardeAutoPermise).
           if (CanalApp.sauvegardeAutoPermise) const _LigneSauvegarde(),
         ],
       ),
@@ -1160,6 +1162,66 @@ class _Depassement extends StatelessWidget {
             style: context.text.bodySmall?.copyWith(color: context.colors.onErrorContainer),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Sauvegarde automatique retirée de l'application (02/01/2027) : dit à ceux
+/// qui l'avaient activée, jusqu'à ce qu'ils touchent OK.
+class _AvisSauvegardeArretee extends StatefulWidget {
+  const _AvisSauvegardeArretee();
+
+  @override
+  State<_AvisSauvegardeArretee> createState() => _AvisSauvegardeArreteeState();
+}
+
+class _AvisSauvegardeArreteeState extends State<_AvisSauvegardeArretee> {
+  bool _visible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_lire());
+  }
+
+  Future<void> _lire() async {
+    final oui = await safeboxBackupStoppedNotice();
+    if (mounted && oui) setState(() => _visible = true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_visible) return const SizedBox.shrink();
+    final l10n = context.l10n;
+    const encre = Color(0xFF5F3700);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.md),
+      child: Material(
+        color: const Color(0xFFFFF1DC),
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(14, 12, 6, 4),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.safeboxBackupStoppedTitle,
+                  style: context.text.titleSmall?.copyWith(color: encre, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 2),
+              Text(l10n.safeboxBackupStoppedBody, style: context.text.bodySmall?.copyWith(color: encre, height: 1.4)),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () {
+                    setState(() => _visible = false);
+                    unawaited(safeboxBackupStoppedRead());
+                  },
+                  child: Text(l10n.commonOk),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

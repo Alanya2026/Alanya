@@ -8770,6 +8770,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxUploadWaitingWifi => '等待 Wi-Fi';
 
   @override
+  String get safeboxBackupStoppedTitle => '自动备份已停止';
+
+  @override
+  String get safeboxBackupStoppedBody =>
+      '保险箱中已有的内容会保留。此手机上的新照片和视频不再自动添加，请使用 + 按钮自行添加。';
+
+  @override
   String get safeboxBackupTitle => '自动备份';
 
   @override

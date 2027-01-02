@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:talky_flutter/core/config/canal_app.dart';
 import 'package:talky_flutter/core/services/safebox/safebox_controller.dart';
 import 'package:talky_flutter/core/theme/app_theme.dart';
 import 'package:talky_flutter/core/theme/locale_controller.dart';
@@ -19,6 +20,9 @@ import 'package:talky_flutter/talky_api_client.dart';
 /// Le coffre à onglets (lot 8) s'affiche sur un faux serveur : accueil, puis
 /// Fichiers, Partager et Transferts, sans erreur de mise en page.
 void main() {
+  // Retirée des versions Android (02/01/2027) ; son code, gardé, reste vérifié.
+  setUp(() => CanalApp.essaiSauvegardeAuto = true);
+  tearDown(() => CanalApp.essaiSauvegardeAuto = null);
   setUpAll(LocaleController.new);
   const go = 1 << 30;
   final fr = lookupAppLocalizations(const Locale('fr'));
@@ -86,8 +90,9 @@ void main() {
     c.dispose();
   }
 
-  Future<SafeboxController> monter(WidgetTester tester) async {
+  Future<SafeboxController> monter(WidgetTester tester, {bool sauvegardeActive = false}) async {
     SharedPreferences.setMockInitialValues({});
+    if (sauvegardeActive) await const SafeboxBackupSettings(enabled: true).save();
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
@@ -105,6 +110,22 @@ void main() {
     await tester.pumpAndSettle();
     return c;
   }
+
+  testWidgets('sauvegarde automatique retirée : ni ligne ni ménage, l\'avis une fois', (tester) async {
+    CanalApp.essaiSauvegardeAuto = null;
+    var c = await monter(tester, sauvegardeActive: true);
+    expect(tester.takeException(), isNull);
+    expect(find.text(fr.safeboxBackupStoppedTitle), findsOneWidget);
+    expect(find.text(fr.safeboxBackupTitle), findsNothing);
+    await tester.tap(find.text(fr.commonOk));
+    await tester.pumpAndSettle();
+    expect(find.text(fr.safeboxBackupStoppedTitle), findsNothing);
+    expect((await SafeboxBackupSettings.load()).enabled, isFalse);
+    await demonter(tester, c);
+    c = await monter(tester);
+    expect(find.text(fr.safeboxBackupStoppedTitle), findsNothing, reason: 'jamais activée');
+    await demonter(tester, c);
+  });
 
   testWidgets('un seul écran : espace, une carte d\'état, six dossiers, albums récents, pas d\'onglets', (tester) async {
     final c = await monter(tester);

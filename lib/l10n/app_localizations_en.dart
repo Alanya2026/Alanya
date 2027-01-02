@@ -9211,6 +9211,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safeboxUploadWaitingWifi => 'Waiting for Wi-Fi';
 
   @override
+  String get safeboxBackupStoppedTitle => 'Automatic backup has stopped';
+
+  @override
+  String get safeboxBackupStoppedBody =>
+      'What is already in your SafeBox stays there. New photos and videos on this phone are no longer added on their own: add them yourself with the + button.';
+
+  @override
   String get safeboxBackupTitle => 'Automatic backup';
 
   @override

@@ -219,7 +219,26 @@ Future<void> initSafeboxBackgroundBackup() async {
 /// la propose pas ([CanalApp.sauvegardeAutoPermise] : la version Play).
 Future<SafeboxBackupSettings> loadSafeboxBackupSettings() async {
   final s = await SafeboxBackupSettings.load();
-  return CanalApp.sauvegardeAutoPermise || !s.enabled ? s : s.copyWith(enabled: false);
+  if (CanalApp.sauvegardeAutoPermise || !s.enabled) return s;
+  await (await SharedPreferences.getInstance()).setBool(_cleAvisArret, true);
+  return s.copyWith(enabled: false);
+}
+
+const _cleAvisArret = 'safebox_backup_stopped_notice_v1';
+
+/// L'inscrit avait activé la sauvegarde automatique, et cette version ne l'a
+/// plus : à lui dire, sinon il croirait ses nouvelles photos à l'abri.
+Future<bool> safeboxBackupStoppedNotice() async {
+  if (CanalApp.sauvegardeAutoPermise) return false;
+  await loadSafeboxBackupSettings();
+  return (await SharedPreferences.getInstance()).getBool(_cleAvisArret) ?? false;
+}
+
+/// L'avis est lu : il ne revient plus.
+Future<void> safeboxBackupStoppedRead() async {
+  final s = await SafeboxBackupSettings.load();
+  if (s.enabled) await s.copyWith(enabled: false).save();
+  await (await SharedPreferences.getInstance()).remove(_cleAvisArret);
 }
 
 /// Programme (ou retire) le passage de fond selon les réglages.

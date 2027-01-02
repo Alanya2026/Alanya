@@ -44,7 +44,7 @@ abstract final class CanalApp {
   /// La sauvegarde automatique des photos du téléphone dans le coffre (et le
   /// ménage qui l'accompagne) lit toute la galerie. Google Play n'accepte
   /// l'accès à toutes les photos que pour une application dont c'est le cœur
-  /// (galerie, sauvegarde de photos) : la version Play s'en passe, sauf
+  /// (galerie, sauvegarde de photos) : les versions Android s'en passent, sauf
   /// décision contraire (`--dart-define=SAUVEGARDE_AUTO_PLAY=true`).
   static const bool _sauvegardeAutoPlay =
       bool.fromEnvironment('SAUVEGARDE_AUTO_PLAY');
@@ -66,9 +66,11 @@ abstract final class CanalApp {
     return Canal.apk;
   }
 
-  /// Version d'un store : pas de prix, pas d'achat, pas de lien vers un
-  /// paiement.
-  static bool get store => canal != Canal.apk;
+  /// Les règles des stores (pas de prix, pas d'achat, pas de lien vers un
+  /// paiement) valent pour toutes les versions, APK du site compris : décision
+  /// du 02/01/2027, les versions sont identiques. Seuls restent propres à
+  /// chaque canal [valeur] et le lien de mise à jour.
+  static bool get store => true;
 
   /// La valeur de l'en-tête [kEnTeteCanalApp] : `apk`, `play` ou `appstore`.
   static String get valeur => canal.name;
@@ -95,8 +97,14 @@ abstract final class CanalApp {
 
   /// La sauvegarde automatique des photos (et le ménage du téléphone) est-elle
   /// proposée dans cette version ?
+  ///
+  /// Non sur Android, APK du site compris (02/01/2027, versions identiques).
   static bool get sauvegardeAutoPermise =>
-      canal != Canal.play || _sauvegardeAutoPlay;
+      essaiSauvegardeAuto ?? (canal == Canal.appstore || _sauvegardeAutoPlay);
+
+  /// Tests : la sauvegarde automatique, dont le code reste, rouverte.
+  @visibleForTesting
+  static bool? essaiSauvegardeAuto;
 
   /// Tests : se faire passer pour un canal ; `null` rend la valeur compilée.
   @visibleForTesting

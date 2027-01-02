@@ -168,12 +168,12 @@ void main() {
   });
 
   group('CanalApp', () {
-    test('par défaut : l\'APK, tout permis', () {
+    test('par défaut : l\'APK, mêmes règles que les stores', () {
       expect(CanalApp.canal, Canal.apk);
-      expect(CanalApp.store, isFalse);
+      expect(CanalApp.store, isTrue);
       expect(CanalApp.valeur, 'apk');
       expect(CanalApp.lienMiseAJour, isNull);
-      expect(CanalApp.sauvegardeAutoPermise, isTrue);
+      expect(CanalApp.sauvegardeAutoPermise, isFalse);
     });
 
     test('Google Play : store, fiche Play, pas de sauvegarde automatique', () {
@@ -201,10 +201,10 @@ void main() {
   });
 
   group('pages du site', () {
-    test('APK : les pages publiques', () {
-      expect(LegalUrls.termsOfService, 'https://alanyabox.com/conditions');
-      expect(LegalUrls.helpCenter, 'https://alanyabox.com/aide');
-      expect(LegalUrls.desktopVault, 'https://alanyabox.com/coffre');
+    test('APK : les mêmes pages que les stores', () {
+      expect(LegalUrls.termsOfService, 'https://alanyabox.com/app/conditions');
+      expect(LegalUrls.helpCenter, 'https://alanyabox.com/app/aide');
+      expect(LegalUrls.desktopVault, 'https://alanyabox.com/app/coffre');
     });
 
     test('store : les pages /app/, sans offres ni paiement', () {
@@ -218,19 +218,8 @@ void main() {
       expect(LegalUrls.desktopVault, 'https://alanyabox.com/app/coffre');
     });
 
-    test('lien reçu : tel quel dans l\'APK', () {
-      for (final u in [
-        'https://alanyabox.com/',
-        'https://alanyabox.com/offres',
-        'https://exemple.com/page',
-      ]) {
-        expect(LegalUrls.lienOuvrable(Uri.parse(u)), Uri.parse(u));
-      }
-    });
-
     test('lien reçu dans un store : page /app/, l\'aide à défaut, rien ailleurs',
         () {
-      CanalApp.essai = Canal.appstore;
       String? ouvert(String u) => LegalUrls.lienOuvrable(Uri.parse(u))?.toString();
       expect(ouvert('https://alanyabox.com/'), 'https://alanyabox.com/app/aide');
       expect(ouvert('https://alanyabox.com/offres'),
@@ -418,9 +407,9 @@ void main() {
           body: WelcomeCtaButtons(payload: payload, onRoute: (_) {}),
         )));
 
-    testWidgets('APK : tous les boutons', (tester) async {
+    testWidgets('APK : comme les stores', (tester) async {
       await pump(tester);
-      expect(find.byType(TextButton), findsNWidgets(3));
+      expect(find.byType(TextButton), findsNWidgets(2));
     });
 
     testWidgets('store : pas de lien vers un autre site', (tester) async {
@@ -432,18 +421,18 @@ void main() {
     });
   });
 
-  group('coffre, version Play', () {
-    test('la sauvegarde automatique reste éteinte', () async {
+  group('coffre, toutes versions Android', () {
+    test('la sauvegarde automatique reste éteinte, et on le dit une fois', () async {
+      expect(await safeboxBackupStoppedNotice(), isFalse, reason: 'jamais activée');
       await const SafeboxBackupSettings(enabled: true).save();
-      expect((await loadSafeboxBackupSettings()).enabled, isTrue);
-      CanalApp.essai = Canal.play;
       expect((await loadSafeboxBackupSettings()).enabled, isFalse);
+      expect(await safeboxBackupStoppedNotice(), isTrue);
+      await safeboxBackupStoppedRead();
+      expect(await safeboxBackupStoppedNotice(), isFalse);
     });
 
     test('rien ne quitte le téléphone', () async {
       await SafeboxPhoneCleanup.always.save();
-      expect(await SafeboxPhoneCleanup.load(), SafeboxPhoneCleanup.always);
-      CanalApp.essai = Canal.play;
       expect(await SafeboxPhoneCleanup.load(), SafeboxPhoneCleanup.keep);
     });
   });
