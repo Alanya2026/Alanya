@@ -1,8 +1,10 @@
 //  « Mon abonnement » (lot 3, maquettes du 22/12/2026) : en haut, mon offre et
 //  ce que mon coffre a vraiment (espace, taille d'un fichier, téléchargements
 //  du mois) avec la fin de la période ; dessous, toutes les offres, montrées
-//  sans bouton ; une phrase sur le paiement. Les 7 derniers jours d'une offre
-//  payante, un rappel orange (ici et sur l'accueil du coffre).
+//  sans bouton ni prix : à la place du prix, le « stockage C8x » (grille
+//  officielle du 02/01/2027). Dessous, où souscrire : l'adresse du site en
+//  texte simple, jamais un lien (règles de Google Play). Les 7 derniers jours
+//  d'une offre payante, un rappel orange (ici et sur l'accueil du coffre).
 //
 //  Tout vient du serveur (GET /api/safebox/plans) : la liste suit les offres
 //  réellement en vente, l'espace celui que le coffre accorde.
@@ -32,24 +34,6 @@ String safeboxCurrentPlanName(AppLocalizations l10n, SafeboxCurrentPlan c) {
   if (c.free) return l10n.safeboxSubscriptionFreeName;
   return safeboxLocalizedName(c.names, l10n.localeName) ?? c.plan ?? '';
 }
-
-/// « 6 000 FCFA ».
-String safeboxPlanPrice(AppLocalizations l10n, SafeboxPlanOffer o) {
-  String montant;
-  try {
-    montant = NumberFormat.decimalPattern(l10n.localeName).format(o.price);
-  } catch (_) {
-    montant = '${o.price}';
-  }
-  return o.currency == 'XAF' ? l10n.safeboxSubscriptionPrice(montant) : '$montant ${o.currency}';
-}
-
-/// « par an », « par mois », « pour 6 mois ».
-String safeboxPlanPeriod(AppLocalizations l10n, int months) => switch (months) {
-      12 => l10n.safeboxSubscriptionPerYear,
-      1 => l10n.safeboxSubscriptionPerMonth,
-      _ => l10n.safeboxSubscriptionPerMonths(months),
-    };
 
 class SafeboxSubscriptionScreen extends StatefulWidget {
   const SafeboxSubscriptionScreen({super.key});
@@ -108,7 +92,7 @@ class _SafeboxSubscriptionScreenState extends State<SafeboxSubscriptionScreen> {
                   _ToutesLesOffres(plans: p),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xl),
-                    child: Text(l10n.safeboxSubscriptionPayment,
+                    child: Text('${l10n.safeboxSubscriptionC8xExplain}\n\n${l10n.safeboxSubscriptionPayment}',
                         style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant)),
                   ),
                 ],
@@ -130,14 +114,7 @@ class _MonOffre extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = plans.current;
-    final offre = c.plan == null ? null : plans.offers.where((o) => o.code == c.plan).firstOrNull;
-    final pastille = c.team
-        ? null
-        : c.free
-            ? l10n.safeboxSubscriptionFreePrice
-            : offre == null
-                ? null
-                : '${safeboxPlanPrice(l10n, offre)} ${safeboxPlanPeriod(l10n, offre.durationMonths)}';
+    final pastille = c.free && !c.team ? l10n.safeboxSubscriptionFreePrice : null;
     const blanc = Colors.white;
     final inclus = [
       l10n.safeboxSubscriptionSpace(formatBytes(c.quotaBytes, l10n)),
@@ -284,8 +261,8 @@ class _ToutesLesOffres extends StatelessWidget {
         name: l10n.safeboxSubscriptionFreeName,
         detail: l10n.safeboxSubscriptionOffer(
             formatBytes(plans.freeQuotaBytes, l10n), formatBytes(plans.freeMaxFileBytes, l10n)),
-        price: l10n.safeboxSubscriptionFreePrice,
-        period: null,
+        c8x: formatBytes(safeboxC8xBytes(plans.freeQuotaBytes), l10n),
+        badge: l10n.safeboxSubscriptionFreeMonths,
         mine: c.free && !c.team,
         recommended: false,
       ),
@@ -294,8 +271,7 @@ class _ToutesLesOffres extends StatelessWidget {
           name: safeboxLocalizedName(o.names, l10n.localeName) ?? o.code,
           detail: l10n.safeboxSubscriptionOffer(
               formatBytes(o.safeboxBytes ?? plans.freeQuotaBytes, l10n), formatBytes(o.maxFileBytes, l10n)),
-          price: safeboxPlanPrice(l10n, o),
-          period: safeboxPlanPeriod(l10n, o.durationMonths),
+          c8x: formatBytes(safeboxC8xBytes(o.safeboxBytes ?? plans.freeQuotaBytes), l10n),
           mine: o.code == c.plan,
           recommended: o.recommended,
         ),
@@ -319,16 +295,18 @@ class _LigneOffre extends StatelessWidget {
   const _LigneOffre({
     required this.name,
     required this.detail,
-    required this.price,
-    required this.period,
+    required this.c8x,
     required this.mine,
     required this.recommended,
+    this.badge,
   });
 
   final String name;
   final String detail;
-  final String price;
-  final String? period;
+
+  /// « 200 Go » : le stockage C8x de l'offre.
+  final String c8x;
+  final String? badge;
   final bool mine;
   final bool recommended;
 
@@ -360,6 +338,8 @@ class _LigneOffre extends StatelessWidget {
                           color: mine ? context.colors.primary : null,
                         )),
                     if (mine) pastille(l10n.safeboxSubscriptionYourPlanBadge, context.colors.primary, Colors.white),
+                    if (badge != null)
+                      pastille(badge!, context.semantic.surfaceMuted, context.colors.onSurfaceVariant),
                     if (recommended && !mine)
                       pastille(l10n.safeboxSubscriptionRecommended, const Color(0xFFFDECEA), const Color(0xFFB3261E)),
                   ],
@@ -373,9 +353,9 @@ class _LigneOffre extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text(price, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-              if (period != null)
-                Text(period!, style: context.text.labelSmall?.copyWith(color: context.colors.onSurfaceVariant)),
+              Text(c8x, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+              Text(l10n.safeboxSubscriptionC8x,
+                  style: context.text.labelSmall?.copyWith(color: context.colors.onSurfaceVariant)),
             ],
           ),
         ],

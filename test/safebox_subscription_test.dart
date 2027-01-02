@@ -26,9 +26,11 @@ void main() {
         'price': prix, 'currency': 'XAF', 'durationMonths': 12, 'recommended': recommande,
       };
   final offres = [
-    offre('impulsion', 'Impulsion', 25, 1, 3500),
-    offre('plus', 'Plus', 50, 2, 6000),
-    offre('confort', 'Confort', 100, 5, 10000, recommande: true),
+    // La grille officielle (02/01/2027).
+    offre('impulsion', 'Impulsion', 25, 1, 3800),
+    offre('plus', 'Essentiel', 50, 2, 6500),
+    offre('confort', 'Confort', 100, 4, 12000, recommande: true),
+    offre('elite', 'Elite', 200, 5, 20000),
   ];
   Map<String, dynamic> reponse(Map<String, dynamic> actuelle) => {
         'current': actuelle,
@@ -40,13 +42,13 @@ void main() {
     'monthlyBytes': 3 * go, 'endsAt': null, 'autoRenew': false,
   });
   Map<String, dynamic> abonne(DateTime fin, {bool renouvele = false}) => reponse({
-        'plan': 'plus', 'name': {'fr': 'Plus'}, 'free': false, 'team': false, 'quotaBytes': 50 * go,
+        'plan': 'plus', 'name': {'fr': 'Essentiel'}, 'free': false, 'team': false, 'quotaBytes': 50 * go,
         'maxFileBytes': 2 * go, 'monthlyBytes': 150 * go, 'endsAt': fin.toUtc().toIso8601String(), 'autoRenew': renouvele,
       });
 
   Future<SafeboxController> monter(WidgetTester tester, Map<String, dynamic> plans) async {
     SharedPreferences.setMockInitialValues({});
-    tester.view.physicalSize = const Size(1080, 2600);
+    tester.view.physicalSize = const Size(1080, 3200);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
     final c = SafeboxController(api: TalkyApiClient(client: MockClient((req) async {
@@ -91,8 +93,8 @@ void main() {
     expect(p.current.plan, 'plus');
     expect(p.current.free, isFalse);
     expect(p.freeQuotaBytes, go);
-    expect(p.offers.map((o) => o.code), ['impulsion', 'plus', 'confort']);
-    expect(p.offers.last.recommended, isTrue);
+    expect(p.offers.map((o) => o.code), ['impulsion', 'plus', 'confort', 'elite']);
+    expect(p.offers[2].recommended, isTrue);
     expect(safeboxLocalizedName({'fr': 'Élite', 'en': 'Elite'}, 'en'), 'Elite');
     expect(safeboxLocalizedName({'fr': 'Élite'}, 'zh'), 'Élite', reason: 'repli en français');
     expect(safeboxLocalizedName(null, 'fr'), isNull);
@@ -104,11 +106,21 @@ void main() {
     expect(find.text(fr.safeboxSubscriptionFreeName), findsNWidgets(2), reason: 'en haut, et dans la liste');
     expect(find.text(fr.safeboxSubscriptionYourPlanBadge), findsNWidgets(2), reason: 'l\'intitulé du haut et la pastille de la liste');
     expect(find.textContaining('300'), findsWidgets);
-    for (final nom in ['Impulsion', 'Plus', 'Confort']) {
+    for (final nom in ['Impulsion', 'Essentiel', 'Confort', 'Elite']) {
       expect(find.text(nom), findsOneWidget);
     }
     expect(find.text(fr.safeboxSubscriptionRecommended), findsOneWidget);
-    expect(find.text(fr.safeboxSubscriptionPayment), findsOneWidget);
+    expect(find.textContaining(fr.safeboxSubscriptionPayment), findsOneWidget);
+    // À la place des prix, le stockage C8x de la grille ; aucun prix nulle
+    // part, et l'adresse du site en texte simple (règles de Google Play).
+    for (final volume in ['8 Go', '200 Go', '400 Go', '800 Go', '1,56 To']) {
+      expect(find.text(volume), findsOneWidget, reason: volume);
+    }
+    expect(find.text(fr.safeboxSubscriptionC8x), findsNWidgets(5));
+    expect(find.text(fr.safeboxSubscriptionFreeMonths), findsOneWidget);
+    expect(find.textContaining('alanyabox.com'), findsOneWidget);
+    expect(find.textContaining('FCFA'), findsNothing);
+    expect(find.textContaining(RegExp(r'3.?800|6.?500|12.?000|20.?000')), findsNothing);
     // Aucune offre n'est un bouton.
     expect(find.byType(InkWell).evaluate().where((e) => (e.widget as InkWell).onTap != null), isEmpty);
     expect(tester.takeException(), isNull);
@@ -118,6 +130,7 @@ void main() {
     await monter(tester, abonne(DateTime.now().add(const Duration(days: 60))));
     expect(find.text(fr.safeboxSubscriptionYourPlanBadge), findsNWidgets(2), reason: 'l\'intitulé du haut et la pastille de la liste');
     expect(find.textContaining('Valable jusqu'), findsOneWidget);
+    expect(find.textContaining('FCFA'), findsNothing);
     expect(find.textContaining('Se termine'), findsNothing);
     expect(tester.takeException(), isNull);
   });

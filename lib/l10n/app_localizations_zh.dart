@@ -10088,23 +10088,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get safeboxSubscriptionRecommended => '推荐';
 
   @override
-  String get safeboxSubscriptionPerYear => '每年';
+  String get safeboxSubscriptionPayment => '订阅按年计费。您可以在我们的网站上订阅：alanyabox.com';
 
   @override
-  String get safeboxSubscriptionPerMonth => '每月';
+  String get safeboxSubscriptionC8x => 'C8x 存储';
 
   @override
-  String safeboxSubscriptionPerMonths(int months) {
-    return '$months 个月';
-  }
+  String get safeboxSubscriptionC8xExplain =>
+      'C8x 存储是指您可以存入 AlanyaBox 的照片和视频的估计容量：C8x 压缩平均将其大小缩小到八分之一。';
 
   @override
-  String safeboxSubscriptionPrice(String amount) {
-    return '$amount 非洲法郎';
-  }
+  String get safeboxSubscriptionFreeMonths => '免费 3 个月';
 
   @override
-  String get safeboxSubscriptionPayment => '订阅按年计费。您可以在我们的网站上订阅。';
+  String get safeboxC8xHomeNote =>
+      'C8x 存储：您的照片和视频平均只占原来八分之一的空间，视文件而定最高可缩小 17 倍，并保持出色的画质。';
 
   @override
   String safeboxSubscriptionEndsSoonTitle(String plan, String when) {

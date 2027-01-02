@@ -115,15 +115,15 @@ Map<String, dynamic> _offres({int? finDans}) => {
       'current': finDans == null
           ? {'plan': null, 'free': true, 'team': false, 'quotaBytes': 1024 * _mo, 'maxFileBytes': 300 * _mo,
               'monthlyBytes': 3072 * _mo, 'endsAt': null, 'autoRenew': false}
-          : {'plan': 'plus', 'name': {'fr': 'Plus'}, 'free': false, 'team': false, 'quotaBytes': 51200 * _mo,
+          : {'plan': 'plus', 'name': {'fr': 'Essentiel'}, 'free': false, 'team': false, 'quotaBytes': 51200 * _mo,
               'maxFileBytes': 2048 * _mo, 'monthlyBytes': 153600 * _mo,
               'endsAt': DateTime.now().add(Duration(days: finDans)).toUtc().toIso8601String(), 'autoRenew': false},
       'free': {'quotaBytes': 1024 * _mo, 'maxFileBytes': 300 * _mo},
       'plans': [
         for (final (code, nom, go, fichier, prix, reco) in [
-          ('impulsion', 'Impulsion', 25, 1, 3500, false),
-          ('plus', 'Plus', 50, 2, 6000, false),
-          ('confort', 'Confort', 100, 5, 10000, true),
+          ('impulsion', 'Impulsion', 25, 1, 3800, false),
+          ('plus', 'Essentiel', 50, 2, 6500, false),
+          ('confort', 'Confort', 100, 4, 12000, true),
         ])
           {'code': code, 'name': {'fr': nom}, 'safeboxBytes': go * 1024 * _mo, 'maxFileBytes': fichier * 1024 * _mo,
             'price': prix, 'currency': 'XAF', 'durationMonths': 12, 'recommended': reco},
@@ -214,11 +214,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text(fr.subscriptionFreeName), findsNWidgets(2));
-      for (final nom in ['Impulsion', 'Plus', 'Confort']) {
+      for (final nom in ['Impulsion', 'Essentiel', 'Confort']) {
         expect(find.text(nom), findsOneWidget);
       }
       expect(find.text(fr.subscriptionRecommended), findsOneWidget);
-      expect(find.text(fr.subscriptionPayment), findsOneWidget);
+      expect(find.textContaining(fr.subscriptionPayment), findsOneWidget);
+      expect(find.text('200 Go'), findsOneWidget, reason: 'stockage C8x d\'Impulsion (25 Go)');
+      expect(find.textContaining('FCFA'), findsNothing);
       await demonter(tester);
     });
   }

@@ -127,6 +127,10 @@ void main() {
     expect(find.byWidgetPredicate((w) => w is ListView && w.scrollDirection == Axis.horizontal), findsNothing,
         reason: 'plus de liste qui défile de côté');
     expect(tester.takeException(), isNull);
+    // Sous la corbeille, tout en bas : ce que fait le stockage C8x.
+    await tester.dragUntilVisible(find.text(fr.safeboxC8xHomeNote), find.byType(Scrollable).first, const Offset(0, -300));
+    expect(tester.getTopLeft(find.text(fr.safeboxC8xHomeNote)).dy, greaterThan(tester.getBottomLeft(find.text(fr.safeboxTrash)).dy));
+    expect(tester.takeException(), isNull);
     await demonter(tester, c);
   });
 

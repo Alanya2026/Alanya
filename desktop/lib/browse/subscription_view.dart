@@ -1,7 +1,8 @@
 // « Mon abonnement » sur ordinateur (lot 3, 22/12/2026) : à gauche mon offre
 // et ce que mon coffre a vraiment, avec la fin de la période (rappel orange
-// les 7 derniers jours) ; à droite toutes les offres, montrées sans bouton ;
-// une phrase sur le paiement. Tout vient de GET /api/safebox/plans.
+// les 7 derniers jours) ; à droite toutes les offres, sans bouton ni prix,
+// avec leur « stockage C8x » (grille officielle du 02/01/2027) ; dessous, où
+// souscrire. Tout vient de GET /api/safebox/plans.
 
 import 'package:alanya_safebox/alanya_safebox.dart';
 import 'package:flutter/material.dart';
@@ -18,22 +19,6 @@ String currentPlanName(AppLocalizations l, SafeboxCurrentPlan c) {
   if (c.free) return l.subscriptionFreeName;
   return safeboxLocalizedName(c.names, l.localeName) ?? c.plan ?? '';
 }
-
-String _prix(AppLocalizations l, SafeboxPlanOffer o) {
-  String montant;
-  try {
-    montant = NumberFormat.decimalPattern(l.localeName).format(o.price);
-  } catch (_) {
-    montant = '${o.price}';
-  }
-  return o.currency == 'XAF' ? l.subscriptionPrice(montant) : '$montant ${o.currency}';
-}
-
-String _periode(AppLocalizations l, int mois) => switch (mois) {
-      12 => l.subscriptionPerYear,
-      1 => l.subscriptionPerMonth,
-      _ => l.subscriptionPerMonths(mois),
-    };
 
 class SubscriptionView extends StatefulWidget {
   const SubscriptionView({super.key});
@@ -83,7 +68,7 @@ class _SubscriptionViewState extends State<SubscriptionView> {
                     ),
                     _ToutesLesOffres(plans: p),
                     const SizedBox(height: 12),
-                    Text(l.subscriptionPayment, style: const TextStyle(fontSize: 13, color: Palette.muted)),
+                    Text('${l.subscriptionC8xExplain}\n\n${l.subscriptionPayment}', style: const TextStyle(fontSize: 13, color: Palette.muted)),
                   ]);
                   if (c.maxWidth < 860) {
                     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [gauche, const SizedBox(height: 24), droite]);
@@ -111,14 +96,7 @@ class _MonOffre extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = context.l;
     final c = plans.current;
-    final offre = c.plan == null ? null : plans.offers.where((o) => o.code == c.plan).firstOrNull;
-    final pastille = c.team
-        ? null
-        : c.free
-            ? l.subscriptionFreePrice
-            : offre == null
-                ? null
-                : '${_prix(l, offre)} ${_periode(l, offre.durationMonths)}';
+    final pastille = c.free && !c.team ? l.subscriptionFreePrice : null;
     final inclus = [
       l.subscriptionSpace(formatBytes(context, c.quotaBytes)),
       l.subscriptionMaxFile(formatBytes(context, c.maxFileBytes)),
@@ -237,8 +215,8 @@ class _ToutesLesOffres extends StatelessWidget {
       _Ligne(
         name: l.subscriptionFreeName,
         detail: l.subscriptionOffer(formatBytes(context, plans.freeQuotaBytes), formatBytes(context, plans.freeMaxFileBytes)),
-        price: l.subscriptionFreePrice,
-        period: null,
+        c8x: formatBytes(context, safeboxC8xBytes(plans.freeQuotaBytes)),
+        badge: l.subscriptionFreeMonths,
         mine: c.free && !c.team,
         recommended: false,
       ),
@@ -247,8 +225,7 @@ class _ToutesLesOffres extends StatelessWidget {
           name: safeboxLocalizedName(o.names, l.localeName) ?? o.code,
           detail: l.subscriptionOffer(
               formatBytes(context, o.safeboxBytes ?? plans.freeQuotaBytes), formatBytes(context, o.maxFileBytes)),
-          price: _prix(l, o),
-          period: _periode(l, o.durationMonths),
+          c8x: formatBytes(context, safeboxC8xBytes(o.safeboxBytes ?? plans.freeQuotaBytes)),
           mine: o.code == c.plan,
           recommended: o.recommended,
         ),
@@ -269,16 +246,18 @@ class _Ligne extends StatelessWidget {
   const _Ligne({
     required this.name,
     required this.detail,
-    required this.price,
-    required this.period,
+    required this.c8x,
     required this.mine,
     required this.recommended,
+    this.badge,
   });
 
   final String name;
   final String detail;
-  final String price;
-  final String? period;
+
+  /// « 200 Go » : le stockage C8x de l'offre.
+  final String c8x;
+  final String? badge;
   final bool mine;
   final bool recommended;
 
@@ -300,6 +279,7 @@ class _Ligne extends StatelessWidget {
               Text(name,
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: mine ? kHero : Palette.text)),
               if (mine) pastille(l.subscriptionYourPlan, kHero, Colors.white),
+              if (badge != null) pastille(badge!, Palette.background, Palette.muted),
               if (recommended && !mine) pastille(l.subscriptionRecommended, const Color(0xFFFDECEA), Palette.danger),
             ]),
             const SizedBox(height: 3),
@@ -308,8 +288,8 @@ class _Ligne extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-          Text(price, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          if (period != null) Text(period!, style: const TextStyle(fontSize: 12, color: Palette.muted)),
+          Text(c8x, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+          Text(l.subscriptionC8x, style: const TextStyle(fontSize: 12, color: Palette.muted)),
         ]),
       ]),
     );

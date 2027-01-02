@@ -10809,24 +10809,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get safeboxSubscriptionRecommended => 'Recommandé';
 
   @override
-  String get safeboxSubscriptionPerYear => 'par an';
-
-  @override
-  String get safeboxSubscriptionPerMonth => 'par mois';
-
-  @override
-  String safeboxSubscriptionPerMonths(int months) {
-    return 'pour $months mois';
-  }
-
-  @override
-  String safeboxSubscriptionPrice(String amount) {
-    return '$amount FCFA';
-  }
-
-  @override
   String get safeboxSubscriptionPayment =>
-      'L\'abonnement est annuel. Vous pouvez le souscrire sur notre site web.';
+      'L\'abonnement est annuel. Vous pouvez le souscrire sur notre site web : alanyabox.com';
+
+  @override
+  String get safeboxSubscriptionC8x => 'Stockage C8x';
+
+  @override
+  String get safeboxSubscriptionC8xExplain =>
+      'Le stockage C8x est le volume estimé de photos et de vidéos que vous pouvez confier à AlanyaBox : la compression C8x divise leur taille par 8 en moyenne.';
+
+  @override
+  String get safeboxSubscriptionFreeMonths => 'Gratuit 3 mois';
+
+  @override
+  String get safeboxC8xHomeNote =>
+      'Stockage C8x : vos photos et vidéos prennent en moyenne 8 fois moins de place, et jusqu\'à 17 fois selon les fichiers, avec une excellente qualité visuelle.';
 
   @override
   String safeboxSubscriptionEndsSoonTitle(String plan, String when) {

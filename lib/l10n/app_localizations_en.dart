@@ -10695,24 +10695,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get safeboxSubscriptionRecommended => 'Recommended';
 
   @override
-  String get safeboxSubscriptionPerYear => 'per year';
-
-  @override
-  String get safeboxSubscriptionPerMonth => 'per month';
-
-  @override
-  String safeboxSubscriptionPerMonths(int months) {
-    return 'for $months months';
-  }
-
-  @override
-  String safeboxSubscriptionPrice(String amount) {
-    return '$amount FCFA';
-  }
-
-  @override
   String get safeboxSubscriptionPayment =>
-      'The subscription is yearly. You can subscribe on our website.';
+      'The subscription is yearly. You can subscribe on our website: alanyabox.com';
+
+  @override
+  String get safeboxSubscriptionC8x => 'C8x storage';
+
+  @override
+  String get safeboxSubscriptionC8xExplain =>
+      'C8x storage is the estimated amount of photos and videos you can entrust to AlanyaBox: C8x compression makes them 8 times smaller on average.';
+
+  @override
+  String get safeboxSubscriptionFreeMonths => 'Free for 3 months';
+
+  @override
+  String get safeboxC8xHomeNote =>
+      'C8x storage: your photos and videos take up 8 times less space on average, and up to 17 times less depending on the files, with excellent visual quality.';
 
   @override
   String safeboxSubscriptionEndsSoonTitle(String plan, String when) {

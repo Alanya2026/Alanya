@@ -1047,7 +1047,7 @@ class _LignesBas extends StatelessWidget {
     final l10n = context.l10n;
     final c = context.watch<SafeboxController>();
     final corbeille = c.overview?.quota.trashBytes ?? 0;
-    return SafeboxRowGroup(
+    final groupe = SafeboxRowGroup(
       rows: [
         SafeboxRow(
           icon: Icons.cleaning_services_outlined,
@@ -1070,6 +1070,17 @@ class _LignesBas extends StatelessWidget {
             await Navigator.push(context, MaterialPageRoute(builder: (_) => const SafeboxTrashScreen()));
             if (context.mounted) await c.refreshOverview();
           },
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        groupe,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(AppSpacing.xl, AppSpacing.xs, AppSpacing.xl, AppSpacing.md),
+          child: Text(l10n.safeboxC8xHomeNote,
+              style: context.text.bodySmall?.copyWith(color: context.colors.onSurfaceVariant, height: 1.4)),
         ),
       ],
     );

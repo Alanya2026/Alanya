@@ -328,6 +328,11 @@ Map<String, String>? _noms(dynamic v) {
 }
 
 /// Une offre en vente (« Mon abonnement », 22/12/2026) : montrée, pas achetée.
+/// « Stockage C8x » de la grille officielle (02/01/2027) : le volume estimé de
+/// photos et de vidéos que l'on peut confier à un coffre de [spaceBytes]. La
+/// compression C8x divise leur taille par 8 en moyenne : 25 Go ≈ 200 Go.
+int safeboxC8xBytes(int spaceBytes) => spaceBytes * 8;
+
 class SafeboxPlanOffer {
   const SafeboxPlanOffer({
     required this.code,

@@ -1483,24 +1483,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get subscriptionRecommended => 'Recommandé';
 
   @override
-  String get subscriptionPerYear => 'par an';
-
-  @override
-  String get subscriptionPerMonth => 'par mois';
-
-  @override
-  String subscriptionPerMonths(int months) {
-    return 'pour $months mois';
-  }
-
-  @override
-  String subscriptionPrice(String amount) {
-    return '$amount FCFA';
-  }
-
-  @override
   String get subscriptionPayment =>
-      'L\'abonnement est annuel. Vous pouvez le souscrire sur notre site web.';
+      'L\'abonnement est annuel. Vous pouvez le souscrire sur notre site web : alanyabox.com';
+
+  @override
+  String get subscriptionC8x => 'Stockage C8x';
+
+  @override
+  String get subscriptionC8xExplain =>
+      'Le stockage C8x est le volume estimé de photos et de vidéos que vous pouvez confier à AlanyaBox : la compression C8x divise leur taille par 8 en moyenne.';
+
+  @override
+  String get subscriptionFreeMonths => 'Gratuit 3 mois';
 
   @override
   String get usageThisMonth => 'Ce mois-ci, vous avez téléchargé';

@@ -2144,35 +2144,29 @@ abstract class AppLocalizations {
   /// **'Recommandé'**
   String get subscriptionRecommended;
 
-  /// No description provided for @subscriptionPerYear.
-  ///
-  /// In fr, this message translates to:
-  /// **'par an'**
-  String get subscriptionPerYear;
-
-  /// No description provided for @subscriptionPerMonth.
-  ///
-  /// In fr, this message translates to:
-  /// **'par mois'**
-  String get subscriptionPerMonth;
-
-  /// No description provided for @subscriptionPerMonths.
-  ///
-  /// In fr, this message translates to:
-  /// **'pour {months} mois'**
-  String subscriptionPerMonths(int months);
-
-  /// No description provided for @subscriptionPrice.
-  ///
-  /// In fr, this message translates to:
-  /// **'{amount} FCFA'**
-  String subscriptionPrice(String amount);
-
   /// No description provided for @subscriptionPayment.
   ///
   /// In fr, this message translates to:
-  /// **'L\'abonnement est annuel. Vous pouvez le souscrire sur notre site web.'**
+  /// **'L\'abonnement est annuel. Vous pouvez le souscrire sur notre site web : alanyabox.com'**
   String get subscriptionPayment;
+
+  /// No description provided for @subscriptionC8x.
+  ///
+  /// In fr, this message translates to:
+  /// **'Stockage C8x'**
+  String get subscriptionC8x;
+
+  /// No description provided for @subscriptionC8xExplain.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le stockage C8x est le volume estimé de photos et de vidéos que vous pouvez confier à AlanyaBox : la compression C8x divise leur taille par 8 en moyenne.'**
+  String get subscriptionC8xExplain;
+
+  /// No description provided for @subscriptionFreeMonths.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gratuit 3 mois'**
+  String get subscriptionFreeMonths;
 
   /// No description provided for @usageThisMonth.
   ///

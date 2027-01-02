@@ -17794,35 +17794,35 @@ abstract class AppLocalizations {
   /// **'Recommandé'**
   String get safeboxSubscriptionRecommended;
 
-  /// No description provided for @safeboxSubscriptionPerYear.
-  ///
-  /// In fr, this message translates to:
-  /// **'par an'**
-  String get safeboxSubscriptionPerYear;
-
-  /// No description provided for @safeboxSubscriptionPerMonth.
-  ///
-  /// In fr, this message translates to:
-  /// **'par mois'**
-  String get safeboxSubscriptionPerMonth;
-
-  /// No description provided for @safeboxSubscriptionPerMonths.
-  ///
-  /// In fr, this message translates to:
-  /// **'pour {months} mois'**
-  String safeboxSubscriptionPerMonths(int months);
-
-  /// No description provided for @safeboxSubscriptionPrice.
-  ///
-  /// In fr, this message translates to:
-  /// **'{amount} FCFA'**
-  String safeboxSubscriptionPrice(String amount);
-
   /// No description provided for @safeboxSubscriptionPayment.
   ///
   /// In fr, this message translates to:
-  /// **'L\'abonnement est annuel. Vous pouvez le souscrire sur notre site web.'**
+  /// **'L\'abonnement est annuel. Vous pouvez le souscrire sur notre site web : alanyabox.com'**
   String get safeboxSubscriptionPayment;
+
+  /// No description provided for @safeboxSubscriptionC8x.
+  ///
+  /// In fr, this message translates to:
+  /// **'Stockage C8x'**
+  String get safeboxSubscriptionC8x;
+
+  /// No description provided for @safeboxSubscriptionC8xExplain.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le stockage C8x est le volume estimé de photos et de vidéos que vous pouvez confier à AlanyaBox : la compression C8x divise leur taille par 8 en moyenne.'**
+  String get safeboxSubscriptionC8xExplain;
+
+  /// No description provided for @safeboxSubscriptionFreeMonths.
+  ///
+  /// In fr, this message translates to:
+  /// **'Gratuit 3 mois'**
+  String get safeboxSubscriptionFreeMonths;
+
+  /// No description provided for @safeboxC8xHomeNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Stockage C8x : vos photos et vidéos prennent en moyenne 8 fois moins de place, et jusqu\'à 17 fois selon les fichiers, avec une excellente qualité visuelle.'**
+  String get safeboxC8xHomeNote;
 
   /// No description provided for @safeboxSubscriptionEndsSoonTitle.
   ///
