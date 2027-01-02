@@ -2171,7 +2171,7 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionPayment.
   ///
   /// In fr, this message translates to:
-  /// **'Paiement une fois par an, par Mobile Money.'**
+  /// **'L\'abonnement est annuel. Vous pouvez le souscrire sur notre site web.'**
   String get subscriptionPayment;
 
   /// No description provided for @usageThisMonth.

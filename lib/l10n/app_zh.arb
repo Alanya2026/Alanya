@@ -3140,7 +3140,7 @@
   "safeboxSubscriptionPerMonth": "每月",
   "safeboxSubscriptionPerMonths": "{months} 个月",
   "safeboxSubscriptionPrice": "{amount} 非洲法郎",
-  "safeboxSubscriptionPayment": "每年通过 Mobile Money 付款一次。",
+  "safeboxSubscriptionPayment": "订阅按年计费。您可以在我们的网站上订阅。",
   "safeboxSubscriptionEndsSoonTitle": "{plan}：{when}",
   "safeboxNoSaveTitle": "禁止保存",
   "safeboxNoSaveHint": "成员可以查看，但不能把文件保留到自己的保险箱，也不能把照片和视频保存到设备上。发送后无法更改此选项。",

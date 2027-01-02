@@ -347,7 +347,7 @@
   "subscriptionPerMonth": "per month",
   "subscriptionPerMonths": "for {months} months",
   "subscriptionPrice": "{amount} FCFA",
-  "subscriptionPayment": "Paid once a year, by Mobile Money.",
+  "subscriptionPayment": "The subscription is yearly. You can subscribe on our website.",
   "usageThisMonth": "This month, you've downloaded",
   "usageNoLimit": "no limit",
   "usageOfAllowed": "of the {total} allowed",

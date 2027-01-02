@@ -1500,7 +1500,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get subscriptionPayment =>
-      'Paiement une fois par an, par Mobile Money.';
+      'L\'abonnement est annuel. Vous pouvez le souscrire sur notre site web.';
 
   @override
   String get usageThisMonth => 'Ce mois-ci, vous avez téléchargé';

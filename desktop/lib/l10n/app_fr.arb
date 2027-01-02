@@ -892,7 +892,7 @@
   "@subscriptionPerMonths": {"placeholders": {"months": {"type": "int"}}},
   "subscriptionPrice": "{amount} FCFA",
   "@subscriptionPrice": {"placeholders": {"amount": {"type": "String"}}},
-  "subscriptionPayment": "Paiement une fois par an, par Mobile Money.",
+  "subscriptionPayment": "L'abonnement est annuel. Vous pouvez le souscrire sur notre site web.",
   "usageThisMonth": "Ce mois-ci, vous avez téléchargé",
   "usageNoLimit": "sans limite",
   "usageOfAllowed": "sur les {total} permis",

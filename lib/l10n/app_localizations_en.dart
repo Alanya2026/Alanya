@@ -10709,7 +10709,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get safeboxSubscriptionPayment => 'Paid once a year, by Mobile Money.';
+  String get safeboxSubscriptionPayment =>
+      'The subscription is yearly. You can subscribe on our website.';
 
   @override
   String safeboxSubscriptionEndsSoonTitle(String plan, String when) {

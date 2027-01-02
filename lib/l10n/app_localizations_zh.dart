@@ -10100,7 +10100,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get safeboxSubscriptionPayment => '每年通过 Mobile Money 付款一次。';
+  String get safeboxSubscriptionPayment => '订阅按年计费。您可以在我们的网站上订阅。';
 
   @override
   String safeboxSubscriptionEndsSoonTitle(String plan, String when) {

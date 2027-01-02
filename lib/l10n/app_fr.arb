@@ -5267,7 +5267,7 @@
   "@safeboxSubscriptionPerMonths": {"placeholders": {"months": {"type": "int"}}},
   "safeboxSubscriptionPrice": "{amount} FCFA",
   "@safeboxSubscriptionPrice": {"placeholders": {"amount": {"type": "String"}}},
-  "safeboxSubscriptionPayment": "Paiement une fois par an, par Mobile Money.",
+  "safeboxSubscriptionPayment": "L'abonnement est annuel. Vous pouvez le souscrire sur notre site web.",
   "safeboxSubscriptionEndsSoonTitle": "{plan} : {when}",
   "@safeboxSubscriptionEndsSoonTitle": {"placeholders": {"plan": {"type": "String"}, "when": {"type": "String"}}},
   "safeboxNoSaveTitle": "Empêcher l'enregistrement",

@@ -17821,7 +17821,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxSubscriptionPayment.
   ///
   /// In fr, this message translates to:
-  /// **'Paiement une fois par an, par Mobile Money.'**
+  /// **'L\'abonnement est annuel. Vous pouvez le souscrire sur notre site web.'**
   String get safeboxSubscriptionPayment;
 
   /// No description provided for @safeboxSubscriptionEndsSoonTitle.

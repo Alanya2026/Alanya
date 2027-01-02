@@ -4221,7 +4221,7 @@
   "safeboxSubscriptionPerMonth": "per month",
   "safeboxSubscriptionPerMonths": "for {months} months",
   "safeboxSubscriptionPrice": "{amount} FCFA",
-  "safeboxSubscriptionPayment": "Paid once a year, by Mobile Money.",
+  "safeboxSubscriptionPayment": "The subscription is yearly. You can subscribe on our website.",
   "safeboxSubscriptionEndsSoonTitle": "{plan}: {when}",
   "safeboxNoSaveTitle": "Prevent saving",
   "safeboxNoSaveHint": "Members will be able to view, but not keep the files in their SafeBox or save the photos and videos on their device. This choice can't be changed after sending.",
