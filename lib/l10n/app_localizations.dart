@@ -151,7 +151,7 @@ abstract class AppLocalizations {
   /// No description provided for @loginSubtitle.
   ///
   /// In fr, this message translates to:
-  /// **'Connectez-vous pour continuer vers Alanya'**
+  /// **'Connectez-vous pour continuer vers AlanyaBox'**
   String get loginSubtitle;
 
   /// No description provided for @loginPasswordHint.
@@ -193,7 +193,7 @@ abstract class AppLocalizations {
   /// No description provided for @signupSubtitle.
   ///
   /// In fr, this message translates to:
-  /// **'Rejoignez la communauté Alanya'**
+  /// **'Rejoignez la communauté AlanyaBox'**
   String get signupSubtitle;
 
   /// No description provided for @signupNameHint.
@@ -661,7 +661,7 @@ abstract class AppLocalizations {
   /// No description provided for @ringtoneSyncInfoBody.
   ///
   /// In fr, this message translates to:
-  /// **'Cette sonnerie est enregistrée sur cet appareil uniquement : le fichier audio n\'est jamais envoyé sur nos serveurs.\n\nPour l\'entendre aussi sur vos autres appareils, importez-y le même fichier audio. Alanya reconnaît un fichier à son contenu, pas à son nom : un fichier différent portant le même nom ne sera pas reconnu.\n\nEn attendant, vos autres appareils jouent leur son habituel — votre choix, lui, est conservé, et la sonnerie revient dès que le fichier y est importé.'**
+  /// **'Cette sonnerie est enregistrée sur cet appareil uniquement : le fichier audio n\'est jamais envoyé sur nos serveurs.\n\nPour l\'entendre aussi sur vos autres appareils, importez-y le même fichier audio. AlanyaBox reconnaît un fichier à son contenu, pas à son nom : un fichier différent portant le même nom ne sera pas reconnu.\n\nEn attendant, vos autres appareils jouent leur son habituel — votre choix, lui, est conservé, et la sonnerie revient dès que le fichier y est importé.'**
   String get ringtoneSyncInfoBody;
 
   /// No description provided for @ringtoneSyncInfoTooltip.
@@ -1471,7 +1471,7 @@ abstract class AppLocalizations {
   /// No description provided for @searchByNameUsernameOrPhone.
   ///
   /// In fr, this message translates to:
-  /// **'Rechercher par nom, pseudo ou ID Alanya…'**
+  /// **'Rechercher par nom, pseudo ou ID AlanyaBox…'**
   String get searchByNameUsernameOrPhone;
 
   /// No description provided for @assignAReservedNumberOptional.
@@ -1777,7 +1777,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneAlanyaPhone.
   ///
   /// In fr, this message translates to:
-  /// **'ID Alanya'**
+  /// **'ID AlanyaBox'**
   String get phoneAlanyaPhone;
 
   /// No description provided for @noOtherMembersToCall.
@@ -2191,7 +2191,7 @@ abstract class AppLocalizations {
   /// No description provided for @alanyaNumberRequired.
   ///
   /// In fr, this message translates to:
-  /// **'ID Alanya requis'**
+  /// **'ID AlanyaBox requis'**
   String get alanyaNumberRequired;
 
   /// No description provided for @selectACountry.
@@ -2659,7 +2659,7 @@ abstract class AppLocalizations {
   /// No description provided for @alanyaPhone.
   ///
   /// In fr, this message translates to:
-  /// **'ID Alanya'**
+  /// **'ID AlanyaBox'**
   String get alanyaPhone;
 
   /// No description provided for @deletedMessage.
@@ -3493,7 +3493,7 @@ abstract class AppLocalizations {
   /// No description provided for @shareToConversation.
   ///
   /// In fr, this message translates to:
-  /// **'Envoyer via Alanya'**
+  /// **'Envoyer via AlanyaBox'**
   String get shareToConversation;
 
   /// No description provided for @sharedContentSent.
@@ -3631,13 +3631,13 @@ abstract class AppLocalizations {
   /// No description provided for @sensitiveViewedBy.
   ///
   /// In fr, this message translates to:
-  /// **'Consulté par Alanya {numero} · {appareil} · {date}'**
+  /// **'Consulté par AlanyaBox {numero} · {appareil} · {date}'**
   String sensitiveViewedBy(String numero, String appareil, String date);
 
   /// No description provided for @sensitiveCannotPreview.
   ///
   /// In fr, this message translates to:
-  /// **'Ce document ne s\'ouvre pas dans Alanya. Il reste protégé : seule une copie signée à votre nom peut en sortir.'**
+  /// **'Ce document ne s\'ouvre pas dans AlanyaBox. Il reste protégé : seule une copie signée à votre nom peut en sortir.'**
   String get sensitiveCannotPreview;
 
   /// No description provided for @sensitiveSaveSigned.
@@ -3697,7 +3697,7 @@ abstract class AppLocalizations {
   /// No description provided for @fingerprintCheckIntro.
   ///
   /// In fr, this message translates to:
-  /// **'Chaque copie d\'un document sensible enregistrée hors d\'Alanya porte une empreinte numérique : 32 caractères sur ses bords ou dans ses propriétés. Saisissez-la pour savoir qui l\'a fait sortir. Seules les personnes qui pouvaient voir le document obtiennent une réponse.'**
+  /// **'Chaque copie d\'un document sensible enregistrée hors d\'AlanyaBox porte une empreinte numérique : 32 caractères sur ses bords ou dans ses propriétés. Saisissez-la pour savoir qui l\'a fait sortir. Seules les personnes qui pouvaient voir le document obtiennent une réponse.'**
   String get fingerprintCheckIntro;
 
   /// No description provided for @fingerprintField.
@@ -3811,7 +3811,7 @@ abstract class AppLocalizations {
   /// No description provided for @pdfProtectionIntro.
   ///
   /// In fr, this message translates to:
-  /// **'Ces réglages s\'appliquent à la copie que le destinataire enregistrera hors d\'Alanya. Dans Alanya, le document reste lisible dans la visionneuse protégée.'**
+  /// **'Ces réglages s\'appliquent à la copie que le destinataire enregistrera hors d\'AlanyaBox. Dans AlanyaBox, le document reste lisible dans la visionneuse protégée.'**
   String get pdfProtectionIntro;
 
   /// No description provided for @pdfProtectionAllowPrint.
@@ -3931,7 +3931,7 @@ abstract class AppLocalizations {
   /// No description provided for @sensitivePreviewBanner.
   ///
   /// In fr, this message translates to:
-  /// **'S\'ouvrira seulement dans la visionneuse protégée d\'Alanya. Ni transfert ni partage ; toute copie enregistrée sera signée.'**
+  /// **'S\'ouvrira seulement dans la visionneuse protégée d\'AlanyaBox. Ni transfert ni partage ; toute copie enregistrée sera signée.'**
   String get sensitivePreviewBanner;
 
   /// No description provided for @sensitivePreviewOrdinary.
@@ -3943,7 +3943,7 @@ abstract class AppLocalizations {
   /// No description provided for @pdfProtectionIntroMany.
   ///
   /// In fr, this message translates to:
-  /// **'Ces réglages valent pour les {n} PDF de cet envoi, et s\'appliquent à la copie que le destinataire enregistrera hors d\'Alanya. Dans Alanya, les documents restent lisibles dans la visionneuse protégée.'**
+  /// **'Ces réglages valent pour les {n} PDF de cet envoi, et s\'appliquent à la copie que le destinataire enregistrera hors d\'AlanyaBox. Dans AlanyaBox, les documents restent lisibles dans la visionneuse protégée.'**
   String pdfProtectionIntroMany(int n);
 
   /// No description provided for @comingSoon.
@@ -5959,7 +5959,7 @@ abstract class AppLocalizations {
   /// No description provided for @notifPrefBroadcasts.
   ///
   /// In fr, this message translates to:
-  /// **'Annonces Alanya'**
+  /// **'Annonces AlanyaBox'**
   String get notifPrefBroadcasts;
 
   /// No description provided for @notifPrefSound.
@@ -6535,7 +6535,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountBadgeVerified.
   ///
   /// In fr, this message translates to:
-  /// **'Abonné Alanya Plus'**
+  /// **'Abonné AlanyaBox Plus'**
   String get accountBadgeVerified;
 
   /// No description provided for @accountBadgeBusinessDeclared.
@@ -6553,7 +6553,7 @@ abstract class AppLocalizations {
   /// No description provided for @accountBadgeOfficial.
   ///
   /// In fr, this message translates to:
-  /// **'Compte officiel Alanya'**
+  /// **'Compte officiel AlanyaBox'**
   String get accountBadgeOfficial;
 
   /// No description provided for @mentionAll.
@@ -6619,7 +6619,7 @@ abstract class AppLocalizations {
   /// No description provided for @signupNoEmailWarningBody.
   ///
   /// In fr, this message translates to:
-  /// **'Sans e-mail, vous ne pourrez pas récupérer votre compte si vous oubliez votre ID Alanya ou votre mot de passe.'**
+  /// **'Sans e-mail, vous ne pourrez pas récupérer votre compte si vous oubliez votre ID AlanyaBox ou votre mot de passe.'**
   String get signupNoEmailWarningBody;
 
   /// No description provided for @signupAddEmail.
@@ -7177,7 +7177,7 @@ abstract class AppLocalizations {
   /// No description provided for @qrMyCodeShareLinkHint.
   ///
   /// In fr, this message translates to:
-  /// **'Lien cliquable et Alanya ID'**
+  /// **'Lien cliquable et ID AlanyaBox'**
   String get qrMyCodeShareLinkHint;
 
   /// No description provided for @qrMyCodeShareImage.
@@ -7195,7 +7195,7 @@ abstract class AppLocalizations {
   /// No description provided for @qrMyCodeShareId.
   ///
   /// In fr, this message translates to:
-  /// **'Mon Alanya ID : {id}'**
+  /// **'Mon ID AlanyaBox : {id}'**
   String qrMyCodeShareId(String id);
 
   /// No description provided for @qrMyCodeRegenerate.
@@ -7225,7 +7225,7 @@ abstract class AppLocalizations {
   /// No description provided for @qrMyCodeShareText.
   ///
   /// In fr, this message translates to:
-  /// **'Ajoutez-moi sur Alanya : je suis {name}.'**
+  /// **'Ajoutez-moi sur AlanyaBox : je suis {name}.'**
   String qrMyCodeShareText(String name);
 
   /// No description provided for @qrScanTitle.
@@ -7321,7 +7321,7 @@ abstract class AppLocalizations {
   /// No description provided for @qrScanCameraDenied.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya a besoin d\'accéder à la caméra pour scanner un code.'**
+  /// **'AlanyaBox a besoin d\'accéder à la caméra pour scanner un code.'**
   String get qrScanCameraDenied;
 
   /// No description provided for @qrScanOpenSettings.
@@ -7357,7 +7357,7 @@ abstract class AppLocalizations {
   /// No description provided for @qrScanImportNotAlanya.
   ///
   /// In fr, this message translates to:
-  /// **'Ce code QR n\'est pas un code Alanya.'**
+  /// **'Ce code QR n\'est pas un code AlanyaBox.'**
   String get qrScanImportNotAlanya;
 
   /// No description provided for @qrScanImportFailed.
@@ -7387,7 +7387,7 @@ abstract class AppLocalizations {
   /// No description provided for @qrLoginExplanation.
   ///
   /// In fr, this message translates to:
-  /// **'Ouvrez Alanya sur votre téléphone déjà connecté, allez dans Compte et sécurité, puis scannez ce code.'**
+  /// **'Ouvrez AlanyaBox sur votre téléphone déjà connecté, allez dans Compte et sécurité, puis scannez ce code.'**
   String get qrLoginExplanation;
 
   /// No description provided for @qrLoginDeviceNotTrustedNotice.
@@ -7483,7 +7483,7 @@ abstract class AppLocalizations {
   /// No description provided for @qrApproveDeclaredNotice.
   ///
   /// In fr, this message translates to:
-  /// **'Le nom et la plateforme sont annoncés par l\'appareil qui demande la connexion : ils peuvent être falsifiés. Seule l\'adresse IP est constatée par Alanya.'**
+  /// **'Le nom et la plateforme sont annoncés par l\'appareil qui demande la connexion : ils peuvent être falsifiés. Seule l\'adresse IP est constatée par AlanyaBox.'**
   String get qrApproveDeclaredNotice;
 
   /// No description provided for @qrApproveSecurityWarning.
@@ -7627,7 +7627,7 @@ abstract class AppLocalizations {
   /// No description provided for @qrDevicesIosNote.
   ///
   /// In fr, this message translates to:
-  /// **'Sur iPhone, un appareil peut réapparaître comme un nouvel appareil dans cette liste après une réinstallation d\'Alanya.'**
+  /// **'Sur iPhone, un appareil peut réapparaître comme un nouvel appareil dans cette liste après une réinstallation d\'AlanyaBox.'**
   String get qrDevicesIosNote;
 
   /// No description provided for @qrBannerNewDevice.
@@ -7939,7 +7939,7 @@ abstract class AppLocalizations {
   /// No description provided for @callVideoQualityHdSubtitle.
   ///
   /// In fr, this message translates to:
-  /// **'720p — Alanya Plus'**
+  /// **'720p — AlanyaBox Plus'**
   String get callVideoQualityHdSubtitle;
 
   /// No description provided for @callVideoQualityFullHd.
@@ -7951,7 +7951,7 @@ abstract class AppLocalizations {
   /// No description provided for @callVideoQualityFullHdSubtitle.
   ///
   /// In fr, this message translates to:
-  /// **'1080p — Alanya Plus'**
+  /// **'1080p — AlanyaBox Plus'**
   String get callVideoQualityFullHdSubtitle;
 
   /// No description provided for @callVideoQualityNote.
@@ -7975,7 +7975,7 @@ abstract class AppLocalizations {
   /// No description provided for @paywallVideoHdBody.
   ///
   /// In fr, this message translates to:
-  /// **'La haute définition (720p) fait partie d\'Alanya Plus : votre correspondant vous voit plus net quand la connexion le permet.'**
+  /// **'La haute définition (720p) fait partie d\'AlanyaBox Plus : votre correspondant vous voit plus net quand la connexion le permet.'**
   String get paywallVideoHdBody;
 
   /// No description provided for @plusFeatureCallFilter.
@@ -7993,13 +7993,13 @@ abstract class AppLocalizations {
   /// No description provided for @paywallCallFilterBody.
   ///
   /// In fr, this message translates to:
-  /// **'Le filtre d\'appels fait partie d\'Alanya Plus : seules les personnes de vos contacts peuvent vous appeler, les autres appels ne passent pas.'**
+  /// **'Le filtre d\'appels fait partie d\'AlanyaBox Plus : seules les personnes de vos contacts peuvent vous appeler, les autres appels ne passent pas.'**
   String get paywallCallFilterBody;
 
   /// No description provided for @plusLockedCallFilter.
   ///
   /// In fr, this message translates to:
-  /// **'Le filtre d\'appels est réservé à Alanya Plus. Votre réglage est conservé et reprendra dès l\'abonnement ; en attendant, tout le monde peut vous appeler.'**
+  /// **'Le filtre d\'appels est réservé à AlanyaBox Plus. Votre réglage est conservé et reprendra dès l\'abonnement ; en attendant, tout le monde peut vous appeler.'**
   String get plusLockedCallFilter;
 
   /// No description provided for @plusFeatureVoicemail.
@@ -8017,13 +8017,13 @@ abstract class AppLocalizations {
   /// No description provided for @paywallVoicemailBody.
   ///
   /// In fr, this message translates to:
-  /// **'Le répondeur fait partie d\'Alanya Plus : sur vos créneaux, le téléphone reste silencieux et vos correspondants vous laissent un message.'**
+  /// **'Le répondeur fait partie d\'AlanyaBox Plus : sur vos créneaux, le téléphone reste silencieux et vos correspondants vous laissent un message.'**
   String get paywallVoicemailBody;
 
   /// No description provided for @plusLockedVoicemail.
   ///
   /// In fr, this message translates to:
-  /// **'Le répondeur est réservé à Alanya Plus. Vos réglages sont conservés et reprendront dès l\'abonnement ; en attendant, votre téléphone sonne normalement.'**
+  /// **'Le répondeur est réservé à AlanyaBox Plus. Vos réglages sont conservés et reprendront dès l\'abonnement ; en attendant, votre téléphone sonne normalement.'**
   String get plusLockedVoicemail;
 
   /// No description provided for @settingsSectionCommunication.
@@ -8317,7 +8317,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutCopyright.
   ///
   /// In fr, this message translates to:
-  /// **'© 2026 Alanya · Fait avec soin à Yaoundé'**
+  /// **'© 2026 AlanyaBox · Fait avec soin à Yaoundé'**
   String get aboutCopyright;
 
   /// No description provided for @exportDataTitle.
@@ -8503,7 +8503,7 @@ abstract class AppLocalizations {
   /// No description provided for @biometricLockTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya est verrouillé'**
+  /// **'AlanyaBox est verrouillé'**
   String get biometricLockTitle;
 
   /// No description provided for @biometricLockUnlock.
@@ -8605,7 +8605,7 @@ abstract class AppLocalizations {
   /// No description provided for @privacyCallFilterLockedSubtitle.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya Plus — les personnes absentes de vos contacts ne pourront plus vous appeler.'**
+  /// **'AlanyaBox Plus — les personnes absentes de vos contacts ne pourront plus vous appeler.'**
   String get privacyCallFilterLockedSubtitle;
 
   /// No description provided for @privacySectionLists.
@@ -8713,7 +8713,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingCredentialsBanner.
   ///
   /// In fr, this message translates to:
-  /// **'Notez votre numéro Alanya et votre mot de passe — ils ne seront plus affichés.'**
+  /// **'Notez votre numéro AlanyaBox et votre mot de passe — ils ne seront plus affichés.'**
   String get onboardingCredentialsBanner;
 
   /// No description provided for @onboardingProfileTitle.
@@ -8731,13 +8731,13 @@ abstract class AppLocalizations {
   /// No description provided for @profileBioDefault.
   ///
   /// In fr, this message translates to:
-  /// **'Salut, je suis sur Alanya'**
+  /// **'Salut, je suis sur AlanyaBox'**
   String get profileBioDefault;
 
   /// No description provided for @onboardingPersonalizeTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Personnaliser Alanya'**
+  /// **'Personnaliser AlanyaBox'**
   String get onboardingPersonalizeTitle;
 
   /// No description provided for @onboardingPersonalizeSubtitle.
@@ -8809,7 +8809,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingBioHint.
   ///
   /// In fr, this message translates to:
-  /// **'Salut, je suis sur Alanya'**
+  /// **'Salut, je suis sur AlanyaBox'**
   String get onboardingBioHint;
 
   /// No description provided for @onboardingPreferencesTitle.
@@ -8881,13 +8881,13 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingCompleteMessage.
   ///
   /// In fr, this message translates to:
-  /// **'Explorez Alanya et restez connecté avec vos proches.'**
+  /// **'Explorez AlanyaBox et restez connecté avec vos proches.'**
   String get onboardingCompleteMessage;
 
   /// No description provided for @onboardingCompleteCta.
   ///
   /// In fr, this message translates to:
-  /// **'Découvrir Alanya'**
+  /// **'Découvrir AlanyaBox'**
   String get onboardingCompleteCta;
 
   /// No description provided for @onboardingContinue.
@@ -8941,7 +8941,7 @@ abstract class AppLocalizations {
   /// No description provided for @onboardingCredentialsBannerNoEmail.
   ///
   /// In fr, this message translates to:
-  /// **'Notez votre numéro Alanya, votre mot de passe et votre code de récupération — ils ne seront plus affichés ici.'**
+  /// **'Notez votre numéro AlanyaBox, votre mot de passe et votre code de récupération — ils ne seront plus affichés ici.'**
   String get onboardingCredentialsBannerNoEmail;
 
   /// No description provided for @onboardingPhotoAdd.
@@ -9067,7 +9067,7 @@ abstract class AppLocalizations {
   /// No description provided for @recoveryCodeSecurityWarning.
   ///
   /// In fr, this message translates to:
-  /// **'Toute personne connaissant ce code et votre ID Alanya peut changer votre mot de passe. Ne le partagez avec personne.'**
+  /// **'Toute personne connaissant ce code et votre ID AlanyaBox peut changer votre mot de passe. Ne le partagez avec personne.'**
   String get recoveryCodeSecurityWarning;
 
   /// No description provided for @recoveryCodeReveal.
@@ -9139,7 +9139,7 @@ abstract class AppLocalizations {
   /// No description provided for @forgotCodeSubtitle.
   ///
   /// In fr, this message translates to:
-  /// **'Saisissez votre ID Alanya et le code noté à l\'inscription.'**
+  /// **'Saisissez votre ID AlanyaBox et le code noté à l\'inscription.'**
   String get forgotCodeSubtitle;
 
   /// No description provided for @forgotCodeHint.
@@ -9499,7 +9499,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupLocalRisksBody.
   ///
   /// In fr, this message translates to:
-  /// **'Votre sauvegarde est sur ce téléphone, dans Téléchargements › Alanya › Sauvegardes.\n\n✓ Elle survit à une réinstallation d\'Alanya.\n✗ Elle ne survit pas à la perte, au vol ou à la casse du téléphone.\n✗ Elle ne survit pas à un effacement complet de l\'appareil.\n\nPour mettre vos données à l\'abri hors du téléphone, connectez Google Drive.'**
+  /// **'Votre sauvegarde est sur ce téléphone, dans Téléchargements › Alanya › Sauvegardes.\n\n✓ Elle survit à une réinstallation d\'AlanyaBox.\n✗ Elle ne survit pas à la perte, au vol ou à la casse du téléphone.\n✗ Elle ne survit pas à un effacement complet de l\'appareil.\n\nPour mettre vos données à l\'abri hors du téléphone, connectez Google Drive.'**
   String get backupLocalRisksBody;
 
   /// No description provided for @backupWhatIsSaved.
@@ -9511,7 +9511,7 @@ abstract class AppLocalizations {
   /// No description provided for @backupNotEndToEnd.
   ///
   /// In fr, this message translates to:
-  /// **'La sauvegarde est chiffrée. Alanya peut techniquement la déchiffrer pour vous la restaurer ; personne d\'autre ne le peut.'**
+  /// **'La sauvegarde est chiffrée. AlanyaBox peut techniquement la déchiffrer pour vous la restaurer ; personne d\'autre ne le peut.'**
   String get backupNotEndToEnd;
 
   /// No description provided for @backupRestoreEntry.
@@ -9607,7 +9607,7 @@ abstract class AppLocalizations {
   /// No description provided for @restorePickWrongFile.
   ///
   /// In fr, this message translates to:
-  /// **'Ce fichier n\'est pas une sauvegarde Alanya'**
+  /// **'Ce fichier n\'est pas une sauvegarde AlanyaBox'**
   String get restorePickWrongFile;
 
   /// No description provided for @restoreSkip.
@@ -9625,13 +9625,13 @@ abstract class AppLocalizations {
   /// No description provided for @restoreCloseApp.
   ///
   /// In fr, this message translates to:
-  /// **'Fermer Alanya'**
+  /// **'Fermer AlanyaBox'**
   String get restoreCloseApp;
 
   /// No description provided for @restoreDoneRestart.
   ///
   /// In fr, this message translates to:
-  /// **'Restauration prête. Fermez Alanya, puis rouvrez-la : vos données seront en place au démarrage.'**
+  /// **'Restauration prête. Fermez AlanyaBox, puis rouvrez-la : vos données seront en place au démarrage.'**
   String get restoreDoneRestart;
 
   /// No description provided for @restoreFailedMessage.
@@ -9649,7 +9649,7 @@ abstract class AppLocalizations {
   /// No description provided for @restoreTooRecent.
   ///
   /// In fr, this message translates to:
-  /// **'Cette sauvegarde vient d\'une version plus récente d\'Alanya. Mettez l\'application à jour.'**
+  /// **'Cette sauvegarde vient d\'une version plus récente d\'AlanyaBox. Mettez l\'application à jour.'**
   String get restoreTooRecent;
 
   /// No description provided for @restoreInterrupted.
@@ -9931,7 +9931,7 @@ abstract class AppLocalizations {
   /// No description provided for @exportPhase1ShareSubject.
   ///
   /// In fr, this message translates to:
-  /// **'Export Alanya (profil et métadonnées)'**
+  /// **'Export AlanyaBox (profil et métadonnées)'**
   String get exportPhase1ShareSubject;
 
   /// No description provided for @officialContactSupport.
@@ -10369,7 +10369,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripsForegroundOnly.
   ///
   /// In fr, this message translates to:
-  /// **'Le partage s\'interrompt si vous quittez Alanya. Vos proches seront prévenus à l\'heure prévue dans tous les cas.'**
+  /// **'Le partage s\'interrompt si vous quittez AlanyaBox. Vos proches seront prévenus à l\'heure prévue dans tous les cas.'**
   String get tripsForegroundOnly;
 
   /// No description provided for @tripsCardStarted.
@@ -10975,7 +10975,7 @@ abstract class AppLocalizations {
   /// No description provided for @tripsPermissionNever.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya n\'utilise votre position que pendant un trajet que vous avez démarré. Jamais avant, jamais après.'**
+  /// **'AlanyaBox n\'utilise votre position que pendant un trajet que vous avez démarré. Jamais avant, jamais après.'**
   String get tripsPermissionNever;
 
   /// No description provided for @tripsPermissionAllow.
@@ -11863,7 +11863,7 @@ abstract class AppLocalizations {
   /// No description provided for @plusBrand.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya Plus'**
+  /// **'AlanyaBox Plus'**
   String get plusBrand;
 
   /// No description provided for @plusFeatureTranslation.
@@ -11971,7 +11971,7 @@ abstract class AppLocalizations {
   /// No description provided for @paywallTranslationBody.
   ///
   /// In fr, this message translates to:
-  /// **'La traduction fait partie d\'Alanya Plus. Elle fonctionne sur votre téléphone, même sans connexion, et vos messages ne quittent jamais l\'appareil.'**
+  /// **'La traduction fait partie d\'AlanyaBox Plus. Elle fonctionne sur votre téléphone, même sans connexion, et vos messages ne quittent jamais l\'appareil.'**
   String get paywallTranslationBody;
 
   /// No description provided for @paywallBackupTitle.
@@ -11983,7 +11983,7 @@ abstract class AppLocalizations {
   /// No description provided for @paywallBackupBody.
   ///
   /// In fr, this message translates to:
-  /// **'La sauvegarde fait partie d\'Alanya Plus : chiffrée, sur votre téléphone ou votre Drive. Vos sauvegardes existantes restent toujours restaurables.'**
+  /// **'La sauvegarde fait partie d\'AlanyaBox Plus : chiffrée, sur votre téléphone ou votre Drive. Vos sauvegardes existantes restent toujours restaurables.'**
   String get paywallBackupBody;
 
   /// No description provided for @paywallTripsTitle.
@@ -11995,7 +11995,7 @@ abstract class AppLocalizations {
   /// No description provided for @paywallTripsBody.
   ///
   /// In fr, this message translates to:
-  /// **'Les trajets de confiance et le SOS font partie d\'Alanya Plus : vos proches suivent votre trajet et sont prévenus si vous n\'arrivez pas. Un trajet déjà commencé garde son SOS jusqu\'à la fin.'**
+  /// **'Les trajets de confiance et le SOS font partie d\'AlanyaBox Plus : vos proches suivent votre trajet et sont prévenus si vous n\'arrivez pas. Un trajet déjà commencé garde son SOS jusqu\'à la fin.'**
   String get paywallTripsBody;
 
   /// No description provided for @paywallRingtonesTitle.
@@ -12007,31 +12007,31 @@ abstract class AppLocalizations {
   /// No description provided for @paywallRingtonesBody.
   ///
   /// In fr, this message translates to:
-  /// **'Les sonneries par liste font partie d\'Alanya Plus : reconnaissez la famille, le bureau ou les amis avant même de regarder l\'écran.'**
+  /// **'Les sonneries par liste font partie d\'AlanyaBox Plus : reconnaissez la famille, le bureau ou les amis avant même de regarder l\'écran.'**
   String get paywallRingtonesBody;
 
   /// No description provided for @paywallGenericTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Fonctionnalité Alanya Plus'**
+  /// **'Fonctionnalité AlanyaBox Plus'**
   String get paywallGenericTitle;
 
   /// No description provided for @paywallGenericBody.
   ///
   /// In fr, this message translates to:
-  /// **'Cette fonctionnalité fait partie d\'Alanya Plus.'**
+  /// **'Cette fonctionnalité fait partie d\'AlanyaBox Plus.'**
   String get paywallGenericBody;
 
   /// No description provided for @errCodeSubscriptionRequired.
   ///
   /// In fr, this message translates to:
-  /// **'Cette fonctionnalité fait partie d\'Alanya Plus.'**
+  /// **'Cette fonctionnalité fait partie d\'AlanyaBox Plus.'**
   String get errCodeSubscriptionRequired;
 
   /// No description provided for @errCodeBillingNotActive.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya Plus est gratuit pour le moment : rien à payer.'**
+  /// **'AlanyaBox Plus est gratuit pour le moment : rien à payer.'**
   String get errCodeBillingNotActive;
 
   /// No description provided for @errCodePaymentPending.
@@ -12091,7 +12091,7 @@ abstract class AppLocalizations {
   /// No description provided for @plusCardUpgradeTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Passez à Alanya Plus'**
+  /// **'Passez à AlanyaBox Plus'**
   String get plusCardUpgradeTitle;
 
   /// No description provided for @plusCardDiscover.
@@ -12133,7 +12133,7 @@ abstract class AppLocalizations {
   /// No description provided for @plusCardBadgeActive.
   ///
   /// In fr, this message translates to:
-  /// **'Abonné Alanya Plus'**
+  /// **'Abonné AlanyaBox Plus'**
   String get plusCardBadgeActive;
 
   /// No description provided for @plusCardStartsOn.
@@ -12349,7 +12349,7 @@ abstract class AppLocalizations {
   /// No description provided for @checkoutSuccessTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya Plus est actif'**
+  /// **'AlanyaBox Plus est actif'**
   String get checkoutSuccessTitle;
 
   /// No description provided for @checkoutSuccessBody.
@@ -12499,13 +12499,13 @@ abstract class AppLocalizations {
   /// No description provided for @subscriptionNoneBody.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya Plus débloque la traduction, la sauvegarde, les trajets de confiance et les sonneries par liste.'**
+  /// **'AlanyaBox Plus débloque la traduction, la sauvegarde, les trajets de confiance et les sonneries par liste.'**
   String get subscriptionNoneBody;
 
   /// No description provided for @subscriptionExemptTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya Plus est inclus avec votre compte'**
+  /// **'AlanyaBox Plus est inclus avec votre compte'**
   String get subscriptionExemptTitle;
 
   /// No description provided for @paymentStatusSucceeded.
@@ -12541,25 +12541,25 @@ abstract class AppLocalizations {
   /// No description provided for @plusLockedTranslation.
   ///
   /// In fr, this message translates to:
-  /// **'Sans abonnement, la traduction ne s\'applique qu\'à vos conversations avec un contact Alanya Plus.'**
+  /// **'Sans abonnement, la traduction ne s\'applique qu\'à vos conversations avec un contact AlanyaBox Plus.'**
   String get plusLockedTranslation;
 
   /// No description provided for @plusLockedBackup.
   ///
   /// In fr, this message translates to:
-  /// **'Les nouvelles sauvegardes sont réservées à Alanya Plus. Vos sauvegardes existantes restent restaurables.'**
+  /// **'Les nouvelles sauvegardes sont réservées à AlanyaBox Plus. Vos sauvegardes existantes restent restaurables.'**
   String get plusLockedBackup;
 
   /// No description provided for @plusLockedRingtones.
   ///
   /// In fr, this message translates to:
-  /// **'Les sonneries par liste sont réservées à Alanya Plus. Vos réglages sont conservés et reprendront dès l\'abonnement.'**
+  /// **'Les sonneries par liste sont réservées à AlanyaBox Plus. Vos réglages sont conservés et reprendront dès l\'abonnement.'**
   String get plusLockedRingtones;
 
   /// No description provided for @plusLockedTrips.
   ///
   /// In fr, this message translates to:
-  /// **'Les nouveaux trajets et le SOS hors trajet sont réservés à Alanya Plus. Un trajet déjà commencé garde son SOS jusqu\'à la fin.'**
+  /// **'Les nouveaux trajets et le SOS hors trajet sont réservés à AlanyaBox Plus. Un trajet déjà commencé garde son SOS jusqu\'à la fin.'**
   String get plusLockedTrips;
 
   /// No description provided for @plusCardLapsedBodyUntil.
@@ -12739,7 +12739,7 @@ abstract class AppLocalizations {
   /// No description provided for @paywallTrialTitle.
   ///
   /// In fr, this message translates to:
-  /// **'Abonnez-vous à Alanya'**
+  /// **'Abonnez-vous à AlanyaBox'**
   String get paywallTrialTitle;
 
   /// No description provided for @paywallTrialBody.
@@ -12955,7 +12955,7 @@ abstract class AppLocalizations {
   /// No description provided for @verificationStepReview.
   ///
   /// In fr, this message translates to:
-  /// **'Examen par Alanya'**
+  /// **'Examen par AlanyaBox'**
   String get verificationStepReview;
 
   /// No description provided for @verificationStepInProgress.
@@ -13123,7 +13123,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneChangeProduct.
   ///
   /// In fr, this message translates to:
-  /// **'Numéro Alanya'**
+  /// **'Numéro AlanyaBox'**
   String get phoneChangeProduct;
 
   /// No description provided for @phoneChangeCurrent.
@@ -13177,7 +13177,7 @@ abstract class AppLocalizations {
   /// No description provided for @phoneChangeReasonSetAside.
   ///
   /// In fr, this message translates to:
-  /// **'Ce numéro est réservé par Alanya. Essayez-en un autre.'**
+  /// **'Ce numéro est réservé par AlanyaBox. Essayez-en un autre.'**
   String get phoneChangeReasonSetAside;
 
   /// No description provided for @phoneChangeReasonHeld.
@@ -13507,13 +13507,13 @@ abstract class AppLocalizations {
   /// No description provided for @stickerLockedBanner.
   ///
   /// In fr, this message translates to:
-  /// **'Ce pack est réservé à Alanya Plus.'**
+  /// **'Ce pack est réservé à AlanyaBox Plus.'**
   String get stickerLockedBanner;
 
   /// No description provided for @stickerUnlockCta.
   ///
   /// In fr, this message translates to:
-  /// **'Découvrir Alanya Plus'**
+  /// **'Découvrir AlanyaBox Plus'**
   String get stickerUnlockCta;
 
   /// No description provided for @stickerLockedLabel.
@@ -13639,7 +13639,7 @@ abstract class AppLocalizations {
   /// No description provided for @stickerSendLockedPlus.
   ///
   /// In fr, this message translates to:
-  /// **'Ce sticker nécessite Alanya Plus.'**
+  /// **'Ce sticker nécessite AlanyaBox Plus.'**
   String get stickerSendLockedPlus;
 
   /// No description provided for @stickerDomainError.
@@ -13705,7 +13705,7 @@ abstract class AppLocalizations {
   /// No description provided for @paywallStickersBody.
   ///
   /// In fr, this message translates to:
-  /// **'Le pack Royal fait partie d\'Alanya Plus : couronnes, trophées et paillettes pour vos conversations.'**
+  /// **'Le pack Royal fait partie d\'AlanyaBox Plus : couronnes, trophées et paillettes pour vos conversations.'**
   String get paywallStickersBody;
 
   /// No description provided for @stickerTrayLabel.
@@ -13741,7 +13741,7 @@ abstract class AppLocalizations {
   /// No description provided for @stickerPackLockedSemantics.
   ///
   /// In fr, this message translates to:
-  /// **'Verrouillé, Alanya Plus requis'**
+  /// **'Verrouillé, AlanyaBox Plus requis'**
   String get stickerPackLockedSemantics;
 
   /// No description provided for @stickerSendFailed.
@@ -14053,7 +14053,7 @@ abstract class AppLocalizations {
   /// No description provided for @stickerShareMessage.
   ///
   /// In fr, this message translates to:
-  /// **'Mon pack de stickers « {name} » sur Alanya : {link}\nCode : {code}'**
+  /// **'Mon pack de stickers « {name} » sur AlanyaBox : {link}\nCode : {code}'**
   String stickerShareMessage(String name, String link, String code);
 
   /// No description provided for @stickerOpenLink.
@@ -15163,7 +15163,7 @@ abstract class AppLocalizations {
   /// No description provided for @contactProfileNumber.
   ///
   /// In fr, this message translates to:
-  /// **'Numéro Alanya'**
+  /// **'Numéro AlanyaBox'**
   String get contactProfileNumber;
 
   /// No description provided for @contactYourNameSection.
@@ -15457,7 +15457,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxPlanPlus.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya Plus · {size}'**
+  /// **'AlanyaBox Plus · {size}'**
   String safeboxPlanPlus(String size);
 
   /// No description provided for @safeboxQuotaOutOf.
@@ -16843,7 +16843,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxSilentAskBody.
   ///
   /// In fr, this message translates to:
-  /// **'Pour ne plus avoir à confirmer à chaque fois, Android a besoin de votre accord une seule fois. Sur l\'écran qui va s\'ouvrir, activez Alanya.'**
+  /// **'Pour ne plus avoir à confirmer à chaque fois, Android a besoin de votre accord une seule fois. Sur l\'écran qui va s\'ouvrir, activez AlanyaBox.'**
   String get safeboxSilentAskBody;
 
   /// No description provided for @safeboxSilentLater.
@@ -16873,7 +16873,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxCleanupNotPossibleWhy.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya ne peut retirer que celles choisies dans la galerie du téléphone (Images, Vidéos ou leurs dossiers), avec l\'accès à toutes les photos autorisé. Celles choisies depuis Google Photos, un autre service ou un dossier de fichiers restent en place ; elles sont tout de même ajoutées au coffre.'**
+  /// **'AlanyaBox ne peut retirer que celles choisies dans la galerie du téléphone (Images, Vidéos ou leurs dossiers), avec l\'accès à toutes les photos autorisé. Celles choisies depuis Google Photos, un autre service ou un dossier de fichiers restent en place ; elles sont tout de même ajoutées au coffre.'**
   String get safeboxCleanupNotPossibleWhy;
 
   /// No description provided for @safeboxBackupUnreadable.
@@ -17017,7 +17017,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxQuotaExceeded.
   ///
   /// In fr, this message translates to:
-  /// **'Votre coffre est plein. Libérez de l\'espace ou passez à Alanya Plus.'**
+  /// **'Votre coffre est plein. Libérez de l\'espace ou passez à AlanyaBox Plus.'**
   String get safeboxQuotaExceeded;
 
   /// No description provided for @safeboxSourceChanged.
@@ -17113,7 +17113,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxAlertBody.
   ///
   /// In fr, this message translates to:
-  /// **'Libérez de l\'espace ou passez à Alanya Plus pour continuer à déposer vos fichiers.'**
+  /// **'Libérez de l\'espace ou passez à AlanyaBox Plus pour continuer à déposer vos fichiers.'**
   String get safeboxAlertBody;
 
   /// No description provided for @safeboxFreeUpTitle.
@@ -17725,7 +17725,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxSubscriptionTeamName.
   ///
   /// In fr, this message translates to:
-  /// **'Équipe Alanya'**
+  /// **'Équipe AlanyaBox'**
   String get safeboxSubscriptionTeamName;
 
   /// No description provided for @safeboxSubscriptionSpace.
@@ -17881,7 +17881,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxPlusBadge.
   ///
   /// In fr, this message translates to:
-  /// **'Alanya Plus'**
+  /// **'AlanyaBox Plus'**
   String get safeboxPlusBadge;
 
   /// No description provided for @safeboxOverQuotaTitle.
@@ -18031,7 +18031,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxShareRemovedByModeration.
   ///
   /// In fr, this message translates to:
-  /// **'Fichier retiré par la modération d\'Alanya'**
+  /// **'Fichier retiré par la modération d\'AlanyaBox'**
   String get safeboxShareRemovedByModeration;
 
   /// No description provided for @safeboxNoteTitle.
@@ -18289,7 +18289,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxCompressing.
   ///
   /// In fr, this message translates to:
-  /// **'Compression C8x… {percent} % · gardez Alanya ouvert'**
+  /// **'Compression C8x… {percent} % · gardez AlanyaBox ouvert'**
   String safeboxCompressing(int percent);
 
   /// No description provided for @safeboxAlreadyAdding.
@@ -18385,7 +18385,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxBackgroundAllowBody.
   ///
   /// In fr, this message translates to:
-  /// **'Application fermée, Android ne laisse à la sauvegarde que quelques minutes par heure. Retirez Alanya de l\'optimisation de la batterie pour qu\'elle aille jusqu\'au bout.'**
+  /// **'Application fermée, Android ne laisse à la sauvegarde que quelques minutes par heure. Retirez AlanyaBox de l\'optimisation de la batterie pour qu\'elle aille jusqu\'au bout.'**
   String get safeboxBackgroundAllowBody;
 
   /// No description provided for @safeboxBackgroundAllowAction.
@@ -18451,7 +18451,7 @@ abstract class AppLocalizations {
   /// No description provided for @groupInviteScanHint.
   ///
   /// In fr, this message translates to:
-  /// **'Scannez ce code avec Alanya pour rejoindre le groupe'**
+  /// **'Scannez ce code avec AlanyaBox pour rejoindre le groupe'**
   String get groupInviteScanHint;
 
   /// No description provided for @groupInviteApprovalNote.
@@ -18493,13 +18493,13 @@ abstract class AppLocalizations {
   /// No description provided for @groupInviteShareImageHint.
   ///
   /// In fr, this message translates to:
-  /// **'À scanner depuis Alanya'**
+  /// **'À scanner depuis AlanyaBox'**
   String get groupInviteShareImageHint;
 
   /// No description provided for @groupInviteShareText.
   ///
   /// In fr, this message translates to:
-  /// **'Rejoignez le groupe « {name} » sur Alanya :'**
+  /// **'Rejoignez le groupe « {name} » sur AlanyaBox :'**
   String groupInviteShareText(String name);
 
   /// No description provided for @groupInviteCopy.
@@ -18955,7 +18955,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxPinEnabledDone.
   ///
   /// In fr, this message translates to:
-  /// **'Code PIN activé. Mettez à jour Alanya sur vos autres appareils (téléphone, ordinateur) pour pouvoir y ouvrir votre coffre.'**
+  /// **'Code PIN activé. Mettez à jour AlanyaBox sur vos autres appareils (téléphone, ordinateur) pour pouvoir y ouvrir votre coffre.'**
   String get safeboxPinEnabledDone;
 
   /// No description provided for @safeboxPinChangedDone.
@@ -19447,7 +19447,7 @@ abstract class AppLocalizations {
   /// No description provided for @safeboxPlanFreeHint.
   ///
   /// In fr, this message translates to:
-  /// **'Votre espace : {size}. Alanya Plus en donne davantage.'**
+  /// **'Votre espace : {size}. AlanyaBox Plus en donne davantage.'**
   String safeboxPlanFreeHint(String size);
 
   /// No description provided for @safeboxUsageRowHint.
@@ -19537,13 +19537,13 @@ abstract class AppLocalizations {
   /// Feuille d'explication : texte, groupe chiffré.
   ///
   /// In fr, this message translates to:
-  /// **'Les messages, photos, vidéos et fichiers de ce groupe ne peuvent être lus que par ses membres. Même Alanya ne peut pas les lire. Un membre qui n\'a pas encore mis à jour Alanya les lira après sa mise à jour.'**
+  /// **'Les messages, photos, vidéos et fichiers de ce groupe ne peuvent être lus que par ses membres. Même AlanyaBox ne peut pas les lire. Un membre qui n\'a pas encore mis à jour AlanyaBox les lira après sa mise à jour.'**
   String get e2eeGroupeFeuilleTexteActif;
 
   /// Feuille d'explication : texte, groupe pas encore chiffré.
   ///
   /// In fr, this message translates to:
-  /// **'Le groupe passera en chiffré de bout en bout dès qu\'un membre l\'ouvrira avec une version à jour d\'Alanya, sans rien à faire. Les messages déjà envoyés resteront tels quels.'**
+  /// **'Le groupe passera en chiffré de bout en bout dès qu\'un membre l\'ouvrira avec une version à jour d\'AlanyaBox, sans rien à faire. Les messages déjà envoyés resteront tels quels.'**
   String get e2eeGroupeFeuilleTexteInactif;
 
   /// Feuille d'explication : date du passage en chiffré.
@@ -19585,13 +19585,13 @@ abstract class AppLocalizations {
   /// Ajout refusé : le nouveau membre a une version trop ancienne pour un groupe chiffré.
   ///
   /// In fr, this message translates to:
-  /// **'Ce membre doit d\'abord mettre à jour Alanya.'**
+  /// **'Ce membre doit d\'abord mettre à jour AlanyaBox.'**
   String get errCodeE2eeMiseAJourRequise;
 
   /// Entrée par lien refusée : version trop ancienne pour un groupe chiffré.
   ///
   /// In fr, this message translates to:
-  /// **'Mettez d\'abord à jour Alanya pour rejoindre ce groupe.'**
+  /// **'Mettez d\'abord à jour AlanyaBox pour rejoindre ce groupe.'**
   String get groupInviteMiseAJourRequise;
 
   /// Infos du groupe : le groupe n'est pas encore chiffré ; il le deviendra tout seul.
@@ -19621,13 +19621,13 @@ abstract class AppLocalizations {
   /// Écran bloquant : titre, version trop ancienne.
   ///
   /// In fr, this message translates to:
-  /// **'Mettez à jour Alanya'**
+  /// **'Mettez à jour AlanyaBox'**
   String get miseAJourRequiseTitre;
 
   /// Écran bloquant : explication.
   ///
   /// In fr, this message translates to:
-  /// **'Cette version d\'Alanya n\'est plus prise en charge. Installez la nouvelle version pour continuer à envoyer et recevoir vos messages. Vos conversations restent sur ce téléphone.'**
+  /// **'Cette version d\'AlanyaBox n\'est plus prise en charge. Installez la nouvelle version pour continuer à envoyer et recevoir vos messages. Vos conversations restent sur ce téléphone.'**
   String get miseAJourRequiseTexte;
 
   /// Écran bloquant : bouton qui ouvre le lien de l'APK.

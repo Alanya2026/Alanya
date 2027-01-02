@@ -50,7 +50,7 @@ String buildExportIndexHtml(ExportManifest manifest) {
   }
 
   buffer.write(_missingSection(manifest));
-  buffer.writeln('<footer>Archive Alanya · '
+  buffer.writeln('<footer>Archive AlanyaBox · '
       '${_esc(_stamp(manifest.generatedAt))}</footer>');
   buffer.writeln('</body></html>');
   return buffer.toString();

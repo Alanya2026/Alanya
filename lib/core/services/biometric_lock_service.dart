@@ -55,7 +55,7 @@ class BiometricLockService extends ChangeNotifier {
 
   /// Demande biométrique si le verrou est actif (cold start / resume).
   Future<bool> authenticate({
-    String reason = 'Déverrouillez Alanya',
+    String reason = 'Déverrouillez AlanyaBox',
     bool biometricOnly = true,
   }) async {
     if (!_enabled) return true;

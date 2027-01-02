@@ -225,7 +225,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loginTitle => 'Connectez votre coffre-fort à cet ordinateur';
 
   @override
-  String get loginStep1 => 'Ouvrez Alanya sur votre téléphone.';
+  String get loginStep1 => 'Ouvrez AlanyaBox sur votre téléphone.';
 
   @override
   String get loginStep2 =>
@@ -293,7 +293,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String settingsVersion(String version) {
-    return 'Alanya Coffre-fort $version';
+    return 'AlanyaBox Coffre-fort $version';
   }
 
   @override
@@ -1059,7 +1059,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String updateAvailable(String version) {
-    return 'La version $version d\'Alanya Coffre-fort est disponible.';
+    return 'La version $version d\'AlanyaBox Coffre-fort est disponible.';
   }
 
   @override
@@ -1204,7 +1204,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get trayOpen => 'Ouvrir Alanya Coffre-fort';
+  String get trayOpen => 'Ouvrir AlanyaBox Coffre-fort';
 
   @override
   String get trayBackupNow => 'Sauvegarder maintenant';
@@ -1218,14 +1218,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsKeepRunningHint =>
-      'La sauvegarde du PC et les envois continuent. Pour quitter vraiment : icône Alanya près de l\'horloge › Quitter.';
+      'La sauvegarde du PC et les envois continuent. Pour quitter vraiment : icône AlanyaBox près de l\'horloge › Quitter.';
 
   @override
   String get settingsAutostart => 'Lancer au démarrage de l\'ordinateur';
 
   @override
   String get settingsAutostartHint =>
-      'Alanya Coffre-fort s\'ouvre caché près de l\'horloge à l\'ouverture de votre session : la sauvegarde du PC tourne sans y penser.';
+      'AlanyaBox Coffre-fort s\'ouvre caché près de l\'horloge à l\'ouverture de votre session : la sauvegarde du PC tourne sans y penser.';
 
   @override
   String get settingsTrayUnavailable =>
@@ -1329,7 +1329,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String planPlus(String size) {
-    return 'Alanya Plus · $size';
+    return 'AlanyaBox Plus · $size';
   }
 
   @override
@@ -1422,7 +1422,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get subscriptionFreePrice => 'Gratuit';
 
   @override
-  String get subscriptionTeamName => 'Équipe Alanya';
+  String get subscriptionTeamName => 'Équipe AlanyaBox';
 
   @override
   String subscriptionSpace(String size) {
@@ -1589,7 +1589,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String settingsPlanFreeHint(String size) {
-    return 'Votre espace : $size. Alanya Plus en donne davantage.';
+    return 'Votre espace : $size. AlanyaBox Plus en donne davantage.';
   }
 
   @override

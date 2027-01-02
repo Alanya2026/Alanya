@@ -226,8 +226,8 @@ void main() {
       await t.tap(packTabs.at(1));
       await t.pump();
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('Ce pack est réservé à Alanya Plus.'), findsOneWidget);
-      expect(find.text('Découvrir Alanya Plus'), findsOneWidget);
+      expect(find.text('Ce pack est réservé à AlanyaBox Plus.'), findsOneWidget);
+      expect(find.text('Découvrir AlanyaBox Plus'), findsOneWidget);
       // Le sticker verrouillé est estompé mais remonte avec locked = true :
       // c'est l'écran de chat qui ouvre l'offre.
       await t.tap(find.byType(GridView).first, warnIfMissed: false);
